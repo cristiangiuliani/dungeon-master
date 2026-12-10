@@ -7,7 +7,7 @@ import { GamePanel } from './GamePanel'
 import styles from './GameScreen.module.css'
 
 export function GameScreen() {
-  const { state, history, lastEvents, lastError, dispatch, undoLastStep, reset } = useGameStore()
+  const { state, history, lastEvents, lastError, dispatch, undoLast, reset } = useGameStore()
   const steps = useMemo(() => validSteps(state), [state])
 
   const highlightIds = useMemo(() => {
@@ -23,16 +23,12 @@ export function GameScreen() {
     // Read the latest state: a single drag event can dispatch several steps in a row.
     const current = useGameStore.getState().state
     const movement = current.movement
-    if (movement) {
-      const position = movement.path[movement.path.length - 1]
-      if (sameSquare(position, square)) return
-      // While dragging, silently skip squares that are not a legal next step.
-      if (dragging && !validSteps(current).some((c) => sameSquare(c, square))) return
-      dispatch({ type: 'step', to: square })
-      return
-    }
-    const hero = current.heroes.find((h) => sameSquare(h.position, square))
-    if (hero && !dragging) dispatch({ type: 'selectHero', heroId: hero.id })
+    if (!movement) return
+    const position = movement.path[movement.path.length - 1]
+    if (sameSquare(position, square)) return
+    // While dragging, silently skip squares that are not a legal next step.
+    if (dragging && !validSteps(current).some((c) => sameSquare(c, square))) return
+    dispatch({ type: 'step', to: square })
   }
 
   return (
@@ -45,11 +41,8 @@ export function GameScreen() {
         history={history}
         lastEvents={lastEvents}
         lastError={lastError}
-        onSelectHero={(heroId) => dispatch({ type: 'selectHero', heroId })}
-        onStartMovement={(points) => dispatch({ type: 'startMovement', points })}
-        onEndMovement={() => dispatch({ type: 'endMovement' })}
-        onUndoStep={undoLastStep}
-        onOpenDoor={(doorId) => dispatch({ type: 'openDoor', doorId })}
+        dispatch={dispatch}
+        onUndo={undoLast}
         onReset={reset}
       />
     </div>

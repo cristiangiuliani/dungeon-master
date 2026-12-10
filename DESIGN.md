@@ -68,6 +68,7 @@ The board is physical, but to compute what heroes can see the app must know thei
 - **Monster turn**: only already revealed monsters act (those in undiscovered areas stay put). For each one the app chooses:
   - **target**: the nearest hero; on ties, a random one;
   - **movement**: if it can reach the target it moves adjacent and attacks; otherwise it moves as close as possible to the nearest hero, without passing through monsters or heroes.
+  - if other figures block every path to the heroes, it still moves to the reachable square closest to the nearest hero (distance measured as if figures were not there).
 
   The app instructs "Move Orc 2 to the highlighted square, attack the Elf with 3 dice" (only the **destination square** is shown, not the path; traps do not affect monsters); players roll the dice (monster attack and hero defense) and enter the damage taken by the hero.
 - **Hero at 0 body points**: if they have a healing potion the app offers to drink it; otherwise the hero dies, the app reminds players to remove the miniature, and gold and items stay on that square for other heroes to pick up.
@@ -105,6 +106,8 @@ The board is physical, but to compute what heroes can see the app must know thei
 - **Game engine separate from the UI**: rules, line of sight, movement and monster AI as pure, testable functions (automated scenario tests: "the hero steps on the trap in C5 and stops there").
 - **Data stored on the device only** in IndexedDB; JSON format for quests, heroes and games (ready for future export/import).
 - The game is an **action log**: state is recomputed from the actions, so undo and resuming a game come naturally.
+- Random choices (e.g. ties between monster targets) use a seeded generator: the seed is stored with the game, so replaying the log always gives the same result.
+- Default rules pack prefilled with the base-game stats of heroes and monsters (editable later).
 - Used **locally** on the computer at first; published on static hosting later.
 - Board layout rebuilt as data, to be checked against the physical board.
 - **First step**: project setup, board layout, map with fog of war, hero movement square by square with reveal.

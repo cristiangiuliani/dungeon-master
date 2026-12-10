@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { createGame } from '../engine/game'
 import { validateQuest } from '../engine/questValidation'
 import { STANDARD_BOARD } from './board'
-import { furnitureType, monsterType, trapType } from './rules'
+import { DEFAULT_RULES, furnitureType, monsterType, trapType } from './rules'
 import { DEFAULT_HEROES, SAMPLE_QUEST } from './sampleQuest'
 
 describe('standard board', () => {
@@ -35,7 +35,7 @@ describe('sample quest', () => {
   })
 
   it('starts with the heroes on the stairs and the nearby doors revealed', () => {
-    const { state } = createGame({ board: STANDARD_BOARD, quest: SAMPLE_QUEST, heroes: DEFAULT_HEROES })
+    const { state } = createGame({ board: STANDARD_BOARD, quest: SAMPLE_QUEST, heroes: DEFAULT_HEROES, rules: DEFAULT_RULES, seed: 1 })
     expect(state.revealedDoors.has('door-west')).toBe(true)
     expect(state.revealedDoors.has('door-east')).toBe(true)
     expect(state.revealedDoors.has('door-secret')).toBe(false)

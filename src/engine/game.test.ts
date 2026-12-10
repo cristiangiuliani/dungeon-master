@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { squareKey } from './coords'
 import {
   applyAction,
-  canUndoLastStep,
+  canUndoLast,
   createGame,
   endMovementError,
   type GameAction,
@@ -107,9 +107,9 @@ describe('step-by-step movement', () => {
     expect(endMovementError(past)).toBeNull()
   })
 
-  it('cannot switch hero during a movement', () => {
+  it('cannot end the turn during a movement', () => {
     const state = play(setupWith({}, 2), [{ type: 'startMovement', points: 2 }])
-    expect(applyAction(state, { type: 'selectHero', heroId: 'h2' }).ok).toBe(false)
+    expect(applyAction(state, { type: 'endTurn' }).ok).toBe(false)
   })
 })
 
@@ -129,15 +129,16 @@ describe('traps', () => {
   })
 
   it('a sprung trap does not spring again', () => {
-    const setup = setupWith({ traps: [{ id: 't1', type: 'pit', at: { x: 1, y: 0 } }] }, 1)
+    const setup = setupWith({ traps: [{ id: 't1', type: 'pit', at: { x: 2, y: 0 } }] })
     const state = play(setup, [
       { type: 'startMovement', points: 3 },
-      ...steps([1, 0]),
+      ...steps([1, 0], [2, 0]),
       { type: 'endMovement' },
+      { type: 'endTurn' },
       { type: 'startMovement', points: 3 },
-      ...steps([2, 0]),
+      ...steps([3, 0]),
     ])
-    const result = applyAction(state, { type: 'step', to: { x: 1, y: 0 } })
+    const result = applyAction(state, { type: 'step', to: { x: 2, y: 0 } })
     expect(result.ok && result.events.some((e) => e.type === 'trapSprung')).toBe(false)
   })
 })
@@ -181,12 +182,19 @@ describe('doors and reveal', () => {
 })
 
 describe('undo and replay', () => {
-  it('allows undoing a step only if it revealed and triggered nothing', () => {
+  it('allows undoing the last action only if it revealed and triggered nothing', () => {
     const quiet = { action: { type: 'step', to: { x: 1, y: 0 } } as const, events: [] }
-    const noisy = { ...quiet, events: [{ type: 'trapSprung', trapId: 't', heroId: 'h1' } as const] }
-    expect(canUndoLastStep([quiet])).toBe(true)
-    expect(canUndoLastStep([noisy])).toBe(false)
-    expect(canUndoLastStep([{ action: { type: 'endMovement' }, events: [] }])).toBe(false)
+    const trap = { ...quiet, events: [{ type: 'trapSprung', trapId: 't', heroId: 'h1' } as const] }
+    const reveal = {
+      ...quiet,
+      events: [{ type: 'revealed', squares: [], doorIds: ['d'], monsterIds: [], furnitureIds: [] } as const],
+    }
+    const kill = { action: { type: 'attack', monsterId: 'm', damage: 1 } as const, events: [{ type: 'monsterKilled', monsterId: 'm' } as const] }
+    expect(canUndoLast([quiet])).toBe(true)
+    expect(canUndoLast([kill])).toBe(true)
+    expect(canUndoLast([trap])).toBe(false)
+    expect(canUndoLast([reveal])).toBe(false)
+    expect(canUndoLast([])).toBe(false)
   })
 
   it('replaying the log rebuilds the same state', () => {

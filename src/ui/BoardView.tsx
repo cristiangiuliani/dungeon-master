@@ -17,6 +17,8 @@ interface BoardViewProps {
 }
 
 const COLUMN_LABELS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'
+/** Width of the title strip on the right of column Z, as on the physical board. */
+const TITLE_STRIP = 2.2
 
 export function BoardView({ state, validSteps, highlightIds, onSquare }: BoardViewProps) {
   const { board, quest } = state.setup
@@ -87,6 +89,7 @@ export function BoardView({ state, validSteps, highlightIds, onSquare }: BoardVi
     if (c.y === 0) addWall(`${squareKey(c)}u`, c.x, 0, c.x + 1, 0, revealed(c))
   }
 
+  const plan = state.monsterPlan
   const movement = state.movement
   const mover = movement ? state.heroes.find((h) => h.id === movement.heroId) : undefined
   const sprungTraps = quest.traps.filter((t) => state.sprungTraps.has(t.id))
@@ -95,7 +98,7 @@ export function BoardView({ state, validSteps, highlightIds, onSquare }: BoardVi
     <svg
       ref={svgRef}
       className={styles.board}
-      viewBox={`-0.8 -0.8 ${board.width + 1} ${board.height + 1}`}
+      viewBox={`-0.8 -0.8 ${board.width + TITLE_STRIP + 1} ${board.height + 1}`}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={endDrag}
@@ -196,27 +199,41 @@ export function BoardView({ state, validSteps, highlightIds, onSquare }: BoardVi
         />
       )}
 
-      {quest.monsters
-        .filter((m) => state.revealedMonsters.has(m.id))
+      {plan && (
+        <g className={styles.plan}>
+          <rect x={plan.to.x + 0.06} y={plan.to.y + 0.06} width={0.88} height={0.88} rx={0.1} />
+          {!sameSquare(plan.from, plan.to) && (
+            <line x1={plan.from.x + 0.5} y1={plan.from.y + 0.5} x2={plan.to.x + 0.5} y2={plan.to.y + 0.5} />
+          )}
+        </g>
+      )}
+
+      {state.monsters
+        .filter((m) => !m.dead && state.revealedMonsters.has(m.id))
         .map((m) => (
-          <g key={m.id} className={highlightIds.has(m.id) ? styles.highlight : undefined}>
-            <circle className={styles.monster} cx={m.at.x + 0.5} cy={m.at.y + 0.5} r={0.38} />
-            <text className={styles.tokenLabel} x={m.at.x + 0.5} y={m.at.y + 0.62}>
+          <g
+            key={m.id}
+            className={highlightIds.has(m.id) || plan?.monsterId === m.id ? styles.highlight : undefined}
+          >
+            <circle className={styles.monster} cx={m.position.x + 0.5} cy={m.position.y + 0.5} r={0.38} />
+            <text className={styles.tokenLabel} x={m.position.x + 0.5} y={m.position.y + 0.62}>
               {monsterType(m.type).abbreviation}
             </text>
           </g>
         ))}
 
-      {[...state.heroes]
+      {state.heroes
+        .filter((h) => !h.dead)
         .sort((a, b) => Number(a.id === state.activeHeroId) - Number(b.id === state.activeHeroId))
         .map((h) => {
-          const active = h.id === state.activeHeroId
-          const sharing = state.heroes.some((o) => o.id !== h.id && sameSquare(o.position, h.position))
+          const active = state.phase === 'heroes' && h.id === state.activeHeroId
+          const sharing = state.heroes.some((o) => !o.dead && o.id !== h.id && sameSquare(o.position, h.position))
+          const targeted = plan?.targetHeroId === h.id
           const r = sharing && !active ? 0.25 : 0.38
           return (
             <g key={h.id}>
               <circle
-                className={active ? styles.heroActive : styles.hero}
+                className={targeted ? styles.heroTargeted : active ? styles.heroActive : styles.hero}
                 fill={heroClass(h.heroClass).color}
                 cx={h.position.x + 0.5}
                 cy={h.position.y + 0.5}
@@ -229,6 +246,16 @@ export function BoardView({ state, validSteps, highlightIds, onSquare }: BoardVi
           )
         })}
 
+      <g className={styles.titleStrip}>
+        <rect x={board.width + 0.3} y={0} width={TITLE_STRIP - 0.3} height={board.height} rx={0.15} />
+        <text
+          x={board.width + 0.15 + TITLE_STRIP / 2}
+          y={board.height / 2}
+          transform={`rotate(90 ${board.width + 0.15 + TITLE_STRIP / 2} ${board.height / 2})`}
+        >
+          Dungeon Master
+        </text>
+      </g>
     </svg>
   )
 }

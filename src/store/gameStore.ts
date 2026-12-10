@@ -1,9 +1,10 @@
 import { create } from 'zustand'
 import { STANDARD_BOARD } from '../data/board'
+import { DEFAULT_RULES } from '../data/rules'
 import { DEFAULT_HEROES, SAMPLE_QUEST } from '../data/sampleQuest'
 import {
   applyAction,
-  canUndoLastStep,
+  canUndoLast,
   createGame,
   type GameAction,
   type GameEvent,
@@ -14,21 +15,27 @@ import {
 } from '../engine/game'
 
 interface GameStore {
+  /** Setup (seed included) + action log: the only things that will need persisting. */
   readonly setup: GameSetup
-  /** The action log: the only thing that will need persisting. */
   readonly log: readonly GameAction[]
   readonly state: GameState
   readonly history: readonly HistoryEntry[]
-  /** Events produced by the latest action (or by the game start), shown as "place on the board". */
+  /** Events produced by the latest action (or by the game start), shown to the players. */
   readonly lastEvents: readonly GameEvent[]
   /** Why the latest attempted action was refused. */
   readonly lastError: string | null
   dispatch(action: GameAction): boolean
-  undoLastStep(): void
+  undoLast(): void
   reset(): void
 }
 
-const DEFAULT_SETUP: GameSetup = { board: STANDARD_BOARD, quest: SAMPLE_QUEST, heroes: DEFAULT_HEROES }
+const newSetup = (): GameSetup => ({
+  board: STANDARD_BOARD,
+  quest: SAMPLE_QUEST,
+  heroes: DEFAULT_HEROES,
+  rules: DEFAULT_RULES,
+  seed: Math.floor(Math.random() * 2 ** 31),
+})
 
 const freshGame = (setup: GameSetup) => {
   const { state, events } = createGame(setup)
@@ -36,7 +43,7 @@ const freshGame = (setup: GameSetup) => {
 }
 
 export const useGameStore = create<GameStore>((set, get) => ({
-  ...freshGame(DEFAULT_SETUP),
+  ...freshGame(newSetup()),
 
   dispatch(action) {
     const { state, log, history } = get()
@@ -55,14 +62,14 @@ export const useGameStore = create<GameStore>((set, get) => ({
     return true
   },
 
-  undoLastStep() {
+  undoLast() {
     const { setup, log, history } = get()
-    if (!canUndoLastStep(history)) return
+    if (!canUndoLast(history)) return
     const { state, history: newHistory } = replay(setup, log.slice(0, -1))
     set({ state, log: log.slice(0, -1), history: newHistory, lastEvents: [], lastError: null })
   },
 
   reset() {
-    set(freshGame(get().setup))
+    set(freshGame(newSetup()))
   },
 }))

@@ -1,5 +1,6 @@
 import { parseBoard } from './board'
 import { applyAction, createGame, type GameAction, type GameSetup, type GameState, type HeroSetup } from './game'
+import type { RulesPack } from './rules'
 import type { Quest } from './quest'
 
 /**
@@ -25,13 +26,24 @@ export const emptyQuest = (overrides: Partial<Quest> = {}): Quest => ({
   ...overrides,
 })
 
+/** Simple stats for tests: heroes have 4 body points, monsters move 3 squares and have 1 body point. */
+export const TEST_RULES: RulesPack = {
+  heroClasses: [{ id: 'hero', name: 'Hero', attack: 2, defend: 2, body: 4, mind: 2 }],
+  monsters: [
+    { id: 'orc', name: 'Orc', move: 3, attack: 3, defend: 2, body: 1, mind: 2 },
+    { id: 'ogre', name: 'Ogre', move: 3, attack: 4, defend: 3, body: 3, mind: 1 },
+  ],
+}
+
 export const heroes = (count: number): HeroSetup[] =>
-  ['h1', 'h2', 'h3', 'h4'].slice(0, count).map((id) => ({ id, name: id, heroClass: 'barbarian' }))
+  ['h1', 'h2', 'h3', 'h4'].slice(0, count).map((id) => ({ id, name: id, heroClass: 'hero' }))
 
 export const setupWith = (quest: Partial<Quest> = {}, heroCount = 1): GameSetup => ({
   board: TEST_BOARD,
   quest: emptyQuest(quest),
   heroes: heroes(heroCount),
+  rules: TEST_RULES,
+  seed: 42,
 })
 
 /** Applies actions in order, failing the test on the first invalid one. */
