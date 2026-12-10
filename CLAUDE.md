@@ -1,0 +1,46 @@
+# CLAUDE.md
+
+Guidance for Claude Code when working in this repository.
+
+## Project
+**Dungeon Master**: an unofficial virtual game master for HeroQuest-compatible board games. It replaces the official companion app (retired December 2026). Players use the **physical board, miniatures and dice**; the app runs on one shared tablet, hides the map, reveals it as heroes explore, and drives traps, treasure, searches and monster turns.
+
+**[DESIGN.md](DESIGN.md) is the source of truth for game rules and features.** Read the relevant section before implementing a feature; if a rule is missing or ambiguous, ask instead of inventing one, then update DESIGN.md with the decision.
+
+## Commands
+- `npm run dev`: dev server (exposed on the LAN for tablet testing)
+- `npm test`: run all tests once (`npm run test:watch` for watch mode)
+- `npm run typecheck`, `npm run lint`, `npm run build`
+
+Before considering a task done, run `npm run typecheck && npm run lint && npm test`.
+
+## Stack
+TypeScript (strict) + React 19 + Vite, Zustand (app state), Dexie (IndexedDB), CSS Modules, Vitest, oxlint. Frontend only: no backend, data stays on the device.
+
+## Architecture
+Planned layout under `src/`:
+- `engine/`: game rules as **pure TypeScript**: no React, no Zustand, no Dexie, no DOM, no `Math.random()` or `Date.now()` directly (inject randomness/time so tests are deterministic). This is where movement, line of sight, reveal, searches, traps and monster AI live.
+- `data/`: static data: the board layout and the default rules pack (monsters, traps, spells, equipment, hero classes). Editable data, never hard-coded in engine logic.
+- `db/`: Dexie database and persistence of quests, heroes and games.
+- `store/`: Zustand stores that wrap the engine for the UI.
+- `ui/`: React components; the map is rendered in **SVG**.
+
+Key principles:
+- **A game is an action log.** The engine is a reducer `(state, action) => newState`; the current state is derived by replaying the log. Undo = drop the last action. Never mutate state in place.
+- **Hero movement is tracked step by step**, every step is evaluated immediately (traps, reveals, blocked squares). Monsters only get a destination square.
+- **Dice are always physical.** The app never rolls combat dice; players enter results (movement points, damage dealt/taken).
+- Board coordinates: 26 columns × 19 rows.
+
+## Conventions
+- **English everywhere**: code, comments, UI texts, commit messages, docs.
+- Comments only for domain logic and non-obvious decisions, not for language syntax.
+- Every engine rule gets Vitest scenario tests, named after the rule (e.g. `"hero stops on a hidden trap"`).
+- Tests live next to the code as `*.test.ts`.
+
+## Content and trademarks
+- Never use "HeroQuest" in the app name, UI branding or assets, and never ship official artwork, quest texts or card texts. "Compatible with HeroQuest" is the only allowed mention.
+- Official stats and content belong in the editable rules pack, entered by the user.
+
+## Workflow
+- Wait for the user's explicit OK before starting a new feature or module.
+- Commit only when asked; commit messages in English.
