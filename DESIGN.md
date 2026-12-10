@@ -1,6 +1,6 @@
-# Dungeon Designer — Design Document
+# Dungeon Master — Design Document
 
-> Working title (alternative: "Dungeon Creator"). Unofficial companion app, compatible with HeroQuest.
+> Unofficial companion app, compatible with HeroQuest.
 
 ## Context
 The official HeroQuest companion app is being retired in December 2026. This project is a replacement web app that acts as a **virtual game master**: all players are heroes, and the app manages the hidden map, monsters, traps, treasure and searches, while the game is still played on the **physical board with physical miniatures**.

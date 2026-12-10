@@ -13,7 +13,7 @@ function App() {
 
   return (
     <main className={styles.app}>
-      <h1>Dungeon Designer</h1>
+      <h1>Dungeon Master</h1>
       <button type="button" className={styles.button} onClick={increment}>
         Count is {count}
       </button>

@@ -1,4 +1,4 @@
-# Dungeon Designer
+# Dungeon Master
 
 Unofficial virtual game master for HeroQuest-compatible board games. See [DESIGN.md](DESIGN.md).
 
