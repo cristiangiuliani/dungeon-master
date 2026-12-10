@@ -1,0 +1,128 @@
+.board {
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.coordLabel {
+  font-size: 0.4px;
+  fill: #8a8070;
+  text-anchor: middle;
+}
+
+.hidden {
+  fill: #2f2d2b;
+  stroke: #3a3836;
+  stroke-width: 0.02;
+}
+
+.square {
+  stroke: #00000030;
+  stroke-width: 0.02;
+}
+
+.wall {
+  stroke: #2b1b0e;
+  stroke-width: 0.14;
+  stroke-linecap: square;
+}
+
+.wallUnexplored {
+  stroke: #111010;
+  stroke-width: 0.12;
+  stroke-linecap: square;
+}
+
+.doorClosed {
+  fill: #7b4a1e;
+  stroke: #2b1b0e;
+  stroke-width: 0.04;
+}
+
+.doorOpen {
+  fill: #d8d2c6;
+  stroke: #7b4a1e;
+  stroke-width: 0.05;
+  stroke-dasharray: 0.1 0.08;
+}
+
+.stairs rect {
+  fill: #7f8c8d;
+  stroke: #4d5656;
+  stroke-width: 0.05;
+}
+
+.stairs line {
+  stroke: #4d5656;
+  stroke-width: 0.06;
+}
+
+.rubble rect {
+  fill: #5f5a52;
+  stroke: #3a3631;
+  stroke-width: 0.05;
+}
+
+.furniture {
+  fill: #5d4037;
+  stroke: #2b1b0e;
+  stroke-width: 0.05;
+}
+
+.trap path {
+  fill: #c0392b;
+  stroke: #641e16;
+  stroke-width: 0.05;
+}
+
+.validStep {
+  fill: #2ecc7166;
+  stroke: #27ae60;
+  stroke-width: 0.05;
+}
+
+.path {
+  fill: none;
+  stroke-width: 0.12;
+  stroke-dasharray: 0.2 0.12;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.85;
+}
+
+.monster {
+  fill: #6e2c00;
+  stroke: #1b0f05;
+  stroke-width: 0.05;
+}
+
+.hero {
+  stroke: #1b0f05;
+  stroke-width: 0.05;
+}
+
+.heroActive {
+  stroke: #ffffff;
+  stroke-width: 0.1;
+}
+
+.tokenLabel {
+  font-size: 0.34px;
+  font-weight: 700;
+  fill: #ffffff;
+  text-anchor: middle;
+  pointer-events: none;
+}
+
+.highlight {
+  animation: pulse 1.2s ease-in-out infinite;
+  filter: drop-shadow(0 0 0.12px #f1c40f) drop-shadow(0 0 0.12px #f1c40f);
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.55;
+  }
+}

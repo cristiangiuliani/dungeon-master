@@ -1,0 +1,111 @@
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 1rem;
+  overflow-y: auto;
+  background: #211c17;
+  color: #eee4d0;
+}
+
+.panel h2 {
+  margin: 0 0 0.5rem;
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #b3a58a;
+}
+
+.panel button {
+  min-height: 2.75rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid #5c4f3d;
+  border-radius: 0.4rem;
+  background: #3a3128;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.panel button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.title {
+  margin: 0;
+  font-size: 1.3rem;
+}
+
+.heroes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+}
+
+.hero {
+  border-left-width: 0.4rem !important;
+}
+
+.active {
+  background: #5c4f3d !important;
+  font-weight: 700;
+}
+
+.numbers {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.4rem;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.row button {
+  flex: 1;
+}
+
+.big {
+  margin: 0 0 0.25rem;
+  font-size: 1.4rem;
+  font-weight: 700;
+}
+
+.hint {
+  margin: 0.25rem 0 0.5rem;
+  font-size: 0.85rem;
+  color: #b3a58a;
+}
+
+.events {
+  padding: 0.75rem;
+  border: 1px solid #f1c40f;
+  border-radius: 0.4rem;
+  background: #2e2717;
+}
+
+.events ul {
+  margin: 0;
+  padding-left: 1.1rem;
+}
+
+.events li {
+  margin: 0.2rem 0;
+}
+
+.alert {
+  color: #f5b041;
+  font-weight: 700;
+}
+
+.error {
+  margin: 0;
+  color: #ec7063;
+}
+
+.reset {
+  margin-top: auto;
+}

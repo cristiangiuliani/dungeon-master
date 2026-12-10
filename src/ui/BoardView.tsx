@@ -1,0 +1,248 @@
+import { type PointerEvent, useRef } from 'react'
+import { CORRIDOR_COLOR, ROOM_COLORS } from '../data/board'
+import { heroClass, monsterType } from '../data/rules'
+import { hasBoardWall, isOnBoard } from '../engine/board'
+import { type Coord, edgeKey, fromSquareKey, sameSquare, squareKey } from '../engine/coords'
+import type { GameState } from '../engine/game'
+import { type QuestDoor, stairsSquares } from '../engine/quest'
+import styles from './BoardView.module.css'
+
+interface BoardViewProps {
+  readonly state: GameState
+  readonly validSteps: readonly Coord[]
+  /** Ids of doors, monsters and furniture to highlight as "place on the board". */
+  readonly highlightIds: ReadonlySet<string>
+  /** Called on tap, and while dragging a finger across squares. */
+  readonly onSquare: (square: Coord, dragging: boolean) => void
+}
+
+const COLUMN_LABELS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'
+
+export function BoardView({ state, validSteps, highlightIds, onSquare }: BoardViewProps) {
+  const { board, quest } = state.setup
+  const svgRef = useRef<SVGSVGElement>(null)
+  const drag = useRef<{ last: string } | null>(null)
+
+  const revealed = (c: Coord) => state.revealedSquares.has(squareKey(c))
+  const doorByEdge = new Map(quest.doors.map((d) => [edgeKey(d.a, d.b), d]))
+  const visibleDoor = (d: QuestDoor | undefined) => (d && state.revealedDoors.has(d.id) ? d : undefined)
+
+  const squareFromEvent = (e: PointerEvent<SVGSVGElement>): Coord | null => {
+    const ctm = svgRef.current?.getScreenCTM()
+    if (!ctm) return null
+    const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(ctm.inverse())
+    const c = { x: Math.floor(p.x), y: Math.floor(p.y) }
+    return isOnBoard(board, c) ? c : null
+  }
+
+  const onPointerDown = (e: PointerEvent<SVGSVGElement>) => {
+    const c = squareFromEvent(e)
+    if (!c) return
+    e.currentTarget.setPointerCapture(e.pointerId)
+    drag.current = { last: squareKey(c) }
+    onSquare(c, false)
+  }
+
+  const onPointerMove = (e: PointerEvent<SVGSVGElement>) => {
+    if (!drag.current) return
+    const c = squareFromEvent(e)
+    if (!c || squareKey(c) === drag.current.last) return
+    // Fast drags can skip squares between two pointer events: walk through them in order.
+    for (const square of orthogonalWalk(fromSquareKey(drag.current.last), c)) onSquare(square, true)
+    drag.current.last = squareKey(c)
+  }
+
+  const endDrag = () => {
+    drag.current = null
+  }
+
+  const squares: Coord[] = board.areaIds.flatMap((row, y) => row.map((_, x) => ({ x, y })))
+
+  // Walls are always drawn so the whole layout is readable, as on the physical board.
+  // Walls touching only unexplored squares are drawn dimmed.
+  const walls: { key: string; x1: number; y1: number; x2: number; y2: number; explored: boolean }[] = []
+  const doors: { door: QuestDoor; vertical: boolean; x: number; y: number }[] = []
+  const addWall = (key: string, x1: number, y1: number, x2: number, y2: number, explored: boolean) =>
+    walls.push({ key, x1, y1, x2, y2, explored })
+  for (const c of squares) {
+    const right = { x: c.x + 1, y: c.y }
+    const down = { x: c.x, y: c.y + 1 }
+    for (const [n, vertical] of [
+      [right, true],
+      [down, false],
+    ] as const) {
+      const explored = revealed(c) || (isOnBoard(board, n) && revealed(n))
+      const x = vertical ? c.x + 1 : c.x
+      const y = vertical ? c.y : c.y + 1
+      const door = explored && isOnBoard(board, n) ? visibleDoor(doorByEdge.get(edgeKey(c, n))) : undefined
+      if (door) {
+        doors.push({ door, vertical, x, y })
+        continue
+      }
+      if (!isOnBoard(board, n) || hasBoardWall(board, c, n)) {
+        addWall(`${squareKey(c)}${vertical ? 'r' : 'd'}`, x, y, vertical ? x : x + 1, vertical ? y + 1 : y, explored)
+      }
+    }
+    if (c.x === 0) addWall(`${squareKey(c)}l`, 0, c.y, 0, c.y + 1, revealed(c))
+    if (c.y === 0) addWall(`${squareKey(c)}u`, c.x, 0, c.x + 1, 0, revealed(c))
+  }
+
+  const movement = state.movement
+  const mover = movement ? state.heroes.find((h) => h.id === movement.heroId) : undefined
+  const sprungTraps = quest.traps.filter((t) => state.sprungTraps.has(t.id))
+
+  return (
+    <svg
+      ref={svgRef}
+      className={styles.board}
+      viewBox={`-0.8 -0.8 ${board.width + 1} ${board.height + 1}`}
+      onPointerDown={onPointerDown}
+      onPointerMove={onPointerMove}
+      onPointerUp={endDrag}
+      onPointerCancel={endDrag}
+    >
+      {[...COLUMN_LABELS.slice(0, board.width)].map((label, x) => (
+        <text key={label} className={styles.coordLabel} x={x + 0.5} y={-0.3}>
+          {label}
+        </text>
+      ))}
+      {Array.from({ length: board.height }, (_, y) => (
+        <text key={y} className={styles.coordLabel} x={-0.4} y={y + 0.62}>
+          {y + 1}
+        </text>
+      ))}
+
+      {squares.map((c) => {
+        const areaId = board.areaIds[c.y][c.x]
+        const fill = !revealed(c) ? undefined : (ROOM_COLORS[areaId] ?? CORRIDOR_COLOR)
+        return (
+          <rect
+            key={squareKey(c)}
+            className={revealed(c) ? styles.square : styles.hidden}
+            fill={fill}
+            x={c.x}
+            y={c.y}
+            width={1}
+            height={1}
+          />
+        )
+      })}
+
+      {stairsSquares(quest).some(revealed) && (
+        <g className={styles.stairs}>
+          <rect x={quest.stairs.x + 0.05} y={quest.stairs.y + 0.05} width={1.9} height={1.9} />
+          {[0.4, 0.8, 1.2, 1.6].map((dy) => (
+            <line key={dy} x1={quest.stairs.x + 0.1} x2={quest.stairs.x + 1.9} y1={quest.stairs.y + dy} y2={quest.stairs.y + dy} />
+          ))}
+        </g>
+      )}
+
+      {quest.blocked.filter(revealed).map((c) => (
+        <g key={squareKey(c)} className={styles.rubble}>
+          <rect x={c.x + 0.08} y={c.y + 0.08} width={0.84} height={0.84} />
+        </g>
+      ))}
+
+      {quest.furniture
+        .filter((f) => state.revealedFurniture.has(f.id))
+        .map((f) => (
+          <rect
+            key={f.id}
+            className={`${styles.furniture} ${highlightIds.has(f.id) ? styles.highlight : ''}`}
+            x={f.at.x + 0.1}
+            y={f.at.y + 0.1}
+            width={f.width - 0.2}
+            height={f.height - 0.2}
+            rx={0.1}
+          />
+        ))}
+
+      {sprungTraps.map((t) => (
+        <g key={t.id} className={styles.trap}>
+          <path d={`M ${t.at.x + 0.5} ${t.at.y + 0.15} L ${t.at.x + 0.85} ${t.at.y + 0.8} L ${t.at.x + 0.15} ${t.at.y + 0.8} Z`} />
+        </g>
+      ))}
+
+      {validSteps.map((c) => (
+        <rect key={squareKey(c)} className={styles.validStep} x={c.x + 0.04} y={c.y + 0.04} width={0.92} height={0.92} rx={0.1} />
+      ))}
+
+      {walls.map((w) => (
+        <line
+          key={w.key}
+          className={w.explored ? styles.wall : styles.wallUnexplored}
+          x1={w.x1}
+          y1={w.y1}
+          x2={w.x2}
+          y2={w.y2}
+        />
+      ))}
+
+      {doors.map(({ door, vertical, x, y }) => {
+        const open = state.openDoors.has(door.id)
+        const className = `${open ? styles.doorOpen : styles.doorClosed} ${highlightIds.has(door.id) ? styles.highlight : ''}`
+        return vertical ? (
+          <rect key={door.id} className={className} x={x - 0.12} y={y + 0.1} width={0.24} height={0.8} />
+        ) : (
+          <rect key={door.id} className={className} x={x + 0.1} y={y - 0.12} width={0.8} height={0.24} />
+        )
+      })}
+
+      {movement && mover && movement.path.length > 1 && (
+        <polyline
+          className={styles.path}
+          stroke={heroClass(mover.heroClass).color}
+          points={movement.path.map((c) => `${c.x + 0.5},${c.y + 0.5}`).join(' ')}
+        />
+      )}
+
+      {quest.monsters
+        .filter((m) => state.revealedMonsters.has(m.id))
+        .map((m) => (
+          <g key={m.id} className={highlightIds.has(m.id) ? styles.highlight : undefined}>
+            <circle className={styles.monster} cx={m.at.x + 0.5} cy={m.at.y + 0.5} r={0.38} />
+            <text className={styles.tokenLabel} x={m.at.x + 0.5} y={m.at.y + 0.62}>
+              {monsterType(m.type).abbreviation}
+            </text>
+          </g>
+        ))}
+
+      {[...state.heroes]
+        .sort((a, b) => Number(a.id === state.activeHeroId) - Number(b.id === state.activeHeroId))
+        .map((h) => {
+          const active = h.id === state.activeHeroId
+          const sharing = state.heroes.some((o) => o.id !== h.id && sameSquare(o.position, h.position))
+          const r = sharing && !active ? 0.25 : 0.38
+          return (
+            <g key={h.id}>
+              <circle
+                className={active ? styles.heroActive : styles.hero}
+                fill={heroClass(h.heroClass).color}
+                cx={h.position.x + 0.5}
+                cy={h.position.y + 0.5}
+                r={r}
+              />
+              <text className={styles.tokenLabel} x={h.position.x + 0.5} y={h.position.y + 0.62}>
+                {h.name[0]}
+              </text>
+            </g>
+          )
+        })}
+
+    </svg>
+  )
+}
+
+/** Squares from `from` (excluded) to `to` (included), one orthogonal step at a time, close to the straight line. */
+function orthogonalWalk(from: Coord, to: Coord): Coord[] {
+  const squares: Coord[] = []
+  let { x, y } = from
+  while (x !== to.x || y !== to.y) {
+    const dx = to.x - x
+    const dy = to.y - y
+    if (Math.abs(dx) >= Math.abs(dy)) x += Math.sign(dx)
+    else y += Math.sign(dy)
+    squares.push({ x, y })
+  }
+  return squares
+}

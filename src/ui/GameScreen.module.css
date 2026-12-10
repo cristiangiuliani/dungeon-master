@@ -1,0 +1,20 @@
+.screen {
+  display: grid;
+  grid-template-columns: 1fr 20rem;
+  height: 100vh;
+  height: 100dvh;
+  background: #0e0c0a;
+}
+
+.boardArea {
+  min-width: 0;
+  min-height: 0;
+  padding: 0.5rem;
+}
+
+@media (orientation: portrait) {
+  .screen {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto 1fr;
+  }
+}

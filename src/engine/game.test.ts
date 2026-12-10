@@ -1,0 +1,203 @@
+import { describe, expect, it } from 'vitest'
+import { squareKey } from './coords'
+import {
+  applyAction,
+  canUndoLastStep,
+  createGame,
+  endMovementError,
+  type GameAction,
+  openableDoors,
+  replay,
+  stepError,
+  stepsLeft,
+  validSteps,
+} from './game'
+import { play, setupWith, steps } from './testUtils'
+
+const roomDoor = { id: 'door-a', a: { x: 2, y: 1 }, b: { x: 2, y: 2 } }
+const isRevealed = (state: { revealedSquares: ReadonlySet<string> }, x: number, y: number) =>
+  state.revealedSquares.has(squareKey({ x, y }))
+
+describe('game start', () => {
+  it('places heroes on the stairs in turn order', () => {
+    const { state } = createGame(setupWith({}, 3))
+    expect(state.heroes.map((h) => h.position)).toEqual([
+      { x: 0, y: 0 },
+      { x: 1, y: 0 },
+      { x: 0, y: 1 },
+    ])
+  })
+
+  it('reveals the corridor in sight but not the rooms behind walls', () => {
+    const { state, events } = createGame(setupWith())
+    expect(isRevealed(state, 7, 0)).toBe(true)
+    expect(isRevealed(state, 0, 4)).toBe(true)
+    expect(isRevealed(state, 1, 2)).toBe(false)
+    expect(events).toHaveLength(1)
+  })
+
+  it('reveals doors next to revealed squares, but not secret doors', () => {
+    const secret = { id: 'secret', a: { x: 6, y: 1 }, b: { x: 6, y: 2 }, secret: true }
+    const { state } = createGame(setupWith({ doors: [roomDoor, secret] }))
+    expect(state.revealedDoors.has('door-a')).toBe(true)
+    expect(state.revealedDoors.has('secret')).toBe(false)
+  })
+
+  it('does not reveal monsters in unseen rooms', () => {
+    const { state } = createGame(setupWith({ monsters: [{ id: 'm1', type: 'orc', at: { x: 3, y: 3 } }] }))
+    expect(state.revealedMonsters.has('m1')).toBe(false)
+  })
+})
+
+describe('step-by-step movement', () => {
+  it('moves one square at a time and counts the steps left', () => {
+    const state = play(setupWith(), [{ type: 'startMovement', points: 4 }, ...steps([1, 0], [2, 0])])
+    expect(state.heroes[0].position).toEqual({ x: 2, y: 0 })
+    expect(stepsLeft(state.movement!)).toBe(2)
+  })
+
+  it('rejects diagonal and non-adjacent steps', () => {
+    const state = play(setupWith(), [{ type: 'startMovement', points: 4 }])
+    expect(stepError(state, { x: 1, y: 1 })).toMatch(/diagonals/)
+    expect(stepError(state, { x: 2, y: 0 })).toMatch(/diagonals/)
+  })
+
+  it('does not exceed the movement points', () => {
+    const state = play(setupWith(), [{ type: 'startMovement', points: 1 }, ...steps([1, 0])])
+    expect(stepError(state, { x: 2, y: 0 })).toMatch(/No movement points/)
+  })
+
+  it('cannot walk through walls or closed doors', () => {
+    const state = play(setupWith({ doors: [roomDoor] }), [
+      { type: 'startMovement', points: 4 },
+      ...steps([1, 0], [1, 1]),
+    ])
+    expect(stepError(state, { x: 1, y: 2 })).toMatch(/wall or a closed door/)
+    const atDoor = play(setupWith({ doors: [roomDoor] }), [
+      { type: 'startMovement', points: 4 },
+      ...steps([1, 0], [2, 0], [2, 1]),
+    ])
+    expect(stepError(atDoor, { x: 2, y: 2 })).toMatch(/wall or a closed door/)
+  })
+
+  it('cannot walk through monsters', () => {
+    const state = play(setupWith({ monsters: [{ id: 'm1', type: 'orc', at: { x: 2, y: 0 } }] }), [
+      { type: 'startMovement', points: 4 },
+      ...steps([1, 0]),
+    ])
+    expect(stepError(state, { x: 2, y: 0 })).toMatch(/monsters/)
+  })
+
+  it('cannot walk onto furniture or rubble', () => {
+    const state = play(
+      setupWith({
+        furniture: [{ id: 'f1', type: 'chest', at: { x: 1, y: 0 }, width: 1, height: 1 }],
+        blocked: [{ x: 0, y: 1 }],
+      }),
+      [{ type: 'startMovement', points: 4 }],
+    )
+    expect(validSteps(state)).toEqual([])
+  })
+
+  it('can pass through a teammate but cannot stop on their square', () => {
+    const setup = setupWith({}, 2)
+    const onTeammate = play(setup, [{ type: 'startMovement', points: 4 }, ...steps([1, 0])])
+    expect(endMovementError(onTeammate)).toMatch(/cannot stop/)
+    const past = play(setup, [{ type: 'startMovement', points: 4 }, ...steps([1, 0], [2, 0])])
+    expect(endMovementError(past)).toBeNull()
+  })
+
+  it('cannot switch hero during a movement', () => {
+    const state = play(setupWith({}, 2), [{ type: 'startMovement', points: 2 }])
+    expect(applyAction(state, { type: 'selectHero', heroId: 'h2' }).ok).toBe(false)
+  })
+})
+
+describe('traps', () => {
+  it('hero stops on a hidden trap', () => {
+    const setup = setupWith({ traps: [{ id: 't1', type: 'pit', at: { x: 2, y: 0 } }] })
+    let state = play(setup, [{ type: 'startMovement', points: 6 }, ...steps([1, 0])])
+    const result = applyAction(state, { type: 'step', to: { x: 2, y: 0 } })
+    if (!result.ok) throw new Error(result.reason)
+    state = result.state
+
+    expect(result.events).toContainEqual({ type: 'trapSprung', trapId: 't1', heroId: 'h1' })
+    expect(state.heroes[0].position).toEqual({ x: 2, y: 0 })
+    expect(stepsLeft(state.movement!)).toBe(0)
+    expect(stepError(state, { x: 3, y: 0 })).toMatch(/No movement points/)
+    expect(endMovementError(state)).toBeNull()
+  })
+
+  it('a sprung trap does not spring again', () => {
+    const setup = setupWith({ traps: [{ id: 't1', type: 'pit', at: { x: 1, y: 0 } }] }, 1)
+    const state = play(setup, [
+      { type: 'startMovement', points: 3 },
+      ...steps([1, 0]),
+      { type: 'endMovement' },
+      { type: 'startMovement', points: 3 },
+      ...steps([2, 0]),
+    ])
+    const result = applyAction(state, { type: 'step', to: { x: 1, y: 0 } })
+    expect(result.ok && result.events.some((e) => e.type === 'trapSprung')).toBe(false)
+  })
+})
+
+describe('doors and reveal', () => {
+  const toDoor: GameAction[] = [{ type: 'startMovement', points: 4 }, ...steps([1, 0], [2, 0], [2, 1])]
+
+  it('opens a door only when standing next to it', () => {
+    const start = play(setupWith({ doors: [roomDoor] }), [])
+    expect(applyAction(start, { type: 'openDoor', doorId: 'door-a' }).ok).toBe(false)
+    const atDoor = play(setupWith({ doors: [roomDoor] }), toDoor)
+    expect(openableDoors(atDoor).map((d) => d.id)).toEqual(['door-a'])
+  })
+
+  it('opening a door reveals the whole room and the monsters inside', () => {
+    const setup = setupWith({ doors: [roomDoor], monsters: [{ id: 'm1', type: 'orc', at: { x: 3, y: 3 } }] })
+    const atDoor = play(setup, toDoor)
+    const result = applyAction(atDoor, { type: 'openDoor', doorId: 'door-a' })
+    if (!result.ok) throw new Error(result.reason)
+
+    expect(isRevealed(result.state, 1, 2)).toBe(true)
+    expect(isRevealed(result.state, 3, 3)).toBe(true)
+    expect(result.state.revealedMonsters.has('m1')).toBe(true)
+    expect(result.events).toContainEqual(expect.objectContaining({ type: 'revealed', monsterIds: ['m1'] }))
+  })
+
+  it('a secret door cannot be opened before it is discovered', () => {
+    const secret = { id: 'secret', a: { x: 6, y: 1 }, b: { x: 6, y: 2 }, secret: true }
+    const state = play(setupWith({ doors: [secret] }), [])
+    expect(applyAction(state, { type: 'openDoor', doorId: 'secret' }).ok).toBe(false)
+    expect(isRevealed(state, 6, 2)).toBe(false)
+  })
+
+  it('after a reveal mid-movement the hero can keep moving, but not into the new monsters', () => {
+    const setup = setupWith({ doors: [roomDoor], monsters: [{ id: 'm1', type: 'orc', at: { x: 2, y: 2 } }] })
+    const state = play(setup, [...toDoor, { type: 'openDoor', doorId: 'door-a' }])
+    expect(stepsLeft(state.movement!)).toBe(1)
+    expect(stepError(state, { x: 2, y: 2 })).toMatch(/monsters/)
+    expect(stepError(state, { x: 3, y: 1 })).toBeNull()
+  })
+})
+
+describe('undo and replay', () => {
+  it('allows undoing a step only if it revealed and triggered nothing', () => {
+    const quiet = { action: { type: 'step', to: { x: 1, y: 0 } } as const, events: [] }
+    const noisy = { ...quiet, events: [{ type: 'trapSprung', trapId: 't', heroId: 'h1' } as const] }
+    expect(canUndoLastStep([quiet])).toBe(true)
+    expect(canUndoLastStep([noisy])).toBe(false)
+    expect(canUndoLastStep([{ action: { type: 'endMovement' }, events: [] }])).toBe(false)
+  })
+
+  it('replaying the log rebuilds the same state', () => {
+    const setup = setupWith({ doors: [roomDoor] })
+    const actions: GameAction[] = [
+      { type: 'startMovement', points: 4 },
+      ...steps([1, 0], [2, 0], [2, 1]),
+      { type: 'openDoor', doorId: 'door-a' },
+    ]
+    const { state, history } = replay(setup, actions)
+    expect(history).toHaveLength(actions.length)
+    expect(state).toEqual(play(setup, actions))
+  })
+})
