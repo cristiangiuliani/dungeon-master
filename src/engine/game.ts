@@ -4,7 +4,7 @@ import { planMonster } from './monsterAI'
 import { stairsSquares, type QuestDoor } from './quest'
 import { type ActionResult, fail, succeed } from './result'
 import { updateReveal } from './reveal'
-import { heroClassStats, monsterStats } from './rules'
+import { heroClassStats, monsterStats, trapStats } from './rules'
 import { disarmTrap, searchTraps, searchTreasure } from './search'
 import {
   actionError,
@@ -13,6 +13,7 @@ import {
   type GameEvent,
   type GameSetup,
   type GameState,
+  heroAt,
   heroPhaseError,
   isArmed,
   isEdgeClosed,
@@ -72,6 +73,7 @@ export function createGame(setup: GameSetup): { state: GameState; events: GameEv
     movement: null,
     monsterQueue: [],
     monsterPlan: null,
+    pendingTrap: null,
     rng: setup.seed,
     revealedSquares: new Set(),
     revealedDoors: new Set(),
@@ -110,6 +112,15 @@ export function replay(setup: GameSetup, actions: readonly GameAction[]): { stat
 
 export function applyAction(state: GameState, action: GameAction): ActionResult {
   if (state.phase === 'defeat') return fail('The quest is over')
+  const result = reduce(state, action)
+  if (!result.ok) return result
+  // Whatever sprang a trap (a step, a search, a failed disarm), its effect is entered next.
+  const sprung = result.events.find((e) => e.type === 'trapSprung')
+  if (!sprung) return result
+  return { ...result, state: { ...result.state, pendingTrap: { trapId: sprung.trapId, heroId: sprung.heroId } } }
+}
+
+function reduce(state: GameState, action: GameAction): ActionResult {
   switch (action.type) {
     case 'startMovement':
       return startMovement(state, action.points)
@@ -125,6 +136,10 @@ export function applyAction(state: GameState, action: GameAction): ActionResult 
       return endTurn(state)
     case 'resolveMonster':
       return resolveMonster(state, action.damage)
+    case 'resolveTrap':
+      return resolveTrap(state, action.damage, action.moveTo)
+    case 'jump':
+      return jump(state, action.over, action.success)
     case 'searchTreasure':
       return searchTreasure(state, action.draw)
     case 'searchTraps':
@@ -161,17 +176,93 @@ function step(state: GameState, to: Coord): ActionResult {
     movement: { ...movement, path: [...movement.path, to] },
   }
 
-  const trap = state.setup.quest.traps.find((t) => t.at && sameSquare(t.at, to) && isArmed(state, t.id))
-  if (!trap) return succeed(moved)
+  return succeed(...landOn(moved, to, heroId))
+}
 
-  // A hidden trap springs immediately and ends the movement on its square.
-  return succeed(
+/**
+ * The hero has just entered `square`: an armed trap there springs, and entering a sprung pit
+ * means falling into it. Either way the movement stops and the trap's effect is entered next.
+ */
+function landOn(state: GameState, square: Coord, heroId: string): [GameState, GameEvent[]] {
+  const trap = state.setup.quest.traps.find(
+    (t) => t.at && sameSquare(t.at, square) && (isArmed(state, t.id) || isSprungPit(state, t.id)),
+  )
+  if (!trap) return [state, []]
+  return [
     {
-      ...moved,
+      ...state,
       sprungTraps: new Set(state.sprungTraps).add(trap.id),
-      movement: { ...moved.movement!, stoppedByTrap: true },
+      movement: state.movement && { ...state.movement, stoppedByTrap: true },
     },
     [{ type: 'trapSprung', trapId: trap.id, heroId }],
+  ]
+}
+
+/** A figure standing in a sprung pit rolls one combat die fewer, attacking and defending (at least one). */
+export function inPit(state: GameState, square: Coord): boolean {
+  return state.setup.quest.traps.some((t) => t.at && sameSquare(t.at, square) && isSprungPit(state, t.id))
+}
+
+export const pitDice = (state: GameState, square: Coord, dice: number) => (inPit(state, square) ? Math.max(1, dice - 1) : dice)
+
+const isSprungPit = (state: GameState, trapId: string) => {
+  const trap = state.setup.quest.traps.find((t) => t.id === trapId)!
+  return state.sprungTraps.has(trapId) && trapStats(state.setup.rules, trap.type).whenSprung === 'stays'
+}
+
+/** A trap the hero can try to jump: a known, armed floor trap or a sprung pit (not a fallen block). */
+const isJumpable = (state: GameState, trapId: string) =>
+  (state.discoveredTraps.has(trapId) && isArmed(state, trapId)) || isSprungPit(state, trapId)
+
+export interface JumpOption {
+  readonly trapId: string
+  readonly over: Coord
+  readonly landing: Coord
+}
+
+/** Traps next to the moving hero that can be jumped: two movement points left and a free square beyond. */
+export function jumpOptions(state: GameState): JumpOption[] {
+  const movement = state.movement
+  if (!movement || heroPhaseError(state) || stepsLeft(movement) < 2) return []
+  const from = movement.path[movement.path.length - 1]
+  return state.setup.quest.traps.flatMap((t) => {
+    if (!t.at || !isAdjacent(from, t.at) || !isJumpable(state, t.id)) return []
+    const over = t.at
+    const landing = { x: 2 * over.x - from.x, y: 2 * over.y - from.y }
+    if (isEdgeClosed(state, from, over) || monsterAt(state, over)) return []
+    if (!isOnBoard(state.setup.board, landing) || isStaticallyBlocked(state, landing)) return []
+    if (isEdgeClosed(state, over, landing) || monsterAt(state, landing)) return []
+    return [{ trapId: t.id, over, landing }]
+  })
+}
+
+/**
+ * Jumping costs two movement points. On a skull the hero lands on the trap instead: an armed
+ * trap springs and a sprung pit is fallen into.
+ */
+function jump(state: GameState, over: Coord, success: boolean): ActionResult {
+  const option = jumpOptions(state).find((o) => sameSquare(o.over, over))
+  if (!option) return fail('There is no trap to jump here')
+  const movement = state.movement!
+  const heroId = movement.heroId
+  const to = success ? option.landing : option.over
+  const moved: GameState = {
+    ...state,
+    heroes: state.heroes.map((h) => (h.id === heroId ? { ...h, position: to } : h)),
+    movement: { ...movement, path: success ? [...movement.path, over, option.landing] : [...movement.path, over] },
+  }
+  return succeed(...landOn(moved, to, heroId))
+}
+
+/** Free squares next to a fallen block where the hero under it can step out. */
+export function fallingBlockExits(state: GameState): Coord[] {
+  const pending = state.pendingTrap
+  if (!pending) return []
+  const trap = state.setup.quest.traps.find((t) => t.id === pending.trapId)!
+  if (!trap.at || trapStats(state.setup.rules, trap.type).whenSprung !== 'rubble') return []
+  const at = trap.at
+  return neighbors(at).filter(
+    (c) => !isStaticallyBlocked(state, c) && !isEdgeClosed(state, at, c) && !heroAt(state, c) && !monsterAt(state, c),
   )
 }
 
@@ -246,9 +337,34 @@ function resolveMonster(state: GameState, damage: number): ActionResult {
 
   const moved: GameState = { ...state, monsters, heroes, monsterPlan: null }
   if (livingHeroes(moved).length === 0) return succeed({ ...moved, phase: 'defeat', monsterQueue: [] }, events)
-  if (state.phase === 'monsters') return succeed(nextMonster(moved), events)
-  // A wandering monster attacked during the heroes' phase: the turn goes on, unless the hero fell.
-  return succeed(activeHero(moved).dead ? nextHero(moved) : moved, events)
+  return succeed(nextMonster(moved), events)
+}
+
+/** Applies the damage of the trap that just sprung. A sprung trap always ends the hero's turn. */
+function resolveTrap(state: GameState, damage: number, moveTo: Coord | undefined): ActionResult {
+  const pending = state.pendingTrap
+  if (!pending) return fail('No trap to resolve')
+  if (!isDamage(damage)) return fail('Damage must be zero or a positive whole number')
+
+  const exits = fallingBlockExits(state)
+  const hero = state.heroes.find((h) => h.id === pending.heroId)!
+  const survives = hero.body - damage > 0
+  // Out from under a fallen block, ahead or back. With nowhere to go, the hero stays on the rubble.
+  const exit = survives && exits.length > 0 ? moveTo : undefined
+  if (exit === undefined && survives && exits.length > 0) return fail('Choose where the hero steps out of the falling block')
+  if (exit && !exits.some((c) => sameSquare(c, exit))) return fail('The hero cannot step out there')
+  if (!exit && moveTo) return fail('The hero does not move after this trap')
+
+  const events: GameEvent[] = []
+  const heroes = state.heroes.map((h) => {
+    if (h.id !== pending.heroId) return h
+    const body = Math.max(0, h.body - damage)
+    if (body === 0) events.push({ type: 'heroDied', heroId: h.id })
+    return { ...h, body, dead: body === 0, position: exit ?? h.position }
+  })
+  const resolved: GameState = { ...state, heroes, pendingTrap: null }
+  if (livingHeroes(resolved).length === 0) return succeed({ ...resolved, phase: 'defeat', movement: null }, events)
+  return succeed(nextHero(resolved), events)
 }
 
 /**
@@ -310,6 +426,8 @@ export function validSteps(state: GameState): Coord[] {
 
 /** Why the active movement cannot end now, or null if it can. */
 export function endMovementError(state: GameState): string | null {
+  const error = heroPhaseError(state)
+  if (error) return error
   const movement = state.movement
   if (!movement) return 'No movement in progress'
   const mover = state.heroes.find((h) => h.id === movement.heroId)!

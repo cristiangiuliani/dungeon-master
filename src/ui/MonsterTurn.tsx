@@ -1,11 +1,11 @@
 import { heroClass, monsterType } from '../data/rules'
 import { sameSquare, squareLabel } from '../engine/coords'
-import type { GameAction, GameState } from '../engine/game'
+import { type GameAction, type GameState, pitDice } from '../engine/game'
 import styles from './GamePanel.module.css'
 
 const DAMAGE_VALUES = [0, 1, 2, 3, 4, 5, 6]
 
-/** Instructions for the acting monster: in the monsters' phase, or a wandering monster during a hero's turn. */
+/** Instructions for the monster acting in the monsters' phase. */
 export function MonsterTurn({ state, dispatch }: { state: GameState; dispatch: (action: GameAction) => void }) {
   const plan = state.monsterPlan
   if (!plan) return null
@@ -16,7 +16,7 @@ export function MonsterTurn({ state, dispatch }: { state: GameState; dispatch: (
 
   return (
     <section className={styles.monsterTurn}>
-      <h2>{state.phase === 'monsters' ? "Monsters' turn" : 'Wandering monster!'}</h2>
+      <h2>Monsters&apos; turn</h2>
       <p className={styles.big}>
         {name} on {squareLabel(plan.from)}
       </p>
@@ -25,7 +25,7 @@ export function MonsterTurn({ state, dispatch }: { state: GameState; dispatch: (
         <>
           <p>
             It attacks the <strong>{target.name}</strong> with {plan.attackDice} combat dice. Roll the attack and the{' '}
-            {target.name}&apos;s defense ({heroClass(target.heroClass).defend} dice), then tap the damage taken.
+            {target.name}&apos;s defense ({pitDice(state, target.position, heroClass(target.heroClass).defend)} dice), then tap the damage taken.
           </p>
           <div className={styles.numbers}>
             {DAMAGE_VALUES.map((n) => (

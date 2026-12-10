@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest'
 import {
   applyAction,
   disarmMethod,
+  fallingBlockExits,
+  jumpOptions,
   type GameAction,
   type GameSetup,
   type GameState,
@@ -34,10 +36,27 @@ const withItems = (state: GameState, items: string[]): GameState => ({
 })
 
 describe('search rules', () => {
-  it('heroes cannot search while a monster is in sight', () => {
+  it('searching for traps needs no monster in sight', () => {
     const state = play(setupWith({ monsters: [{ id: 'm', type: 'orc', at: { x: 5, y: 0 } }] }), [])
-    expect(treasureSearchError(state)).toMatch(/monster is in sight/)
     expect(trapSearchError(state)).toMatch(/monster is in sight/)
+  })
+
+  it('searching for treasure needs no monster in the room', () => {
+    const inRoomWithOrc = play(setupWith({ doors: [roomDoor], monsters: [{ id: 'm', type: 'orc', at: { x: 3, y: 3 } }] }), intoRoomA)
+    expect(treasureSearchError(inRoomWithOrc)).toMatch(/monster is in the room/)
+  })
+
+  it('a monster in sight outside the room does not stop a treasure search', () => {
+    const setup = setupWith({ doors: [roomDoor], monsters: [{ id: 'm', type: 'orc', at: { x: 2, y: 0 } }] })
+    const state = play(setup, [
+      { type: 'startMovement', points: 4 },
+      ...steps([0, 1], [1, 1], [2, 1]),
+      { type: 'openDoor', doorId: 'door-a' },
+      ...steps([2, 2]),
+      { type: 'endMovement' },
+    ])
+    expect(state.revealedMonsters.has('m')).toBe(true)
+    expect(treasureSearchError(state)).toBeNull()
   })
 
   it('treasure can only be searched for in rooms', () => {
@@ -78,7 +97,7 @@ describe('treasure search', () => {
     ])
   })
 
-  it('a wandering monster appears next to the hero and attacks at once', () => {
+  it('a wandering monster appears next to the hero without attacking', () => {
     const inRoom = play(setupWith({ doors: [roomDoor] }), intoRoomA)
     const { state, events } = apply(inRoom, { type: 'searchTreasure', draw: { kind: 'wanderingMonster' } })
     const wanderer = state.monsters.find((m) => m.id === 'wandering-1')!
@@ -86,21 +105,16 @@ describe('treasure search', () => {
     expect(events).toContainEqual({ type: 'wanderingMonster', monsterId: 'wandering-1' })
     expect(wanderer.type).toBe('orc')
     expect(Math.abs(wanderer.position.x - 2) + Math.abs(wanderer.position.y - 2)).toBe(1)
-    expect(state.monsterPlan).toMatchObject({ monsterId: 'wandering-1', targetHeroId: 'h1', attackDice: 3 })
-    expect(applyAction(state, { type: 'endTurn' }).ok).toBe(false)
-
-    const after = apply(state, { type: 'resolveMonster', damage: 1 }).state
-    expect(after.heroes[0].body).toBe(3)
-    expect(after.phase).toBe('heroes')
-    expect(after.monsterPlan).toBeNull()
+    expect(state.monsterPlan).toBeNull()
+    expect(state.phase).toBe('heroes')
+    expect(applyAction(state, { type: 'resolveMonster', damage: 1 }).ok).toBe(false)
   })
 
-  it("a wandering monster then acts in the monsters' turn like any other monster", () => {
+  it("a wandering monster acts in the monsters' turn like any other monster", () => {
     const inRoom = play(setupWith({ doors: [roomDoor] }), intoRoomA)
     const appeared = apply(inRoom, { type: 'searchTreasure', draw: { kind: 'wanderingMonster' } }).state
-    const resolved = apply(appeared, { type: 'resolveMonster', damage: 0 }).state
 
-    const monstersTurn = apply(resolved, { type: 'endTurn' }).state
+    const monstersTurn = apply(appeared, { type: 'endTurn' }).state
     expect(monstersTurn.phase).toBe('monsters')
     expect(monstersTurn.monsterPlan).toMatchObject({ monsterId: 'wandering-1', targetHeroId: 'h1' })
   })
@@ -122,13 +136,14 @@ describe('treasure search', () => {
 })
 
 describe('trap and secret door search', () => {
-  it('reveals the traps and secret doors of the room', () => {
+  it('reveals the traps and secret doors of the room; a secret door found is placed closed', () => {
     const secret = { id: 'secret', a: { x: 3, y: 2 }, b: { x: 4, y: 2 }, secret: true }
     const setup = setupWith({ doors: [roomDoor, secret], traps: [{ id: 'pit', type: 'pit', at: { x: 1, y: 3 } }] })
     const { state, events } = apply(play(setup, intoRoomA), { type: 'searchTraps' })
     expect(events).toContainEqual({ type: 'searchResult', heroId: 'h1', trapIds: ['pit'], doorIds: ['secret'] })
     expect(state.discoveredTraps.has('pit')).toBe(true)
     expect(state.revealedDoors.has('secret')).toBe(true)
+    expect(state.openDoors.has('secret')).toBe(false)
   })
 
   it('in a corridor, searches the squares the hero can see', () => {
@@ -151,25 +166,82 @@ describe('trap and secret door search', () => {
   })
 })
 
+describe('jumping traps', () => {
+  const knownPit = setupWith({ traps: [{ id: 'pit', type: 'pit', at: { x: 2, y: 0 } }] })
+  const nextToPit = (points: number): GameAction[] => [
+    { type: 'searchTraps' },
+    { type: 'startMovement', points },
+    ...steps([1, 0]),
+  ]
+
+  it('a known trap can be jumped with two movement points left', () => {
+    const state = play(knownPit, nextToPit(4))
+    expect(jumpOptions(state)).toEqual([{ trapId: 'pit', over: { x: 2, y: 0 }, landing: { x: 3, y: 0 } }])
+    const after = apply(state, { type: 'jump', over: { x: 2, y: 0 }, success: true }).state
+    expect(after.heroes[0].position).toEqual({ x: 3, y: 0 })
+    expect(after.movement!.path).toHaveLength(4)
+    expect(after.sprungTraps.has('pit')).toBe(false)
+  })
+
+  it('on a skull the hero lands on the trap and it springs', () => {
+    const { state, events } = apply(play(knownPit, nextToPit(4)), { type: 'jump', over: { x: 2, y: 0 }, success: false })
+    expect(state.heroes[0].position).toEqual({ x: 2, y: 0 })
+    expect(events).toContainEqual({ type: 'trapSprung', trapId: 'pit', heroId: 'h1' })
+    expect(state.pendingTrap).toEqual({ trapId: 'pit', heroId: 'h1' })
+  })
+
+  it('with one movement point left a trap cannot be jumped', () => {
+    expect(jumpOptions(play(knownPit, nextToPit(2)))).toEqual([])
+  })
+
+  it('a hidden trap cannot be jumped', () => {
+    expect(jumpOptions(play(knownPit, [{ type: 'startMovement', points: 4 }, ...steps([1, 0])]))).toEqual([])
+  })
+
+  it('a sprung pit stays: it can be jumped, and stepping into it means falling in', () => {
+    const inPitThenOut: GameAction[] = [
+      { type: 'startMovement', points: 4 },
+      ...steps([1, 0], [2, 0]),
+      { type: 'resolveTrap', damage: 1 },
+      { type: 'startMovement', points: 4 },
+      ...steps([3, 0], [4, 0]),
+      { type: 'endMovement' },
+      { type: 'endTurn' },
+      { type: 'startMovement', points: 4 },
+      ...steps([3, 0]),
+    ]
+    const state = play(knownPit, inPitThenOut)
+    expect(jumpOptions(state)).toEqual([{ trapId: 'pit', over: { x: 2, y: 0 }, landing: { x: 1, y: 0 } }])
+    const { events } = apply(state, { type: 'step', to: { x: 2, y: 0 } })
+    expect(events).toContainEqual({ type: 'trapSprung', trapId: 'pit', heroId: 'h1' })
+  })
+})
+
 describe('disarming traps', () => {
   const trapNextToStairs = { traps: [{ id: 'pit', type: 'pit', at: { x: 1, y: 0 } }] }
   const dwarfSetup: GameSetup = { ...setupWith(trapNextToStairs), heroes: [{ id: 'd', name: 'Dwarf', heroClass: 'dwarf' }] }
   const searchThenNextRound: GameAction[] = [{ type: 'searchTraps' }, { type: 'endTurn' }]
 
-  it('the dwarf always disarms a known trap', () => {
+  it('the dwarf needs no tool kit: the hero moves onto the trap and disarms it', () => {
     const state = play(dwarfSetup, searchThenNextRound)
-    expect(disarmMethod(state)).toBe('always')
-    const { state: after, events } = apply(state, { type: 'disarmTrap', trapId: 'pit', success: false })
+    expect(disarmMethod(state)).toBe('dwarf')
+    const { state: after, events } = apply(state, { type: 'disarmTrap', trapId: 'pit', success: true })
     expect(events).toContainEqual({ type: 'trapDisarmed', trapId: 'pit' })
-    const moving = apply(after, { type: 'startMovement', points: 2 }).state
-    expect(stepError(moving, { x: 1, y: 0 })).toBeNull()
+    expect(after.heroes[0].position).toEqual({ x: 1, y: 0 })
+  })
+
+  it('the dwarf fails on a black shield and the trap springs', () => {
+    const state = play(dwarfSetup, searchThenNextRound)
+    const { state: after, events } = apply(state, { type: 'disarmTrap', trapId: 'pit', success: false })
+    expect(events).toContainEqual({ type: 'trapSprung', trapId: 'pit', heroId: 'd' })
+    expect(after.heroes[0].position).toEqual({ x: 1, y: 0 })
   })
 
   it('other heroes need a tool kit', () => {
     const state = play(setupWith(trapNextToStairs), searchThenNextRound)
     expect(disarmMethod(state)).toBe('impossible')
     expect(applyAction(state, { type: 'disarmTrap', trapId: 'pit', success: true }).ok).toBe(false)
-    expect(disarmMethod(withItems(state, ['Tool kit']))).toBe('roll')
+    expect(disarmMethod(withItems(state, ['Tool kit']))).toBe('toolKit')
   })
 
   it('a failed roll springs the trap', () => {
@@ -177,29 +249,57 @@ describe('disarming traps', () => {
     const { state: after, events } = apply(state, { type: 'disarmTrap', trapId: 'pit', success: false })
     expect(events).toContainEqual({ type: 'trapSprung', trapId: 'pit', heroId: 'h1' })
     expect(after.sprungTraps.has('pit')).toBe(true)
+    expect(after.pendingTrap).toEqual({ trapId: 'pit', heroId: 'h1' })
   })
 })
 
 describe('sprung traps', () => {
-  it('a sprung falling block becomes rubble the hero can leave but nobody can enter', () => {
-    const setup = setupWith({ traps: [{ id: 'block', type: 'block', at: { x: 2, y: 0 } }] }, 2)
+  it('the effect of a sprung trap is entered, then the hero\'s turn ends', () => {
+    const onPit = play(setupWith({ traps: [{ id: 'pit', type: 'pit', at: { x: 2, y: 0 } }] }, 2), [
+      { type: 'startMovement', points: 3 },
+      ...steps([1, 0], [2, 0]),
+    ])
+    expect(onPit.pendingTrap).toEqual({ trapId: 'pit', heroId: 'h1' })
+    expect(applyAction(onPit, { type: 'endMovement' }).ok).toBe(false)
+
+    const after = apply(onPit, { type: 'resolveTrap', damage: 1 }).state
+    expect(after.heroes[0].body).toBe(3)
+    expect(after.pendingTrap).toBeNull()
+    expect(after.activeHeroId).toBe('h2')
+  })
+
+  it('a falling block: the hero steps out ahead or back, and the square stays blocked', () => {
+    const setup = setupWith({ traps: [{ id: 'block', type: 'block', at: { x: 2, y: 0 } }] })
+    const sprung = play(setup, [{ type: 'startMovement', points: 3 }, ...steps([1, 0], [2, 0])])
+    expect(fallingBlockExits(sprung)).toContainEqual({ x: 3, y: 0 })
+    expect(applyAction(sprung, { type: 'resolveTrap', damage: 1 }).ok).toBe(false)
+
+    const after = apply(sprung, { type: 'resolveTrap', damage: 1, moveTo: { x: 3, y: 0 } }).state
+    expect(after.heroes[0].position).toEqual({ x: 3, y: 0 })
+    const moving = apply(after, { type: 'startMovement', points: 2 }).state
+    expect(stepError(moving, { x: 2, y: 0 })).toMatch(/blocked/)
+    expect(jumpOptions(moving)).toEqual([])
+  })
+
+  it('a spear trap is gone once sprung', () => {
+    const setup = setupWith({ traps: [{ id: 'spear', type: 'spear', at: { x: 2, y: 0 } }] })
     const state = play(setup, [
       { type: 'startMovement', points: 3 },
       ...steps([1, 0], [2, 0]),
-      { type: 'endMovement' },
-      { type: 'endTurn' },
+      { type: 'resolveTrap', damage: 0 },
       { type: 'startMovement', points: 3 },
+      ...steps([3, 0]),
     ])
-    expect(stepError(state, { x: 2, y: 0 })).toMatch(/blocked/)
+    const { events } = apply(state, { type: 'step', to: { x: 2, y: 0 } })
+    expect(events.some((e) => e.type === 'trapSprung')).toBe(false)
+  })
 
-    const nextRound = play(setup, [
-      { type: 'startMovement', points: 3 },
-      ...steps([1, 0], [2, 0]),
-      { type: 'endMovement' },
-      { type: 'endTurn' },
-      { type: 'endTurn' },
-      { type: 'startMovement', points: 3 },
-    ])
-    expect(stepError(nextRound, { x: 3, y: 0 })).toBeNull()
+  it('a hero killed by a trap falls and the turn passes on', () => {
+    const setup = setupWith({ traps: [{ id: 'pit', type: 'pit', at: { x: 2, y: 0 } }] }, 2)
+    const sprung = play(setup, [{ type: 'startMovement', points: 3 }, ...steps([1, 0], [2, 0])])
+    const { state, events } = apply(sprung, { type: 'resolveTrap', damage: 4 })
+    expect(events).toContainEqual({ type: 'heroDied', heroId: 'h1' })
+    expect(state.activeHeroId).toBe('h2')
+    expect(state.movement).toBeNull()
   })
 })

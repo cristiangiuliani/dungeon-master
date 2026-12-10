@@ -21,7 +21,7 @@ TypeScript (strict) + React 19 + Vite, Zustand (app state), Dexie (IndexedDB), C
 Layout under `src/`:
 - `engine/`: game rules as **pure TypeScript**: no React, no Zustand, no Dexie, no DOM, no `Math.random()` or `Date.now()` directly (inject randomness/time so tests are deterministic). This is where movement, line of sight, reveal, searches, traps and monster AI live.
 - `data/`: static data: the board layout and the default rules pack (monsters, traps, spells, equipment, hero classes). Editable data, never hard-coded in engine logic.
-- `db/`: Dexie database and persistence. A saved game stores its whole setup (quest, heroes, rules, seed) plus the action log, and is resumed by replaying it. Quests and heroes will be stored here too.
+- `db/`: Dexie database and persistence. A saved game stores its whole setup (quest, heroes, rules, seed) plus the action log, and is resumed by replaying it. The hero roster is stored here too, and quests will be. **A rule change that makes old logs invalid needs a log upgrade** (`db/migrations.ts` plus a new Dexie version), so games in progress can still be resumed.
 - `store/`: Zustand stores that wrap the engine for the UI.
 - `ui/`: React components; the map is rendered in **SVG**.
 

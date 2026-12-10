@@ -85,6 +85,8 @@ export interface GameState {
   /** Monsters still to act in the current monster phase, in order. */
   readonly monsterQueue: readonly string[]
   readonly monsterPlan: MonsterPlan | null
+  /** A trap just sprung on a hero: its effect (damage) must be entered before play goes on. */
+  readonly pendingTrap: { readonly trapId: string; readonly heroId: string } | null
   /** Pseudo-random generator state, see random.ts. */
   readonly rng: number
   readonly revealedSquares: ReadonlySet<SquareKey>
@@ -131,6 +133,15 @@ export type GameAction =
   | { readonly type: 'endTurn' }
   /** Confirms the current monster plan, with the damage the target hero took. */
   | { readonly type: 'resolveMonster'; readonly damage: number }
+  /** Body points the hero lost to the trap that just sprung (rolled with the physical dice). */
+  | {
+      readonly type: 'resolveTrap'
+      readonly damage: number
+      /** Where the hero steps out of a falling block (ahead or back), required for that trap. */
+      readonly moveTo?: Coord
+    }
+  /** Jump over the known trap or sprung pit next to the hero; `success` is false on a skull. */
+  | { readonly type: 'jump'; readonly over: Coord; readonly success: boolean }
 
 /** Things that happened because of an action, shown to the players. */
 export type GameEvent =
@@ -210,7 +221,7 @@ export const squareKeys = (squares: readonly Coord[]): Set<SquareKey> => new Set
 /** Why the heroes cannot act right now, or null. */
 export function heroPhaseError(state: GameState): string | null {
   if (state.phase !== 'heroes') return "It is the monsters' turn"
-  if (state.monsterPlan) return 'Resolve the monster attack first'
+  if (state.pendingTrap) return "Apply the trap's effect first"
   return null
 }
 

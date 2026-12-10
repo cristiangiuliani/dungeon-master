@@ -6,6 +6,7 @@ import styles from './GamePanel.module.css'
 import { HeroTurn } from './HeroTurn'
 import { heroName, monsterName, trapName } from './labels'
 import { MonsterTurn } from './MonsterTurn'
+import { TrapEffect } from './TrapEffect'
 
 interface GamePanelProps {
   readonly state: GameState
@@ -14,10 +15,11 @@ interface GamePanelProps {
   readonly lastError: string | null
   readonly dispatch: (action: GameAction) => void
   readonly onUndo: () => void
-  readonly onReset: () => void
+  readonly onRestart: () => void
+  readonly onClose: () => void
 }
 
-export function GamePanel({ state, history, lastEvents, lastError, dispatch, onUndo, onReset }: GamePanelProps) {
+export function GamePanel({ state, history, lastEvents, lastError, dispatch, onUndo, onRestart, onClose }: GamePanelProps) {
   return (
     <aside className={styles.panel}>
       <header>
@@ -27,7 +29,9 @@ export function GamePanel({ state, history, lastEvents, lastError, dispatch, onU
 
       <HeroList state={state} />
 
-      {state.monsterPlan ? (
+      {state.pendingTrap ? (
+        <TrapEffect state={state} dispatch={dispatch} />
+      ) : state.phase === 'monsters' ? (
         <MonsterTurn state={state} dispatch={dispatch} />
       ) : (
         state.phase === 'heroes' && (
@@ -49,14 +53,17 @@ export function GamePanel({ state, history, lastEvents, lastError, dispatch, onU
         <button type="button" disabled={!canUndoLast(history)} onClick={onUndo}>
           Undo last action
         </button>
-        <RestartButton onReset={onReset} />
+        <RestartButton onRestart={onRestart} />
       </div>
+      <button type="button" onClick={onClose}>
+        Saved games
+      </button>
     </aside>
   )
 }
 
 /** Restarting deletes the saved game, so it asks for a second tap. */
-function RestartButton({ onReset }: { onReset: () => void }) {
+function RestartButton({ onRestart }: { onRestart: () => void }) {
   const [confirming, setConfirming] = useState(false)
   if (!confirming) {
     return (
@@ -74,7 +81,7 @@ function RestartButton({ onReset }: { onReset: () => void }) {
           className={styles.danger}
           onClick={() => {
             setConfirming(false)
-            onReset()
+            onRestart()
           }}
         >
           Yes, restart
@@ -126,7 +133,7 @@ function EventList({ state, events }: { state: GameState; events: readonly GameE
       case 'trapSprung':
         lines.push({
           key: `sprung-${event.trapId}`,
-          text: `${trapName(state, trap(event.trapId))}! It hits the ${heroName(state, event.heroId)}: apply the trap's effect.`,
+          text: `${trapName(state, trap(event.trapId))}! It hits the ${heroName(state, event.heroId)}.`,
           alert: true,
         })
         break
@@ -175,7 +182,7 @@ function EventList({ state, events }: { state: GameState; events: readonly GameE
           ...event.trapIds.map((id) => trapName(state, trap(id))),
           ...event.doorIds.map((id) => {
             const door = quest.doors.find((d) => d.id === id)!
-            return `Secret door between ${squareLabel(door.a)} and ${squareLabel(door.b)}`
+            return `Secret door between ${squareLabel(door.a)} and ${squareLabel(door.b)}: place it (closed)`
           }),
         ]
         if (found.length === 0) lines.push({ key: 'search-none', text: 'No traps or secret doors found.' })

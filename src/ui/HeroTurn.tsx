@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { monsterType } from '../data/rules'
+import { heroClass, monsterType } from '../data/rules'
 import { squareLabel } from '../engine/coords'
 import {
   actionError,
@@ -9,6 +9,8 @@ import {
   disarmMethod,
   endMovementError,
   type GameAction,
+  jumpOptions,
+  pitDice,
   type GameState,
   openableDoors,
   treasureSearchNeedsCard,
@@ -79,6 +81,7 @@ function Movement({ state, dispatch }: { state: GameState; dispatch: Dispatch })
         {stepsLeft(movement) > 0 && (
           <p className={styles.hint}>Tap the highlighted squares, or drag your finger along the path.</p>
         )}
+        <JumpOptions state={state} dispatch={dispatch} />
         <button type="button" disabled={endError !== null} onClick={() => dispatch({ type: 'endMovement' })}>
           End movement
         </button>
@@ -108,6 +111,27 @@ function Movement({ state, dispatch }: { state: GameState; dispatch: Dispatch })
   )
 }
 
+/** Known traps and sprung pits next to the hero can be jumped with two movement points left. */
+function JumpOptions({ state, dispatch }: { state: GameState; dispatch: Dispatch }) {
+  const options = jumpOptions(state)
+  return options.map((o) => (
+    <div key={o.trapId} className={styles.subgroup}>
+      <p className={styles.hint}>
+        Jump over {squareLabel(o.over)} to {squareLabel(o.landing)} (2 movement points): roll one combat die, a skull
+        means the hero lands on the trap.
+      </p>
+      <div className={styles.row}>
+        <button type="button" onClick={() => dispatch({ type: 'jump', over: o.over, success: true })}>
+          Jumped
+        </button>
+        <button type="button" onClick={() => dispatch({ type: 'jump', over: o.over, success: false })}>
+          Skull
+        </button>
+      </div>
+    </div>
+  ))
+}
+
 type ActionMode = { kind: 'attack'; monsterId: string } | { kind: 'treasure' } | null
 
 function Action({ state, dispatch }: { state: GameState; dispatch: Dispatch }) {
@@ -127,8 +151,9 @@ function Action({ state, dispatch }: { state: GameState; dispatch: Dispatch }) {
     return (
       <>
         <p className={styles.hint}>
-          Attack the {monsterName(target)}: roll the dice (the monster defends with {monsterType(target.type).defend}) and
-          tap the damage dealt.
+          Attack the {monsterName(target)}: roll {pitDice(state, activeHero(state).position, heroClass(activeHero(state).heroClass).attack)}{' '}
+          combat dice (the monster defends with {pitDice(state, target.position, monsterType(target.type).defend)}) and tap
+          the damage dealt.
         </p>
         <div className={styles.numbers}>
           {DAMAGE_VALUES.map((n) => (
@@ -183,33 +208,27 @@ function Action({ state, dispatch }: { state: GameState; dispatch: Dispatch }) {
       </button>
       {trapError && <p className={styles.hint}>{trapError}</p>}
 
-      {traps.map((t) =>
-        method === 'roll' ? (
-          <div key={t.id} className={styles.subgroup}>
-            <p className={styles.hint}>Disarm the {trapName(state, t)} with the tool kit: roll one combat die.</p>
+      {traps.map((t) => (
+        <div key={t.id} className={styles.subgroup}>
+          <p className={styles.hint}>
+            Disarm the {trapName(state, t)}
+            {t.at ? `: the ${activeHero(state).name} moves onto it and rolls one combat die.` : ': roll one combat die.'}{' '}
+            {method === 'dwarf' ? 'It fails only on a black shield.' : method === 'toolKit' ? 'It fails on a skull.' : ''}
+          </p>
+          {method === 'impossible' ? (
+            <p className={styles.hint}>Only the Dwarf, or a hero with a tool kit, can disarm traps.</p>
+          ) : (
             <div className={styles.row}>
               <button type="button" onClick={() => run({ type: 'disarmTrap', trapId: t.id, success: true })}>
                 Disarmed
               </button>
               <button type="button" onClick={() => run({ type: 'disarmTrap', trapId: t.id, success: false })}>
-                Failed (skull)
+                {method === 'dwarf' ? 'Failed (black shield)' : 'Failed (skull)'}
               </button>
             </div>
-          </div>
-        ) : (
-          <button
-            key={t.id}
-            type="button"
-            disabled={method === 'impossible'}
-            onClick={() => run({ type: 'disarmTrap', trapId: t.id, success: true })}
-          >
-            Disarm the {trapName(state, t)}
-          </button>
-        ),
-      )}
-      {traps.length > 0 && method === 'impossible' && (
-        <p className={styles.hint}>Only the Dwarf, or a hero with a tool kit, can disarm traps.</p>
-      )}
+          )}
+        </div>
+      ))}
     </div>
   )
 }

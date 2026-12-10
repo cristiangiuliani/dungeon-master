@@ -7,7 +7,7 @@ export interface HeroClassStats {
   readonly defend: number
   readonly body: number
   readonly mind: number
-  /** Disarms known traps without a tool kit and without rolling (the Dwarf in the base game). */
+  /** Disarms known traps without a tool kit, failing only on a black shield (the Dwarf in the base game). */
   readonly disarmsWithoutTools?: boolean
 }
 

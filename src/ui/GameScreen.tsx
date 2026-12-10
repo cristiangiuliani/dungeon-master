@@ -1,18 +1,15 @@
-import { useEffect, useMemo } from 'react'
+import { useMemo } from 'react'
 import { type Coord, sameSquare } from '../engine/coords'
 import { validSteps } from '../engine/game'
-import { useGameStore } from '../store/gameStore'
+import { type ActiveGame, useGameStore } from '../store/gameStore'
 import { BoardView } from './BoardView'
 import { GamePanel } from './GamePanel'
 import styles from './GameScreen.module.css'
 
-export function GameScreen() {
-  const { ready, load, state, history, lastEvents, lastError, dispatch, undoLast, reset } = useGameStore()
+export function GameScreen({ game }: { game: ActiveGame }) {
+  const { dispatch, undoLast, restart, closeGame } = useGameStore()
+  const { state, history, lastEvents, lastError } = game
   const steps = useMemo(() => validSteps(state), [state])
-
-  useEffect(() => {
-    void load()
-  }, [load])
 
   const highlightIds = useMemo(() => {
     const ids = new Set<string>()
@@ -30,7 +27,8 @@ export function GameScreen() {
 
   const onSquare = (square: Coord, dragging: boolean) => {
     // Read the latest state: a single drag event can dispatch several steps in a row.
-    const current = useGameStore.getState().state
+    const current = useGameStore.getState().game?.state
+    if (!current) return
     const movement = current.movement
     if (!movement) return
     const position = movement.path[movement.path.length - 1]
@@ -39,8 +37,6 @@ export function GameScreen() {
     if (dragging && !validSteps(current).some((c) => sameSquare(c, square))) return
     dispatch({ type: 'step', to: square })
   }
-
-  if (!ready) return null
 
   return (
     <div className={styles.screen}>
@@ -54,7 +50,8 @@ export function GameScreen() {
         lastError={lastError}
         dispatch={dispatch}
         onUndo={undoLast}
-        onReset={reset}
+        onRestart={restart}
+        onClose={closeGame}
       />
     </div>
   )

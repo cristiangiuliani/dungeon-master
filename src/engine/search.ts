@@ -57,6 +57,7 @@ export function monstersInSight(state: GameState, hero: HeroState): MonsterState
   )
 }
 
+/** Searching for traps and secret doors needs no monster in sight. */
 function searchError(state: GameState): string | null {
   const error = actionError(state)
   if (error) return error
@@ -64,16 +65,25 @@ function searchError(state: GameState): string | null {
   return null
 }
 
+/** Revealed, living monsters inside the active hero's room. */
+function monstersInRoom(state: GameState, area: SearchArea): MonsterState[] {
+  return livingMonsters(state).filter(
+    (m) => state.revealedMonsters.has(m.id) && area.squares.some((s) => sameSquare(s, m.position)),
+  )
+}
+
 // ---------------------------------------------------------------------------
 // Treasure
 // ---------------------------------------------------------------------------
 
+/** Searching for treasure: in rooms only, and only with no monster in the room. */
 export function treasureSearchError(state: GameState): string | null {
-  const error = searchError(state)
+  const error = actionError(state)
   if (error) return error
   const hero = activeHero(state)
   const area = searchArea(state, hero)
   if (area.kind !== 'room') return 'Treasure can only be searched for in rooms'
+  if (monstersInRoom(state, area).length > 0) return 'Heroes cannot search for treasure while a monster is in the room'
   if (state.treasureSearches.has(`${hero.id}|${area.key}`)) return 'This hero has already searched this room for treasure'
   return null
 }
@@ -169,8 +179,9 @@ function trappedFurnitureIn(state: GameState, area: SearchArea): QuestTrap | und
 }
 
 /**
- * The quest's wandering monster appears next to the searching hero and attacks at once.
- * If every adjacent square is taken, it appears on the nearest free square and does not attack.
+ * The quest's wandering monster appears next to the searching hero (First Light: it does not
+ * attack this turn, it acts in the monsters' turn). If every adjacent square is taken, it appears
+ * on the nearest free square.
  */
 function placeWanderingMonster(state: GameState, hero: HeroState, drawn: GameEvent): ActionResult {
   const { quest, rules } = state.setup
@@ -187,7 +198,6 @@ function placeWanderingMonster(state: GameState, hero: HeroState, drawn: GameEve
     body: stats.body,
     dead: false,
   }
-  const attacks = adjacent.length > 0
   return succeed(
     {
       ...state,
@@ -195,9 +205,6 @@ function placeWanderingMonster(state: GameState, hero: HeroState, drawn: GameEve
       monsters: [...state.monsters, monster],
       revealedMonsters: new Set(state.revealedMonsters).add(monster.id),
       wanderingCount: state.wanderingCount + 1,
-      monsterPlan: attacks
-        ? { monsterId: monster.id, from: square, to: square, targetHeroId: hero.id, attackDice: stats.attack }
-        : null,
     },
     [drawn, { type: 'wanderingMonster', monsterId: monster.id }],
   )
@@ -265,6 +272,7 @@ export function searchTraps(state: GameState): ActionResult {
       ...state,
       trapSearches: new Set(state.trapSearches).add(`${hero.id}|${area.key}`),
       discoveredTraps: new Set([...state.discoveredTraps, ...trapIds]),
+      // A secret door found is placed closed: the heroes open it like any other door.
       revealedDoors: new Set([...state.revealedDoors, ...doorIds]),
       heroTurn: { ...state.heroTurn, acted: true },
     },
@@ -276,26 +284,32 @@ export function searchTraps(state: GameState): ActionResult {
 // Disarming
 // ---------------------------------------------------------------------------
 
-/** Discovered, armed traps the active hero can try to disarm: next to them, no wall in between. */
+/**
+ * Discovered, armed traps the active hero can try to disarm: next to them, no wall in between.
+ * A floor trap is disarmed by moving onto it, so its square must be free.
+ */
 export function disarmableTraps(state: GameState): QuestTrap[] {
   if (actionError(state)) return []
   const hero = activeHero(state)
   const reachable = (c: Coord) => isAdjacent(c, hero.position) && !isEdgeClosed(state, c, hero.position)
   return state.setup.quest.traps.filter((t) => {
     if (!state.discoveredTraps.has(t.id) || !isArmed(state, t.id)) return false
-    if (t.at) return reachable(t.at)
+    if (t.at) return reachable(t.at) && !heroAt(state, t.at) && !monsterAt(state, t.at)
     const furniture = state.setup.quest.furniture.find((f) => f.id === t.furnitureId)
     return !!furniture && furnitureSquares(furniture).some(reachable)
   })
 }
 
-/** How the active hero disarms: always, by rolling with a tool kit, or not at all. */
-export function disarmMethod(state: GameState): 'always' | 'roll' | 'impossible' {
+/**
+ * How the active hero disarms, rolling one combat die: the Dwarf needs no tool kit and fails
+ * only on a black shield; others need a tool kit and fail on a skull.
+ */
+export function disarmMethod(state: GameState): 'dwarf' | 'toolKit' | 'impossible' {
   const hero = activeHero(state)
   const { rules } = state.setup
-  if (heroClassStats(rules, hero.heroClass).disarmsWithoutTools) return 'always'
+  if (heroClassStats(rules, hero.heroClass).disarmsWithoutTools) return 'dwarf'
   const toolKit = rules.toolKitItem.toLowerCase()
-  return hero.items.some((i) => i.toLowerCase() === toolKit) ? 'roll' : 'impossible'
+  return hero.items.some((i) => i.toLowerCase() === toolKit) ? 'toolKit' : 'impossible'
 }
 
 export function disarmTrap(state: GameState, trapId: string, success: boolean): ActionResult {
@@ -306,8 +320,14 @@ export function disarmTrap(state: GameState, trapId: string, success: boolean): 
   if (method === 'impossible') return fail(`Only heroes with a ${state.setup.rules.toolKitItem.toLowerCase()} can try to disarm traps`)
 
   const hero = activeHero(state)
-  const acted = { ...state, heroTurn: { ...state.heroTurn, acted: true } }
-  if (method === 'always' || success) {
+  const trap = state.setup.quest.traps.find((t) => t.id === trapId)!
+  // The hero moves onto a floor trap to disarm it, whatever the outcome.
+  const acted: GameState = {
+    ...state,
+    heroTurn: { ...state.heroTurn, acted: true },
+    heroes: trap.at ? updateHero(state, hero.id, (h) => ({ ...h, position: trap.at! })) : state.heroes,
+  }
+  if (success) {
     return succeed({ ...acted, disarmedTraps: new Set(state.disarmedTraps).add(trapId) }, [{ type: 'trapDisarmed', trapId }])
   }
   return succeed({ ...acted, sprungTraps: new Set(state.sprungTraps).add(trapId) }, [

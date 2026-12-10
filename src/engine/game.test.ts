@@ -125,16 +125,15 @@ describe('traps', () => {
     expect(state.heroes[0].position).toEqual({ x: 2, y: 0 })
     expect(stepsLeft(state.movement!)).toBe(0)
     expect(stepError(state, { x: 3, y: 0 })).toMatch(/No movement points/)
-    expect(endMovementError(state)).toBeNull()
+    expect(endMovementError(state)).toMatch(/trap's effect/)
   })
 
   it('a sprung trap does not spring again', () => {
-    const setup = setupWith({ traps: [{ id: 't1', type: 'pit', at: { x: 2, y: 0 } }] })
+    const setup = setupWith({ traps: [{ id: 't1', type: 'spear', at: { x: 2, y: 0 } }] })
     const state = play(setup, [
       { type: 'startMovement', points: 3 },
       ...steps([1, 0], [2, 0]),
-      { type: 'endMovement' },
-      { type: 'endTurn' },
+      { type: 'resolveTrap', damage: 1 },
       { type: 'startMovement', points: 3 },
       ...steps([3, 0]),
     ])

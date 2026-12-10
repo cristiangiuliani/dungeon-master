@@ -1,21 +1,31 @@
 import type { GameAction, GameSetup } from '../engine/game'
-import type { DungeonDatabase, SavedGame } from './database'
+import type { DungeonDatabase, GameSummary, SavedGame } from './database'
 
 export function createSavedGame(id: string, setup: GameSetup, now: number): SavedGame {
-  return { id, setup, log: [], createdAt: now, updatedAt: now }
+  return { id, setup, log: [], summary: { round: 1, phase: 'heroes' }, createdAt: now, updatedAt: now }
 }
 
 export async function saveGame(db: DungeonDatabase, game: SavedGame): Promise<void> {
   await db.games.put(game)
 }
 
-export async function saveLog(db: DungeonDatabase, id: string, log: readonly GameAction[], now: number): Promise<void> {
-  await db.games.update(id, { log: [...log], updatedAt: now })
+export async function saveLog(
+  db: DungeonDatabase,
+  id: string,
+  log: readonly GameAction[],
+  summary: GameSummary,
+  now: number,
+): Promise<void> {
+  await db.games.update(id, { log: [...log], summary, updatedAt: now })
 }
 
-/** The most recently played game, to resume it when the app opens. */
-export async function latestGame(db: DungeonDatabase): Promise<SavedGame | undefined> {
-  return db.games.orderBy('updatedAt').last()
+export async function getGame(db: DungeonDatabase, id: string): Promise<SavedGame | undefined> {
+  return db.games.get(id)
+}
+
+/** Saved games, the most recently played first. */
+export async function listGames(db: DungeonDatabase): Promise<SavedGame[]> {
+  return db.games.orderBy('updatedAt').reverse().toArray()
 }
 
 export async function deleteGame(db: DungeonDatabase, id: string): Promise<void> {

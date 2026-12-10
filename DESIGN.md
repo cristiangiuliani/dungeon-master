@@ -5,6 +5,9 @@
 ## Context
 The official HeroQuest companion app is being retired in December 2026. This project is a replacement web app that acts as a **virtual game master**: all players are heroes, and the app manages the hidden map, monsters, traps, treasure and searches, while the game is still played on the **physical board with physical miniatures**.
 
+## Rule sources
+Game rules follow **HeroQuest: First Light** first; where it is silent or unclear, the original HeroQuest rules; where those are too, a web search; anything still ambiguous is decided with the user and written here.
+
 ## Core decisions
 | Topic | Decision |
 |---|---|
@@ -39,6 +42,10 @@ The board is physical, but to compute what heroes can see the app must know thei
 
 ### 3. Game engine (session)
 - **Setup**: choose quest and heroes; the app shows what to place at the start (stairs, heroes).
+  - The app opens on the list of saved games (quest, heroes, round or "Lost", last played), each with Continue and Delete (confirmed), plus "New game".
+  - New game: pick a quest (only the sample quest until the editor exists), then 1 to 4 heroes (at most one per stairs square) from the **hero roster** saved on the device: each hero has a name and a class, is created once and reused in later games. The roster starts with one hero per base class (Barbarian, Dwarf, Elf, Wizard), also added to rosters saved before they existed; they can be deleted like any other. Deleting a roster hero never changes games already started.
+  - By default each hero has a different class, as in the base game (one miniature per class). A "house rule" option allows two heroes of the same class.
+  - The chosen heroes are put in turn order (left to right around the table) with up/down arrows.
 - **Reveal**: when a hero enters a room → the whole room is revealed; in corridors → straight line of sight up to walls/closed doors. The app highlights **what to place** on the board (doors, monsters, furniture).
 - **Turn order**: heroes play one at a time in a fixed order (left to right from whoever holds the app, chosen at the start), then all the monsters.
 - **Dice**: always physical only. In combat the app does not ask for skulls and shields: players enter the resulting **damage** directly.
@@ -49,21 +56,29 @@ The board is physical, but to compute what heroes can see the app must know thei
     - **Other heroes**: a hero may move through another hero's square but may not stop there; "end movement" is disabled while standing on a teammate.
     - **Monsters**: can never be crossed. Since monsters always appear during a reveal (see below), the square the hero stands on at that moment is always a valid place to stop, even if adjacent to the monster.
     - **Each step is evaluated immediately**, not at the end of the movement:
-      - hidden trap on the square → it springs, movement stops there, the app shows the effect (damage, pit, falling block…) and what to place;
+      - hidden or known trap on the square → it springs (see **Traps** below);
       - new areas in sight → revealed at that moment (whole room or corridor section), with instructions on what to place (monsters included); the hero may stop there or continue with the remaining steps, but the squares of the newly revealed monsters are blocked from then on;
-      - known trap on the square → the app asks whether to jump over it or avoid it, according to the rules.
+      - **jumping**: with at least two movement points left, a hero next to a known trap or a sprung pit can jump it, landing on the free square beyond. One combat die is rolled: anything but a skull and the jump costs two movement points; on a skull the hero lands on the trap, which springs (or falls into the pit). A fallen block cannot be jumped.
     - "Undo last step" (only while that step has not revealed or triggered anything) and "end movement" buttons.
     - The path is stored in the game log (to undo mistakes and to resume the session).
-  - **Search (common rules)**: only allowed when no monster is in sight (otherwise the button is disabled with an explanation). The area is computed by the app: the hero's room or the corridor section they can see.
+  - **Search (common rules)**: the area is computed by the app: the hero's room or the corridor section they can see. Searching for traps and secret doors needs no monster in sight; searching for treasure needs no monster in the room (buttons are disabled with an explanation).
   - **Search for treasure** (once per hero per room):
     - if the quest defines specific treasure in the room, the first hero who searches finds it;
     - otherwise the app says "draw a treasure card" (**physical deck**) and asks what was drawn: gold (amount → hero sheet), potion/item (→ equipment), hazard, wandering monster;
-    - wandering monster → the app shows the square adjacent to the hero where the quest's wandering monster must be placed; it attacks immediately and then acts in the monsters' turn like any other monster (so it can attack again in the same round, as in the original rules);
-    - trapped furniture (e.g. a chest) → springs during the treasure search, unless it was found and disarmed beforehand.
+    - wandering monster → the app shows the square adjacent to the hero where the quest's wandering monster must be placed; as in First Light it **does not attack when it appears** (decided with the user, the rulebook text being ambiguous): it acts in the monsters' turn like any other monster;
+    - trapped furniture (e.g. a chest) → springs on the hero searching for treasure, who finds nothing that time, unless it was found and disarmed beforehand.
   - **Search for traps and secret doors** (once per hero per area): reveals all of them in the area, with instructions on what to place.
-  - **Disarm trap**: the Dwarf always succeeds; other heroes only with a tool kit, failing on a skull on the die (result entered); on failure the trap springs.
-  - Search details: treasure can only be searched for in rooms; a corridor search covers the corridor squares the hero can see (moving to another square allows a new search). As at the table, where the game master just points at it, a trap found by searching flashes on the map until the next action and then disappears: players must remember it. A hero who steps on a known, armed trap springs it. Disarmed traps stay visible. Once sprung, a trap leaves what it leaves at the table, set per trap type in the rules pack: a pit stays, a falling block becomes rubble (the hero under it can step out, nobody can enter), a spear trap is removed. A trapped piece of furniture springs on the searching hero, who finds nothing that time. A wandering monster with no free square next to the hero appears on the nearest free square and does not attack.
+    - A secret door found is placed **closed**; heroes open it like any other door, and it stays open.
+    - As at the table, where the game master just points at it, a trap found by searching flashes on the map until the next action and then disappears: players must remember it.
+  - **Disarm trap** (an action, on a known trap next to the hero): one combat die is rolled. The Dwarf needs no tool kit and fails only on a black shield; other heroes need a tool kit and fail on a skull. To disarm a floor trap the hero moves onto its square, whatever the outcome. On failure the trap springs.
+  - Search details: treasure can only be searched for in rooms; a corridor search covers the corridor squares the hero can see (moving to another square allows a new search). A wandering monster with no free square next to the hero appears on the nearest free square.
+- **Traps**:
+  - A trap springs when a hero steps on it (hidden or known), searches a room for treasure with a trapped piece of furniture, or fails to disarm it. Monsters never spring traps. Entering a room never springs a trap (decided with the user): a trap in a room is either on a square or on a piece of furniture, sprung by a treasure search.
+  - Play stops until the players enter the body points the hero lost: the app shows a reminder of the trap's effect from the rules pack (pit: 1 body point; spear: 1 combat die, 1 body point on a skull; falling block: 3 combat dice, 1 body point per skull), and the dice stay physical. **A sprung trap ends the hero's turn**; a hero brought to 0 falls.
+  - What a sprung trap leaves is set per trap type in the rules pack: a **pit** stays (a hero who steps into it falls in again; a figure in a pit attacks and defends with one combat die fewer, at least one); a **falling block** becomes rubble, the hero under it first jumps out ahead or back to a free square chosen by the players, and nobody can enter or jump it afterwards; a **spear trap** is removed.
+  - Disarmed traps stay visible on the map.
   - Open door.
+  - **Line of fire** (spells, bows, crossbows, thrown weapons; First Light): walls, closed doors and rubble block it, and so do **other figures, heroes and monsters**. To apply when spells and ranged weapons are built (whether First Light has bows and crossbows is to be checked then). Revealing rooms and corridors is not affected: figures never block it.
   - **Spell** (Wizard and Elf): spell groups are chosen in the app at the start of the quest; each spell can be cast once per quest and is then shown as "used". Effects (healing, damage…) are entered manually.
   - **Attack** → the hero picks the target monster, rolls the physical dice (hero attack and monster defense) and enters the damage dealt; the app updates the monster's body points and, at 0, reminds players to remove the miniature.
 - **Monster turn**: only already revealed monsters act (those in undiscovered areas stay put). For each one the app chooses:
@@ -78,7 +93,8 @@ The board is physical, but to compute what heroes can see the app must know thei
 - **Mind points**: kept on the hero sheet; used only by effects that involve them (some traps and spells), entered manually.
 - **Undo last action**: to fix input mistakes (e.g. wrong damage), even after the turn has passed, thanks to the game log.
 - Automatic saving of the game (it can be interrupted and resumed).
-  - Saved on the device after every action (setup with quest, heroes, rules and seed, plus the action log); the latest game is resumed when the app opens. For now there is one saved game: "Restart quest" replaces it, after a confirmation.
+  - When a rule change makes old saved logs invalid, a database upgrade brings them in line (e.g. a no-damage trap resolution where none was entered, the rest of a turn a trap now ends dropped, a found secret door opened by hand, the damage of a wandering monster's old attack on appearing dropped), so games in progress can still be resumed.
+  - Saved on the device after every action (setup with quest, heroes, rules and seed, plus the action log); several games can be saved and resumed from the opening list. "Restart quest" starts the same quest again with the same party and replaces the saved game, after a confirmation.
 
 ### 4. Heroes and campaign
 - Classes: the four basic ones (Barbarian, Dwarf, Elf, Wizard), with stats in the rules pack; more classes (expansions) can be added.

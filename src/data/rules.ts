@@ -14,7 +14,10 @@ export interface MonsterType extends MonsterStats {
   readonly abbreviation: string
 }
 
-export type TrapType = TrapStats
+export interface TrapType extends TrapStats {
+  /** Reminder shown when the trap springs; the players apply it with the physical dice. */
+  readonly effect: string
+}
 
 export interface FurnitureType {
   readonly id: string
@@ -42,9 +45,14 @@ export const MONSTER_TYPES: readonly MonsterType[] = [
 ]
 
 export const TRAP_TYPES: readonly TrapType[] = [
-  { id: 'pit', name: 'Pit trap', whenSprung: 'stays' },
-  { id: 'spear', name: 'Spear trap', whenSprung: 'removed' },
-  { id: 'fallingBlock', name: 'Falling block', whenSprung: 'rubble' },
+  { id: 'pit', name: 'Pit trap', whenSprung: 'stays', effect: 'The hero falls in and loses 1 body point.' },
+  { id: 'spear', name: 'Spear trap', whenSprung: 'removed', effect: 'Roll 1 combat die: the hero loses 1 body point on a skull.' },
+  {
+    id: 'fallingBlock',
+    name: 'Falling block',
+    whenSprung: 'rubble',
+    effect: 'Roll 3 combat dice: the hero loses 1 body point for each skull.',
+  },
 ]
 
 export const FURNITURE_TYPES: readonly FurnitureType[] = [
