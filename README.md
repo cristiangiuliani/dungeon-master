@@ -1,0 +1,17 @@
+# Dungeon Designer
+
+Unofficial virtual game master for HeroQuest-compatible board games. See [DESIGN.md](DESIGN.md).
+
+## Requirements
+- Node.js 22+
+
+## Scripts
+| Command | Description |
+|---|---|
+| `npm run dev` | Start the dev server (also reachable from other devices on the local network) |
+| `npm run build` | Type-check and build for production |
+| `npm run typecheck` | Type-check only |
+| `npm run lint` | Lint with oxlint |
+| `npm test` | Run the tests once |
+| `npm run test:watch` | Run the tests in watch mode |
+| `npm run preview` | Serve the production build |
