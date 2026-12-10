@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useEffect, useMemo } from 'react'
 import { type Coord, sameSquare } from '../engine/coords'
 import { validSteps } from '../engine/game'
 import { useGameStore } from '../store/gameStore'
@@ -7,8 +7,12 @@ import { GamePanel } from './GamePanel'
 import styles from './GameScreen.module.css'
 
 export function GameScreen() {
-  const { state, history, lastEvents, lastError, dispatch, undoLast, reset } = useGameStore()
+  const { ready, load, state, history, lastEvents, lastError, dispatch, undoLast, reset } = useGameStore()
   const steps = useMemo(() => validSteps(state), [state])
+
+  useEffect(() => {
+    void load()
+  }, [load])
 
   const highlightIds = useMemo(() => {
     const ids = new Set<string>()
@@ -35,6 +39,8 @@ export function GameScreen() {
     if (dragging && !validSteps(current).some((c) => sameSquare(c, square))) return
     dispatch({ type: 'step', to: square })
   }
+
+  if (!ready) return null
 
   return (
     <div className={styles.screen}>

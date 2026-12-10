@@ -78,6 +78,7 @@ The board is physical, but to compute what heroes can see the app must know thei
 - **Mind points**: kept on the hero sheet; used only by effects that involve them (some traps and spells), entered manually.
 - **Undo last action**: to fix input mistakes (e.g. wrong damage), even after the turn has passed, thanks to the game log.
 - Automatic saving of the game (it can be interrupted and resumed).
+  - Saved on the device after every action (setup with quest, heroes, rules and seed, plus the action log); the latest game is resumed when the app opens. For now there is one saved game: "Restart quest" replaces it, after a confirmation.
 
 ### 4. Heroes and campaign
 - Classes: the four basic ones (Barbarian, Dwarf, Elf, Wizard), with stats in the rules pack; more classes (expansions) can be added.

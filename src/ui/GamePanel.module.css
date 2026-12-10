@@ -193,3 +193,20 @@
 .footer {
   margin-top: auto;
 }
+
+.confirm {
+  display: grid;
+  gap: 0.4rem;
+  width: 100%;
+}
+
+.confirm p {
+  margin: 0;
+  color: #e8a598;
+}
+
+.panel .danger {
+  background: #8e2b20;
+  border-color: #c0392b;
+  font-weight: 700;
+}

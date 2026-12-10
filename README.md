@@ -15,3 +15,5 @@ Unofficial virtual game master for HeroQuest-compatible board games. See [DESIGN
 | `npm test` | Run the tests once |
 | `npm run test:watch` | Run the tests in watch mode |
 | `npm run preview` | Serve the production build |
+
+Games are saved automatically in the browser (IndexedDB) on the device where they are played.

@@ -12,16 +12,16 @@ Guidance for Claude Code when working in this repository.
 - `npm test`: run all tests once (`npm run test:watch` for watch mode)
 - `npm run typecheck`, `npm run lint`, `npm run build`
 
-Before considering a task done, run `npm run typecheck && npm run lint && npm test`.
+Before considering a task done, run `npm run typecheck && npm run lint && npm test` (the `test-gate` skill also runs the build).
 
 ## Stack
 TypeScript (strict) + React 19 + Vite, Zustand (app state), Dexie (IndexedDB), CSS Modules, Vitest, oxlint. Frontend only: no backend, data stays on the device.
 
 ## Architecture
-Planned layout under `src/`:
+Layout under `src/`:
 - `engine/`: game rules as **pure TypeScript**: no React, no Zustand, no Dexie, no DOM, no `Math.random()` or `Date.now()` directly (inject randomness/time so tests are deterministic). This is where movement, line of sight, reveal, searches, traps and monster AI live.
 - `data/`: static data: the board layout and the default rules pack (monsters, traps, spells, equipment, hero classes). Editable data, never hard-coded in engine logic.
-- `db/`: Dexie database and persistence of quests, heroes and games.
+- `db/`: Dexie database and persistence. A saved game stores its whole setup (quest, heroes, rules, seed) plus the action log, and is resumed by replaying it. Quests and heroes will be stored here too.
 - `store/`: Zustand stores that wrap the engine for the UI.
 - `ui/`: React components; the map is rendered in **SVG**.
 
@@ -44,3 +44,5 @@ Key principles:
 ## Workflow
 - Wait for the user's explicit OK before starting a new feature or module.
 - Commit only when asked; commit messages in English.
+- Before every commit, run the `docs-check` skill (docs up to date) and then the `test-gate` skill (all checks pass). If `test-gate` fails, do not commit: stop and ask the user.
+- A project hook (`.claude/settings.json` → `.claude/hooks/check-before-commit.sh`) also runs every check before any `git commit` and blocks it on failure.

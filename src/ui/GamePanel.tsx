@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { furnitureType, heroClass, monsterType } from '../data/rules'
 import { squareLabel } from '../engine/coords'
 import { canUndoLast, type GameAction, type GameEvent, type GameState, type HistoryEntry } from '../engine/game'
@@ -48,11 +49,41 @@ export function GamePanel({ state, history, lastEvents, lastError, dispatch, onU
         <button type="button" disabled={!canUndoLast(history)} onClick={onUndo}>
           Undo last action
         </button>
-        <button type="button" onClick={onReset}>
-          Restart quest
-        </button>
+        <RestartButton onReset={onReset} />
       </div>
     </aside>
+  )
+}
+
+/** Restarting deletes the saved game, so it asks for a second tap. */
+function RestartButton({ onReset }: { onReset: () => void }) {
+  const [confirming, setConfirming] = useState(false)
+  if (!confirming) {
+    return (
+      <button type="button" onClick={() => setConfirming(true)}>
+        Restart quest
+      </button>
+    )
+  }
+  return (
+    <div className={styles.confirm}>
+      <p>Restart the quest? This game will be lost.</p>
+      <div className={styles.row}>
+        <button
+          type="button"
+          className={styles.danger}
+          onClick={() => {
+            setConfirming(false)
+            onReset()
+          }}
+        >
+          Yes, restart
+        </button>
+        <button type="button" onClick={() => setConfirming(false)}>
+          Cancel
+        </button>
+      </div>
+    </div>
   )
 }
 
