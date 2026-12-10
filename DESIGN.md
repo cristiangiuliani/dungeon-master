@@ -58,10 +58,11 @@ The board is physical, but to compute what heroes can see the app must know thei
   - **Search for treasure** (once per hero per room):
     - if the quest defines specific treasure in the room, the first hero who searches finds it;
     - otherwise the app says "draw a treasure card" (**physical deck**) and asks what was drawn: gold (amount → hero sheet), potion/item (→ equipment), hazard, wandering monster;
-    - wandering monster → the app shows the square adjacent to the hero where the quest's wandering monster must be placed; it attacks immediately;
+    - wandering monster → the app shows the square adjacent to the hero where the quest's wandering monster must be placed; it attacks immediately and then acts in the monsters' turn like any other monster (so it can attack again in the same round, as in the original rules);
     - trapped furniture (e.g. a chest) → springs during the treasure search, unless it was found and disarmed beforehand.
   - **Search for traps and secret doors** (once per hero per area): reveals all of them in the area, with instructions on what to place.
   - **Disarm trap**: the Dwarf always succeeds; other heroes only with a tool kit, failing on a skull on the die (result entered); on failure the trap springs.
+  - Search details: treasure can only be searched for in rooms; a corridor search covers the corridor squares the hero can see (moving to another square allows a new search). As at the table, where the game master just points at it, a trap found by searching flashes on the map until the next action and then disappears: players must remember it. A hero who steps on a known, armed trap springs it. Disarmed traps stay visible. Once sprung, a trap leaves what it leaves at the table, set per trap type in the rules pack: a pit stays, a falling block becomes rubble (the hero under it can step out, nobody can enter), a spear trap is removed. A trapped piece of furniture springs on the searching hero, who finds nothing that time. A wandering monster with no free square next to the hero appears on the nearest free square and does not attack.
   - Open door.
   - **Spell** (Wizard and Elf): spell groups are chosen in the app at the start of the quest; each spell can be cast once per quest and is then shown as "used". Effects (healing, damage…) are entered manually.
   - **Attack** → the hero picks the target monster, rolls the physical dice (hero attack and monster defense) and enters the damage dealt; the app updates the monster's body points and, at 0, reminds players to remove the miniature.

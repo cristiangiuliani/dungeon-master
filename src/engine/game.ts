@@ -2,16 +2,22 @@ import { isOnBoard } from './board'
 import { type Coord, isAdjacent, neighbors, sameSquare } from './coords'
 import { planMonster } from './monsterAI'
 import { stairsSquares, type QuestDoor } from './quest'
+import { type ActionResult, fail, succeed } from './result'
 import { updateReveal } from './reveal'
 import { heroClassStats, monsterStats } from './rules'
+import { disarmTrap, searchTraps, searchTreasure } from './search'
 import {
+  actionError,
   activeHero,
   type GameAction,
   type GameEvent,
   type GameSetup,
   type GameState,
+  heroPhaseError,
+  isArmed,
   isEdgeClosed,
   isStaticallyBlocked,
+  rubbleSquares,
   livingHeroes,
   type MonsterState,
   monsterAt,
@@ -19,10 +25,17 @@ import {
 } from './state'
 
 export * from './state'
-
-export type ActionResult =
-  | { readonly ok: true; readonly state: GameState; readonly events: readonly GameEvent[] }
-  | { readonly ok: false; readonly reason: string }
+export type { ActionResult } from './result'
+export {
+  disarmableTraps,
+  disarmMethod,
+  monstersInSight,
+  questTreasureHere,
+  treasureSearchNeedsCard,
+  searchArea,
+  trapSearchError,
+  treasureSearchError,
+} from './search'
 
 export interface HistoryEntry {
   readonly action: GameAction
@@ -45,7 +58,7 @@ export function createGame(setup: GameSetup): { state: GameState; events: GameEv
     phase: 'heroes',
     heroes: heroes.map((hero, i) => {
       const stats = heroClassStats(rules, hero.heroClass)
-      return { ...hero, position: stairs[i], body: stats.body, mind: stats.mind, dead: false }
+      return { ...hero, position: stairs[i], body: stats.body, mind: stats.mind, dead: false, gold: 0, items: [] }
     }),
     monsters: quest.monsters.map((m) => ({
       id: m.id,
@@ -66,6 +79,12 @@ export function createGame(setup: GameSetup): { state: GameState; events: GameEv
     revealedMonsters: new Set(),
     revealedFurniture: new Set(),
     sprungTraps: new Set(),
+    discoveredTraps: new Set(),
+    disarmedTraps: new Set(),
+    foundTreasures: new Set(),
+    treasureSearches: new Set(),
+    trapSearches: new Set(),
+    wanderingCount: 0,
   }
 
   const { state, event } = updateReveal(initial)
@@ -106,21 +125,16 @@ export function applyAction(state: GameState, action: GameAction): ActionResult 
       return endTurn(state)
     case 'resolveMonster':
       return resolveMonster(state, action.damage)
+    case 'searchTreasure':
+      return searchTreasure(state, action.draw)
+    case 'searchTraps':
+      return searchTraps(state)
+    case 'disarmTrap':
+      return disarmTrap(state, action.trapId, action.success)
   }
 }
 
-const fail = (reason: string): ActionResult => ({ ok: false, reason })
-
-function succeed(state: GameState, events: GameEvent[] = []): ActionResult {
-  const { state: revealedState, event } = updateReveal(state)
-  return { ok: true, state: revealedState, events: event ? [...events, event] : events }
-}
-
 const isDamage = (n: number) => Number.isInteger(n) && n >= 0
-
-function heroPhaseError(state: GameState): string | null {
-  return state.phase === 'heroes' ? null : "It is the monsters' turn"
-}
 
 function startMovement(state: GameState, points: number): ActionResult {
   const error = heroPhaseError(state)
@@ -147,7 +161,7 @@ function step(state: GameState, to: Coord): ActionResult {
     movement: { ...movement, path: [...movement.path, to] },
   }
 
-  const trap = state.setup.quest.traps.find((t) => sameSquare(t.at, to) && !state.sprungTraps.has(t.id))
+  const trap = state.setup.quest.traps.find((t) => t.at && sameSquare(t.at, to) && isArmed(state, t.id))
   if (!trap) return succeed(moved)
 
   // A hidden trap springs immediately and ends the movement on its square.
@@ -201,20 +215,23 @@ function endTurn(state: GameState): ActionResult {
   const error = heroPhaseError(state)
   if (error) return fail(error)
   if (state.movement) return fail('Finish the movement first')
+  return succeed(nextHero(state))
+}
 
-  const order = state.heroes
-  const index = order.findIndex((h) => h.id === state.activeHeroId)
-  const next = order.slice(index + 1).find((h) => !h.dead)
-  if (next) return succeed({ ...state, activeHeroId: next.id, heroTurn: { moved: false, acted: false } })
+/** Passes the turn to the next living hero; after the last one, the monsters act. */
+function nextHero(state: GameState): GameState {
+  const index = state.heroes.findIndex((h) => h.id === state.activeHeroId)
+  const next = state.heroes.slice(index + 1).find((h) => !h.dead)
+  if (next) return { ...state, activeHeroId: next.id, heroTurn: { moved: false, acted: false }, movement: null }
 
   // All heroes have played: the revealed, living monsters act in quest order.
   const queue = state.monsters.filter((m) => !m.dead && state.revealedMonsters.has(m.id)).map((m) => m.id)
-  return succeed(nextMonster({ ...state, phase: 'monsters', monsterQueue: queue, monsterPlan: null }))
+  return nextMonster({ ...state, phase: 'monsters', monsterQueue: queue, monsterPlan: null, movement: null })
 }
 
 function resolveMonster(state: GameState, damage: number): ActionResult {
   const plan = state.monsterPlan
-  if (state.phase !== 'monsters' || !plan) return fail('No monster is acting')
+  if (!plan) return fail('No monster is acting')
   if (!isDamage(damage)) return fail('Damage must be zero or a positive whole number')
   if (!plan.targetHeroId && damage > 0) return fail('This monster attacks nobody')
 
@@ -229,7 +246,9 @@ function resolveMonster(state: GameState, damage: number): ActionResult {
 
   const moved: GameState = { ...state, monsters, heroes, monsterPlan: null }
   if (livingHeroes(moved).length === 0) return succeed({ ...moved, phase: 'defeat', monsterQueue: [] }, events)
-  return succeed(nextMonster(moved), events)
+  if (state.phase === 'monsters') return succeed(nextMonster(moved), events)
+  // A wandering monster attacked during the heroes' phase: the turn goes on, unless the hero fell.
+  return succeed(activeHero(moved).dead ? nextHero(moved) : moved, events)
 }
 
 /**
@@ -273,9 +292,9 @@ export function stepError(state: GameState, to: Coord): string | null {
   if (stepsLeft(movement) <= 0) return 'No movement points left'
   const from = movement.path[movement.path.length - 1]
   if (!isAdjacent(from, to)) return 'Heroes move one square at a time, without diagonals'
-  const { board, quest } = state.setup
+  const { board } = state.setup
   if (!isOnBoard(board, to)) return 'Outside the board'
-  if (quest.blocked.some((c) => sameSquare(c, to))) return 'The square is blocked'
+  if (rubbleSquares(state).some((c) => sameSquare(c, to))) return 'The square is blocked'
   if (isStaticallyBlocked(state, to)) return 'Furniture is in the way'
   if (isEdgeClosed(state, from, to)) return 'A wall or a closed door is in the way'
   if (monsterAt(state, to)) return 'Heroes cannot move through monsters'
@@ -296,15 +315,6 @@ export function endMovementError(state: GameState): string | null {
   const mover = state.heroes.find((h) => h.id === movement.heroId)!
   const sharesSquare = livingHeroes(state).some((h) => h.id !== mover.id && sameSquare(h.position, mover.position))
   if (sharesSquare) return 'Heroes can move through teammates but cannot stop on their square'
-  return null
-}
-
-/** Why the active hero cannot take an action now (attack, later search and spells), or null. */
-export function actionError(state: GameState): string | null {
-  const error = heroPhaseError(state)
-  if (error) return error
-  if (state.movement) return 'Finish the movement first'
-  if (state.heroTurn.acted) return 'This hero has already acted this turn'
   return null
 }
 

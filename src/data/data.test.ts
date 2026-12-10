@@ -31,6 +31,7 @@ describe('sample quest', () => {
       SAMPLE_QUEST.monsters.forEach((m) => monsterType(m.type))
       SAMPLE_QUEST.traps.forEach((t) => trapType(t.type))
       SAMPLE_QUEST.furniture.forEach((f) => furnitureType(f.type))
+      monsterType(SAMPLE_QUEST.wanderingMonster)
     }).not.toThrow()
   })
 

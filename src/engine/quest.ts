@@ -20,7 +20,20 @@ export interface QuestTrap {
   readonly id: string
   /** Trap type id from the rules pack. */
   readonly type: string
-  readonly at: Coord
+  /** Square of a floor trap; it springs when a hero steps on it. */
+  readonly at?: Coord
+  /** Furniture holding the trap (e.g. a trapped chest); it springs on a treasure search in that room. */
+  readonly furnitureId?: string
+}
+
+/** Treasure placed by the quest in a room: found by the first hero who searches that room. */
+export interface QuestTreasure {
+  readonly id: string
+  /** Board area id of the room. */
+  readonly room: string
+  readonly description: string
+  /** Gold added to the finder's purse, if any. */
+  readonly gold?: number
 }
 
 export interface QuestFurniture {
@@ -44,6 +57,9 @@ export interface Quest {
   readonly furniture: readonly QuestFurniture[]
   /** Squares filled with rubble: impassable and opaque. */
   readonly blocked: readonly Coord[]
+  readonly treasures: readonly QuestTreasure[]
+  /** Monster type id that appears when a wandering monster card is drawn. */
+  readonly wanderingMonster: string
 }
 
 export const stairsSquares = (quest: Quest): Coord[] => {

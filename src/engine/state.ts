@@ -1,7 +1,7 @@
 import { type Board, hasBoardWall, isOnBoard } from './board'
 import { type Coord, edgeKey, type EdgeKey, sameSquare, squareKey, type SquareKey } from './coords'
 import { furnitureSquares, type Quest, type QuestDoor } from './quest'
-import type { RulesPack } from './rules'
+import { type RulesPack, trapStats } from './rules'
 
 // ---------------------------------------------------------------------------
 // Setup
@@ -33,6 +33,9 @@ export interface HeroState extends HeroSetup {
   readonly body: number
   readonly mind: number
   readonly dead: boolean
+  readonly gold: number
+  /** Potions and items found, by name. */
+  readonly items: readonly string[]
 }
 
 export interface MonsterState {
@@ -90,11 +93,29 @@ export interface GameState {
   readonly revealedMonsters: ReadonlySet<string>
   readonly revealedFurniture: ReadonlySet<string>
   readonly sprungTraps: ReadonlySet<string>
+  /** Traps found by searching: visible, block hero movement, can be disarmed. */
+  readonly discoveredTraps: ReadonlySet<string>
+  readonly disarmedTraps: ReadonlySet<string>
+  /** Quest treasures already found. */
+  readonly foundTreasures: ReadonlySet<string>
+  /** `${heroId}|${areaKey}` of treasure searches already made. */
+  readonly treasureSearches: ReadonlySet<string>
+  /** `${heroId}|${areaKey}` of trap and secret door searches already made. */
+  readonly trapSearches: ReadonlySet<string>
+  /** Wandering monsters placed so far (used for their ids). */
+  readonly wanderingCount: number
 }
 
 // ---------------------------------------------------------------------------
 // Actions and events
 // ---------------------------------------------------------------------------
+
+/** What the players drew from the physical treasure deck. */
+export type TreasureDraw =
+  | { readonly kind: 'gold'; readonly amount: number }
+  | { readonly kind: 'item'; readonly name: string }
+  | { readonly kind: 'hazard' }
+  | { readonly kind: 'wanderingMonster' }
 
 export type GameAction =
   | { readonly type: 'startMovement'; readonly points: number }
@@ -102,6 +123,11 @@ export type GameAction =
   | { readonly type: 'endMovement' }
   | { readonly type: 'openDoor'; readonly doorId: string }
   | { readonly type: 'attack'; readonly monsterId: string; readonly damage: number }
+  /** `draw` is the treasure card drawn; omitted when the quest places a treasure in the room. */
+  | { readonly type: 'searchTreasure'; readonly draw?: TreasureDraw }
+  | { readonly type: 'searchTraps' }
+  /** `success` is the roll result; ignored for heroes who disarm without tools. */
+  | { readonly type: 'disarmTrap'; readonly trapId: string; readonly success: boolean }
   | { readonly type: 'endTurn' }
   /** Confirms the current monster plan, with the damage the target hero took. */
   | { readonly type: 'resolveMonster'; readonly damage: number }
@@ -118,6 +144,16 @@ export type GameEvent =
   | { readonly type: 'trapSprung'; readonly trapId: string; readonly heroId: string }
   | { readonly type: 'monsterKilled'; readonly monsterId: string }
   | { readonly type: 'heroDied'; readonly heroId: string }
+  | { readonly type: 'treasureFound'; readonly heroId: string; readonly treasureId: string }
+  | { readonly type: 'treasureDrawn'; readonly heroId: string; readonly draw: TreasureDraw }
+  | { readonly type: 'wanderingMonster'; readonly monsterId: string }
+  | {
+      readonly type: 'searchResult'
+      readonly heroId: string
+      readonly trapIds: readonly string[]
+      readonly doorIds: readonly string[]
+    }
+  | { readonly type: 'trapDisarmed'; readonly trapId: string }
 
 // ---------------------------------------------------------------------------
 // Shared queries
@@ -143,11 +179,23 @@ export function isEdgeClosed(state: GameState, a: Coord, b: Coord): boolean {
   return !door || !state.openDoors.has(door.id)
 }
 
+export const isArmed = (state: GameState, trapId: string): boolean =>
+  !state.sprungTraps.has(trapId) && !state.disarmedTraps.has(trapId)
+
 /** Squares nobody can stand on: outside the board, rubble, furniture. */
+/** Rubble placed by the quest, plus the squares of sprung falling blocks. */
+export function rubbleSquares(state: GameState): Coord[] {
+  const { quest, rules } = state.setup
+  const fallen = quest.traps.flatMap((t) =>
+    t.at && state.sprungTraps.has(t.id) && trapStats(rules, t.type).whenSprung === 'rubble' ? [t.at] : [],
+  )
+  return [...quest.blocked, ...fallen]
+}
+
 export function isStaticallyBlocked(state: GameState, c: Coord): boolean {
   const { board, quest } = state.setup
   if (!isOnBoard(board, c)) return true
-  if (quest.blocked.some((b) => sameSquare(b, c))) return true
+  if (rubbleSquares(state).some((b) => sameSquare(b, c))) return true
   return quest.furniture.some((f) => furnitureSquares(f).some((s) => sameSquare(s, c)))
 }
 
@@ -158,3 +206,19 @@ export const heroAt = (state: GameState, c: Coord): HeroState | undefined =>
   livingHeroes(state).find((h) => sameSquare(h.position, c))
 
 export const squareKeys = (squares: readonly Coord[]): Set<SquareKey> => new Set(squares.map(squareKey))
+
+/** Why the heroes cannot act right now, or null. */
+export function heroPhaseError(state: GameState): string | null {
+  if (state.phase !== 'heroes') return "It is the monsters' turn"
+  if (state.monsterPlan) return 'Resolve the monster attack first'
+  return null
+}
+
+/** Why the active hero cannot take an action now (attack, search, disarm…), or null. */
+export function actionError(state: GameState): string | null {
+  const error = heroPhaseError(state)
+  if (error) return error
+  if (state.movement) return 'Finish the movement first'
+  if (state.heroTurn.acted) return 'This hero has already acted this turn'
+  return null
+}

@@ -71,10 +71,30 @@
   stroke-width: 0.05;
 }
 
-.trap path {
+.trapSprung {
   fill: #c0392b;
   stroke: #641e16;
   stroke-width: 0.05;
+}
+
+.trapFound {
+  fill: #f1c40f;
+  stroke: #7d6608;
+  stroke-width: 0.05;
+  animation: blink 0.6s steps(2, jump-none) infinite;
+}
+
+.trapDisarmed {
+  fill: #7f8c8d;
+  stroke: #2c3e50;
+  stroke-width: 0.05;
+  opacity: 0.8;
+}
+
+@keyframes blink {
+  50% {
+    opacity: 0.15;
+  }
 }
 
 .validStep {

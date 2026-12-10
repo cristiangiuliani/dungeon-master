@@ -1,9 +1,9 @@
 import { type PointerEvent, useRef } from 'react'
 import { CORRIDOR_COLOR, ROOM_COLORS } from '../data/board'
-import { heroClass, monsterType } from '../data/rules'
+import { heroClass, monsterType, trapType } from '../data/rules'
 import { hasBoardWall, isOnBoard } from '../engine/board'
 import { type Coord, edgeKey, fromSquareKey, sameSquare, squareKey } from '../engine/coords'
-import type { GameState } from '../engine/game'
+import { type GameState, rubbleSquares } from '../engine/game'
 import { type QuestDoor, stairsSquares } from '../engine/quest'
 import styles from './BoardView.module.css'
 
@@ -92,7 +92,26 @@ export function BoardView({ state, validSteps, highlightIds, onSquare }: BoardVi
   const plan = state.monsterPlan
   const movement = state.movement
   const mover = movement ? state.heroes.find((h) => h.id === movement.heroId) : undefined
-  const sprungTraps = quest.traps.filter((t) => state.sprungTraps.has(t.id))
+  // As at the table, a trap found by searching is only pointed at: it flashes until the next action and
+  // then the players must remember it. Once sprung, a pit stays, a falling block becomes rubble and
+  // other traps are removed after the action. Disarmed traps stay visible. Furniture traps are drawn on the furniture.
+  const visibleTraps = quest.traps.flatMap((trap) => {
+    const whenSprung = trapType(trap.type).whenSprung
+    const sprung = state.sprungTraps.has(trap.id)
+    const justNow = highlightIds.has(trap.id)
+    const look = sprung
+      ? whenSprung === 'stays' || (whenSprung === 'removed' && justNow)
+        ? styles.trapSprung
+        : null
+      : state.disarmedTraps.has(trap.id)
+        ? styles.trapDisarmed
+        : justNow
+          ? styles.trapFound
+          : null
+    if (!look) return []
+    const at = trap.at ?? quest.furniture.find((f) => f.id === trap.furnitureId)?.at
+    return at ? [{ trap, at, look }] : []
+  })
 
   return (
     <svg
@@ -140,7 +159,7 @@ export function BoardView({ state, validSteps, highlightIds, onSquare }: BoardVi
         </g>
       )}
 
-      {quest.blocked.filter(revealed).map((c) => (
+      {rubbleSquares(state).filter(revealed).map((c) => (
         <g key={squareKey(c)} className={styles.rubble}>
           <rect x={c.x + 0.08} y={c.y + 0.08} width={0.84} height={0.84} />
         </g>
@@ -160,10 +179,12 @@ export function BoardView({ state, validSteps, highlightIds, onSquare }: BoardVi
           />
         ))}
 
-      {sprungTraps.map((t) => (
-        <g key={t.id} className={styles.trap}>
-          <path d={`M ${t.at.x + 0.5} ${t.at.y + 0.15} L ${t.at.x + 0.85} ${t.at.y + 0.8} L ${t.at.x + 0.15} ${t.at.y + 0.8} Z`} />
-        </g>
+      {visibleTraps.map(({ trap, at, look }) => (
+        <path
+          key={trap.id}
+          className={look}
+          d={`M ${at.x + 0.5} ${at.y + 0.15} L ${at.x + 0.85} ${at.y + 0.8} L ${at.x + 0.15} ${at.y + 0.8} Z`}
+        />
       ))}
 
       {validSteps.map((c) => (

@@ -24,8 +24,20 @@ export function validateQuest(board: Board, quest: Quest): string[] {
   quest.blocked.forEach((c) => place(c, `Rubble on ${squareLabel(c)}`))
 
   for (const trap of quest.traps) {
-    if (!isOnBoard(board, trap.at)) errors.push(`Trap ${trap.id} is outside the board`)
+    if (!!trap.at === !!trap.furnitureId) {
+      errors.push(`Trap ${trap.id} must be either on a square or in a piece of furniture`)
+    } else if (trap.at && !isOnBoard(board, trap.at)) {
+      errors.push(`Trap ${trap.id} is outside the board`)
+    } else if (trap.furnitureId && !quest.furniture.some((f) => f.id === trap.furnitureId)) {
+      errors.push(`Trap ${trap.id} is in unknown furniture ${trap.furnitureId}`)
+    }
   }
+
+  for (const treasure of quest.treasures) {
+    if (board.areas.get(treasure.room)?.kind !== 'room') errors.push(`Treasure ${treasure.id} is not in a room`)
+  }
+
+  if (quest.wanderingMonster.trim() === '') errors.push('The wandering monster is missing')
 
   for (const door of quest.doors) {
     if (!isOnBoard(board, door.a) || !isOnBoard(board, door.b)) {

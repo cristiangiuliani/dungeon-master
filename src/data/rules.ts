@@ -1,4 +1,4 @@
-import type { HeroClassStats, MonsterStats, RulesPack } from '../engine/rules'
+import type { HeroClassStats, MonsterStats, RulesPack, TrapStats } from '../engine/rules'
 
 /**
  * Default rules pack: base-game stats, prefilled for convenience.
@@ -14,10 +14,7 @@ export interface MonsterType extends MonsterStats {
   readonly abbreviation: string
 }
 
-export interface TrapType {
-  readonly id: string
-  readonly name: string
-}
+export type TrapType = TrapStats
 
 export interface FurnitureType {
   readonly id: string
@@ -28,7 +25,7 @@ export interface FurnitureType {
 
 export const HERO_CLASSES: readonly HeroClass[] = [
   { id: 'barbarian', name: 'Barbarian', color: '#c0392b', attack: 3, defend: 2, body: 8, mind: 2 },
-  { id: 'dwarf', name: 'Dwarf', color: '#d68910', attack: 2, defend: 2, body: 7, mind: 3 },
+  { id: 'dwarf', name: 'Dwarf', color: '#d68910', attack: 2, defend: 2, body: 7, mind: 3, disarmsWithoutTools: true },
   { id: 'elf', name: 'Elf', color: '#229954', attack: 2, defend: 2, body: 6, mind: 4 },
   { id: 'wizard', name: 'Wizard', color: '#2e86c1', attack: 1, defend: 2, body: 4, mind: 6 },
 ]
@@ -45,9 +42,9 @@ export const MONSTER_TYPES: readonly MonsterType[] = [
 ]
 
 export const TRAP_TYPES: readonly TrapType[] = [
-  { id: 'pit', name: 'Pit trap' },
-  { id: 'spear', name: 'Spear trap' },
-  { id: 'fallingBlock', name: 'Falling block' },
+  { id: 'pit', name: 'Pit trap', whenSprung: 'stays' },
+  { id: 'spear', name: 'Spear trap', whenSprung: 'removed' },
+  { id: 'fallingBlock', name: 'Falling block', whenSprung: 'rubble' },
 ]
 
 export const FURNITURE_TYPES: readonly FurnitureType[] = [
@@ -58,7 +55,12 @@ export const FURNITURE_TYPES: readonly FurnitureType[] = [
   { id: 'throne', name: 'Throne', width: 1, height: 1 },
 ]
 
-export const DEFAULT_RULES: RulesPack = { heroClasses: HERO_CLASSES, monsters: MONSTER_TYPES }
+export const DEFAULT_RULES: RulesPack = {
+  heroClasses: HERO_CLASSES,
+  monsters: MONSTER_TYPES,
+  traps: TRAP_TYPES,
+  toolKitItem: 'Tool kit',
+}
 
 const byId = <T extends { id: string }>(list: readonly T[], id: string, kind: string): T => {
   const item = list.find((x) => x.id === id)

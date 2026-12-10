@@ -1,8 +1,17 @@
 import { areaAt } from './board'
 import { type Coord, squareKey } from './coords'
-import { hasLineOfSight } from './lineOfSight'
+import { hasLineOfSight, type SightBlockers } from './lineOfSight'
 import { furnitureSquares } from './quest'
-import { type GameEvent, type GameState, isEdgeClosed, livingHeroes } from './state'
+import { type GameEvent, type GameState, isEdgeClosed, livingHeroes, rubbleSquares } from './state'
+
+/** Walls, closed doors and rubble block sight; figures and furniture do not. */
+export function sightBlockers(state: GameState): SightBlockers {
+  const blocked = new Set(rubbleSquares(state).map(squareKey))
+  return {
+    edgeBlocked: (a: Coord, b: Coord) => isEdgeClosed(state, a, b),
+    squareOpaque: (c: Coord) => blocked.has(squareKey(c)),
+  }
+}
 
 /**
  * Adds everything the living heroes can currently see to the revealed sets.
@@ -10,11 +19,7 @@ import { type GameEvent, type GameState, isEdgeClosed, livingHeroes } from './st
  */
 export function updateReveal(state: GameState): { state: GameState; event: GameEvent | null } {
   const { board, quest } = state.setup
-  const blocked = new Set(quest.blocked.map(squareKey))
-  const blockers = {
-    edgeBlocked: (a: Coord, b: Coord) => isEdgeClosed(state, a, b),
-    squareOpaque: (c: Coord) => blocked.has(squareKey(c)),
-  }
+  const blockers = sightBlockers(state)
 
   const revealedSquares = new Set(state.revealedSquares)
   const newSquares: Coord[] = []

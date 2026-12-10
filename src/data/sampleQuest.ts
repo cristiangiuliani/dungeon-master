@@ -27,6 +27,7 @@ export const SAMPLE_QUEST: Quest = {
   traps: [
     { id: 'pit-1', type: 'pit', at: { x: 13, y: 5 } },
     { id: 'spear-1', type: 'spear', at: { x: 15, y: 6 } },
+    { id: 'chest-trap', type: 'spear', furnitureId: 'chest-1' },
   ],
   furniture: [
     furniture('chest-1', 'chest', 9, 1),
@@ -37,6 +38,8 @@ export const SAMPLE_QUEST: Quest = {
     { x: 11, y: 0 },
     { x: 14, y: 0 },
   ],
+  treasures: [{ id: 'cellar-gold', room: 'F', description: 'Pouch of old coins', gold: 60 }],
+  wanderingMonster: 'orc',
 }
 
 export const DEFAULT_HEROES: readonly HeroSetup[] = [

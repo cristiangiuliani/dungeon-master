@@ -23,16 +23,27 @@ export const emptyQuest = (overrides: Partial<Quest> = {}): Quest => ({
   traps: [],
   furniture: [],
   blocked: [],
+  treasures: [],
+  wanderingMonster: 'orc',
   ...overrides,
 })
 
 /** Simple stats for tests: heroes have 4 body points, monsters move 3 squares and have 1 body point. */
 export const TEST_RULES: RulesPack = {
-  heroClasses: [{ id: 'hero', name: 'Hero', attack: 2, defend: 2, body: 4, mind: 2 }],
+  heroClasses: [
+    { id: 'hero', name: 'Hero', attack: 2, defend: 2, body: 4, mind: 2 },
+    { id: 'dwarf', name: 'Dwarf', attack: 2, defend: 2, body: 4, mind: 2, disarmsWithoutTools: true },
+  ],
   monsters: [
     { id: 'orc', name: 'Orc', move: 3, attack: 3, defend: 2, body: 1, mind: 2 },
     { id: 'ogre', name: 'Ogre', move: 3, attack: 4, defend: 3, body: 3, mind: 1 },
   ],
+  traps: [
+    { id: 'pit', name: 'Pit', whenSprung: 'stays' },
+    { id: 'spear', name: 'Spear', whenSprung: 'removed' },
+    { id: 'block', name: 'Falling block', whenSprung: 'rubble' },
+  ],
+  toolKitItem: 'Tool kit',
 }
 
 export const heroes = (count: number): HeroSetup[] =>

@@ -13,8 +13,13 @@ export function GameScreen() {
   const highlightIds = useMemo(() => {
     const ids = new Set<string>()
     for (const event of lastEvents) {
-      if (event.type !== 'revealed') continue
-      ;[...event.doorIds, ...event.monsterIds, ...event.furnitureIds].forEach((id) => ids.add(id))
+      if (event.type === 'revealed') {
+        ;[...event.doorIds, ...event.monsterIds, ...event.furnitureIds].forEach((id) => ids.add(id))
+      } else if (event.type === 'searchResult') {
+        event.trapIds.forEach((id) => ids.add(id))
+      } else if (event.type === 'trapSprung') {
+        ids.add(event.trapId)
+      }
     }
     return ids
   }, [lastEvents])
