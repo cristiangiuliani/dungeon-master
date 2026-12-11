@@ -1,4 +1,4 @@
-import type { HeroClassStats, MonsterStats, RulesPack, TrapStats } from '../engine/rules'
+import type { HeroClassStats, MonsterStats, RulesPack, SpellStats, TrapStats } from '../engine/rules'
 
 /**
  * Default rules pack: base-game stats, prefilled for convenience.
@@ -19,6 +19,11 @@ export interface TrapType extends TrapStats {
   readonly effect: string
 }
 
+export interface SpellType extends SpellStats {
+  /** Reminder of the effect, shown when choosing and casting the spell. */
+  readonly description: string
+}
+
 export interface FurnitureType {
   readonly id: string
   readonly name: string
@@ -29,8 +34,8 @@ export interface FurnitureType {
 export const HERO_CLASSES: readonly HeroClass[] = [
   { id: 'barbarian', name: 'Barbarian', color: '#c0392b', attack: 3, defend: 2, body: 8, mind: 2 },
   { id: 'dwarf', name: 'Dwarf', color: '#d68910', attack: 2, defend: 2, body: 7, mind: 3, disarmsWithoutTools: true },
-  { id: 'elf', name: 'Elf', color: '#229954', attack: 2, defend: 2, body: 6, mind: 4 },
-  { id: 'wizard', name: 'Wizard', color: '#2e86c1', attack: 1, defend: 2, body: 4, mind: 6 },
+  { id: 'elf', name: 'Elf', color: '#229954', attack: 2, defend: 2, body: 6, mind: 4, spellGroups: 1 },
+  { id: 'wizard', name: 'Wizard', color: '#2e86c1', attack: 1, defend: 2, body: 4, mind: 6, spellGroups: 3 },
 ]
 
 export const MONSTER_TYPES: readonly MonsterType[] = [
@@ -55,6 +60,85 @@ export const TRAP_TYPES: readonly TrapType[] = [
   },
 ]
 
+/** Suggested order: the Elf takes Earth, the Wizard Fire, Water and Air (as for a first quest). */
+export const SPELL_ELEMENTS = ['earth', 'fire', 'water', 'air'] as const
+
+// Values to check against the cards (DESIGN.md, "Spells").
+export const SPELLS: readonly SpellType[] = [
+  { id: 'healBody', name: 'Heal Body', element: 'earth', effect: { kind: 'heal', body: 4 }, description: 'Up to 4 body points back.' },
+  {
+    id: 'rockSkin',
+    name: 'Rock Skin',
+    element: 'earth',
+    effect: { kind: 'reminder' },
+    description: 'One extra combat die to defend, until the hero is wounded.',
+  },
+  {
+    id: 'passThroughRock',
+    name: 'Pass Through Rock',
+    element: 'earth',
+    effect: { kind: 'reminder' },
+    description: 'In the next movement the hero may move through walls.',
+  },
+  {
+    id: 'waterOfHealing',
+    name: 'Water of Healing',
+    element: 'water',
+    effect: { kind: 'heal', body: 4 },
+    description: 'Up to 4 body points back.',
+  },
+  {
+    id: 'sleep',
+    name: 'Sleep',
+    element: 'water',
+    effect: { kind: 'sleep' },
+    description: 'The monster sleeps and misses its turns. Each turn it rolls one die per mind point: a 6 wakes it.',
+  },
+  {
+    id: 'veilOfMist',
+    name: 'Veil of Mist',
+    element: 'water',
+    effect: { kind: 'reminder' },
+    description: 'In the next movement the hero may move through squares occupied by monsters.',
+  },
+  {
+    id: 'ballOfFlame',
+    name: 'Ball of Flame',
+    element: 'fire',
+    effect: { kind: 'damage' },
+    description: '2 body points of damage: the monster rolls 2 dice, each 5 or 6 saves 1.',
+  },
+  {
+    id: 'fireOfWrath',
+    name: 'Fire of Wrath',
+    element: 'fire',
+    effect: { kind: 'damage' },
+    description: '1 body point of damage: the monster rolls 1 die, a 5 or 6 saves it.',
+  },
+  {
+    id: 'courage',
+    name: 'Courage',
+    element: 'fire',
+    effect: { kind: 'reminder' },
+    description: '2 extra combat dice in the next attack.',
+  },
+  {
+    id: 'genie',
+    name: 'Genie',
+    element: 'air',
+    effect: { kind: 'genie' },
+    description: 'Opens a door, or attacks a monster with 5 combat dice.',
+  },
+  {
+    id: 'swiftWind',
+    name: 'Swift Wind',
+    element: 'air',
+    effect: { kind: 'reminder' },
+    description: 'Twice the movement dice in the next movement.',
+  },
+  { id: 'tempest', name: 'Tempest', element: 'air', effect: { kind: 'skipTurn' }, description: 'The monster misses its next turn.' },
+]
+
 export const FURNITURE_TYPES: readonly FurnitureType[] = [
   { id: 'table', name: 'Table', width: 3, height: 2 },
   { id: 'chest', name: 'Treasure chest', width: 1, height: 1 },
@@ -68,6 +152,8 @@ export const DEFAULT_RULES: RulesPack = {
   monsters: MONSTER_TYPES,
   traps: TRAP_TYPES,
   toolKitItem: 'Tool kit',
+  spells: SPELLS,
+  spellElements: SPELL_ELEMENTS,
 }
 
 const byId = <T extends { id: string }>(list: readonly T[], id: string, kind: string): T => {
@@ -79,4 +165,6 @@ const byId = <T extends { id: string }>(list: readonly T[], id: string, kind: st
 export const heroClass = (id: string) => byId(HERO_CLASSES, id, 'hero class')
 export const monsterType = (id: string) => byId(MONSTER_TYPES, id, 'monster type')
 export const trapType = (id: string) => byId(TRAP_TYPES, id, 'trap type')
+export const spellType = (id: string) => byId(SPELLS, id, 'spell')
+export const elementName = (id: string) => id.charAt(0).toUpperCase() + id.slice(1)
 export const furnitureType = (id: string) => byId(FURNITURE_TYPES, id, 'furniture type')

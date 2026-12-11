@@ -12,6 +12,8 @@ export interface HeroSetup {
   readonly name: string
   /** Hero class id from the rules pack. */
   readonly heroClass: string
+  /** Spell elements chosen for this quest, for spellcasting classes. */
+  readonly spellElements?: readonly string[]
 }
 
 export interface GameSetup {
@@ -69,6 +71,8 @@ export interface MonsterPlan {
   readonly to: Coord
   readonly targetHeroId: string | null
   readonly attackDice: number
+  /** The monster is under a sleep spell: a wake roll decides whether it acts. */
+  readonly asleep?: boolean
 }
 
 export type Phase = 'heroes' | 'monsters' | 'defeat'
@@ -106,6 +110,12 @@ export interface GameState {
   readonly trapSearches: ReadonlySet<string>
   /** Wandering monsters placed so far (used for their ids). */
   readonly wanderingCount: number
+  /** `${heroId}|${spellId}` of spells already cast in this quest. */
+  readonly castSpells: ReadonlySet<string>
+  /** Monsters that miss their next turn. */
+  readonly stunnedMonsters: ReadonlySet<string>
+  /** Monsters under a sleep spell. */
+  readonly asleepMonsters: ReadonlySet<string>
 }
 
 // ---------------------------------------------------------------------------
@@ -140,8 +150,17 @@ export type GameAction =
       /** Where the hero steps out of a falling block (ahead or back), required for that trap. */
       readonly moveTo?: Coord
     }
+  /** `damage` is entered for spells that hurt a monster. */
+  | { readonly type: 'castSpell'; readonly spellId: string; readonly target: SpellTarget; readonly damage?: number }
+  /** The sleeping monster's wake roll, in the monsters' turn. */
+  | { readonly type: 'wakeRoll'; readonly wakes: boolean }
   /** Jump over the known trap or sprung pit next to the hero; `success` is false on a skull. */
   | { readonly type: 'jump'; readonly over: Coord; readonly success: boolean }
+
+export type SpellTarget =
+  | { readonly kind: 'hero'; readonly heroId: string }
+  | { readonly kind: 'monster'; readonly monsterId: string }
+  | { readonly kind: 'door'; readonly doorId: string }
 
 /** Things that happened because of an action, shown to the players. */
 export type GameEvent =
@@ -165,6 +184,8 @@ export type GameEvent =
       readonly doorIds: readonly string[]
     }
   | { readonly type: 'trapDisarmed'; readonly trapId: string }
+  | { readonly type: 'spellCast'; readonly heroId: string; readonly spellId: string; readonly target: SpellTarget }
+  | { readonly type: 'monsterWoke'; readonly monsterId: string }
 
 // ---------------------------------------------------------------------------
 // Shared queries
@@ -212,6 +233,18 @@ export function isStaticallyBlocked(state: GameState, c: Coord): boolean {
 
 export const monsterAt = (state: GameState, c: Coord): MonsterState | undefined =>
   livingMonsters(state).find((m) => sameSquare(m.position, c))
+
+/** Applies damage to a monster; at 0 body points it dies. */
+export function hurtMonster(state: GameState, monsterId: string, damage: number): [GameState, GameEvent[]] {
+  const events: GameEvent[] = []
+  const monsters = state.monsters.map((m) => {
+    if (m.id !== monsterId) return m
+    const body = Math.max(0, m.body - damage)
+    if (body === 0) events.push({ type: 'monsterKilled', monsterId })
+    return { ...m, body, dead: body === 0 }
+  })
+  return [{ ...state, monsters }, events]
+}
 
 export const heroAt = (state: GameState, c: Coord): HeroState | undefined =>
   livingHeroes(state).find((h) => sameSquare(h.position, c))

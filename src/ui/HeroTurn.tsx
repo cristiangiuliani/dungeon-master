@@ -1,16 +1,20 @@
 import { useState } from 'react'
-import { heroClass, monsterType } from '../data/rules'
+import { elementName, heroClass, monsterType, spellType } from '../data/rules'
 import { squareLabel } from '../engine/coords'
 import {
   actionError,
   activeHero,
   attackableMonsters,
+  castableSpells,
   disarmableTraps,
   disarmMethod,
   endMovementError,
   type GameAction,
   jumpOptions,
   pitDice,
+  spellNeedsDamage,
+  type SpellTarget,
+  spellTargets,
   type GameState,
   openableDoors,
   treasureSearchNeedsCard,
@@ -20,7 +24,7 @@ import {
   treasureSearchError,
 } from '../engine/game'
 import styles from './GamePanel.module.css'
-import { monsterName, trapName } from './labels'
+import { monsterName, spellTargetName, trapName } from './labels'
 
 const MOVEMENT_VALUES = Array.from({ length: 12 }, (_, i) => i + 1)
 const DAMAGE_VALUES = [0, 1, 2, 3, 4, 5, 6]
@@ -132,7 +136,12 @@ function JumpOptions({ state, dispatch }: { state: GameState; dispatch: Dispatch
   ))
 }
 
-type ActionMode = { kind: 'attack'; monsterId: string } | { kind: 'treasure' } | null
+type ActionMode =
+  | { kind: 'attack'; monsterId: string }
+  | { kind: 'treasure' }
+  | { kind: 'spells' }
+  | { kind: 'spell'; spellId: string; target?: SpellTarget }
+  | null
 
 function Action({ state, dispatch }: { state: GameState; dispatch: Dispatch }) {
   const [mode, setMode] = useState<ActionMode>(null)
@@ -178,7 +187,12 @@ function Action({ state, dispatch }: { state: GameState; dispatch: Dispatch }) {
     )
   }
 
+  if (mode?.kind === 'spells' || mode?.kind === 'spell') {
+    return <SpellCasting state={state} mode={mode} setMode={setMode} run={run} />
+  }
+
   const monsters = attackableMonsters(state)
+  const spells = castableSpells(state)
   const traps = disarmableTraps(state)
   const method = disarmMethod(state)
   const treasureError = treasureSearchError(state)
@@ -197,6 +211,12 @@ function Action({ state, dispatch }: { state: GameState; dispatch: Dispatch }) {
           Attack the {monsterName(m)}
         </button>
       ))}
+
+      {spells.length > 0 && (
+        <button type="button" onClick={() => setMode({ kind: 'spells' })}>
+          Cast a spell ({spells.length} left)
+        </button>
+      )}
 
       <button type="button" disabled={treasureError !== null} onClick={searchTreasure}>
         Search for treasure
@@ -229,6 +249,88 @@ function Action({ state, dispatch }: { state: GameState; dispatch: Dispatch }) {
           )}
         </div>
       ))}
+    </div>
+  )
+}
+
+/** Choose a spell, then its target in line of fire, then (for an attack) the damage rolled. */
+function SpellCasting({
+  state,
+  mode,
+  setMode,
+  run,
+}: {
+  state: GameState
+  mode: { kind: 'spells' } | { kind: 'spell'; spellId: string; target?: SpellTarget }
+  setMode: (mode: ActionMode) => void
+  run: (action: GameAction) => void
+}) {
+  const cancel = (
+    <button type="button" onClick={() => setMode(null)}>
+      Cancel
+    </button>
+  )
+
+  if (mode.kind === 'spells') {
+    return (
+      <div className={styles.column}>
+        {castableSpells(state).map((s) => (
+          <button key={s.id} type="button" className={styles.spell} onClick={() => setMode({ kind: 'spell', spellId: s.id })}>
+            <strong>{s.name}</strong> <span className={styles.meta}>{elementName(s.element)}</span>
+            <span className={styles.hint}>{spellType(s.id).description}</span>
+          </button>
+        ))}
+        {cancel}
+      </div>
+    )
+  }
+
+  const spell = castableSpells(state).find((s) => s.id === mode.spellId)!
+  const description = spellType(spell.id).description
+  const target = mode.target
+
+  if (target) {
+    const monster = target.kind === 'monster' ? state.monsters.find((m) => m.id === target.monsterId)! : null
+    return (
+      <>
+        <p className={styles.hint}>
+          {spell.name} on {spellTargetName(state, target)}: {description}
+          {monster && ` It defends with ${pitDice(state, monster.position, monsterType(monster.type).defend)} combat dice where the spell allows it.`}{' '}
+          Tap the damage dealt.
+        </p>
+        <div className={styles.numbers}>
+          {DAMAGE_VALUES.map((n) => (
+            <button key={n} type="button" onClick={() => run({ type: 'castSpell', spellId: spell.id, target, damage: n })}>
+              {n}
+            </button>
+          ))}
+        </div>
+        {cancel}
+      </>
+    )
+  }
+
+  const targets = spellTargets(state, spell)
+  return (
+    <div className={styles.column}>
+      <p className={styles.hint}>
+        <strong>{spell.name}</strong>: {description} Choose the target (in line of fire: walls, closed doors and other figures block it).
+      </p>
+      {targets.length === 0 && <p className={styles.hint}>Nothing in line of fire.</p>}
+      {targets.map((t) => (
+        <button
+          key={`${t.kind}-${t.kind === 'hero' ? t.heroId : t.kind === 'monster' ? t.monsterId : t.doorId}`}
+          type="button"
+          onClick={() =>
+            spellNeedsDamage(spell, t)
+              ? setMode({ kind: 'spell', spellId: spell.id, target: t })
+              : run({ type: 'castSpell', spellId: spell.id, target: t })
+          }
+        >
+          {t.kind === 'hero' && t.heroId === activeHero(state).id ? 'Yourself' : spellTargetName(state, t)}
+        </button>
+      ))}
+      {cancel}
     </div>
   )
 }

@@ -14,6 +14,31 @@ export function MonsterTurn({ state, dispatch }: { state: GameState; dispatch: (
   const target = state.heroes.find((h) => h.id === plan.targetHeroId)
   const moves = !sameSquare(plan.from, plan.to)
 
+  if (plan.asleep) {
+    const mind = monsterType(monster.type).mind
+    return (
+      <section className={styles.monsterTurn}>
+        <h2>Monsters&apos; turn</h2>
+        <p className={styles.big}>
+          {name} on {squareLabel(plan.from)} is asleep
+        </p>
+        <p>
+          {mind > 0
+            ? `Roll ${mind} ${mind === 1 ? 'die' : 'dice'} (one per mind point): a 6 wakes it up.`
+            : 'It has no mind points to roll: it stays asleep.'}
+        </p>
+        <div className={styles.row}>
+          <button type="button" disabled={mind === 0} onClick={() => dispatch({ type: 'wakeRoll', wakes: true })}>
+            It wakes up
+          </button>
+          <button type="button" onClick={() => dispatch({ type: 'wakeRoll', wakes: false })}>
+            Still asleep
+          </button>
+        </div>
+      </section>
+    )
+  }
+
   return (
     <section className={styles.monsterTurn}>
       <h2>Monsters&apos; turn</h2>

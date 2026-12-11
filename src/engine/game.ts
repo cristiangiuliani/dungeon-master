@@ -6,6 +6,7 @@ import { type ActionResult, fail, succeed } from './result'
 import { updateReveal } from './reveal'
 import { heroClassStats, monsterStats, trapStats } from './rules'
 import { disarmTrap, searchTraps, searchTreasure } from './search'
+import { castSpell } from './spells'
 import {
   actionError,
   activeHero,
@@ -15,6 +16,7 @@ import {
   type GameState,
   heroAt,
   heroPhaseError,
+  hurtMonster,
   isArmed,
   isEdgeClosed,
   isStaticallyBlocked,
@@ -37,6 +39,7 @@ export {
   trapSearchError,
   treasureSearchError,
 } from './search'
+export { castableSpells, heroSpells, inLineOfFire, isSpellCast, spellNeedsDamage, spellTargets } from './spells'
 
 export interface HistoryEntry {
   readonly action: GameAction
@@ -87,6 +90,9 @@ export function createGame(setup: GameSetup): { state: GameState; events: GameEv
     treasureSearches: new Set(),
     trapSearches: new Set(),
     wanderingCount: 0,
+    castSpells: new Set(),
+    stunnedMonsters: new Set(),
+    asleepMonsters: new Set(),
   }
 
   const { state, event } = updateReveal(initial)
@@ -146,6 +152,10 @@ function reduce(state: GameState, action: GameAction): ActionResult {
       return searchTraps(state)
     case 'disarmTrap':
       return disarmTrap(state, action.trapId, action.success)
+    case 'castSpell':
+      return castSpell(state, action.spellId, action.target, action.damage)
+    case 'wakeRoll':
+      return wakeRoll(state, action.wakes)
   }
 }
 
@@ -292,14 +302,8 @@ function attack(state: GameState, monsterId: string, damage: number): ActionResu
   if (!attackableMonsters(state).some((m) => m.id === monsterId)) return fail('The hero cannot attack this monster')
   if (!isDamage(damage)) return fail('Damage must be zero or a positive whole number')
 
-  const events: GameEvent[] = []
-  const monsters = state.monsters.map((m) => {
-    if (m.id !== monsterId) return m
-    const body = Math.max(0, m.body - damage)
-    if (body === 0) events.push({ type: 'monsterKilled', monsterId })
-    return { ...m, body, dead: body === 0 }
-  })
-  return succeed({ ...state, monsters, heroTurn: { ...state.heroTurn, acted: true } }, events)
+  const [hurt, events] = hurtMonster(state, monsterId, damage)
+  return succeed({ ...hurt, heroTurn: { ...state.heroTurn, acted: true } }, events)
 }
 
 function endTurn(state: GameState): ActionResult {
@@ -323,6 +327,7 @@ function nextHero(state: GameState): GameState {
 function resolveMonster(state: GameState, damage: number): ActionResult {
   const plan = state.monsterPlan
   if (!plan) return fail('No monster is acting')
+  if (plan.asleep) return fail('Roll to see whether the sleeping monster wakes up first')
   if (!isDamage(damage)) return fail('Damage must be zero or a positive whole number')
   if (!plan.targetHeroId && damage > 0) return fail('This monster attacks nobody')
 
@@ -367,9 +372,30 @@ function resolveTrap(state: GameState, damage: number, moveTo: Coord | undefined
   return succeed(nextHero(resolved), events)
 }
 
+/** A sleeping monster wakes on the players' roll and acts at once; otherwise it misses this turn. */
+function wakeRoll(state: GameState, wakes: boolean): ActionResult {
+  const plan = state.monsterPlan
+  if (!plan?.asleep) return fail('No monster is asleep here')
+  const rest: GameState = { ...state, monsterPlan: null }
+  if (!wakes) return succeed(nextMonster(rest))
+  const asleepMonsters = new Set(state.asleepMonsters)
+  asleepMonsters.delete(plan.monsterId)
+  const awake: GameState = { ...rest, asleepMonsters }
+  const { state: planned, acts } = planOrSkip(awake, plan.monsterId)
+  return succeed(acts ? planned : nextMonster(planned), [{ type: 'monsterWoke', monsterId: plan.monsterId }])
+}
+
+/** Plans the monster; `acts` is false when it would neither move nor attack (the random state still moves on). */
+function planOrSkip(state: GameState, monsterId: string): { state: GameState; acts: boolean } {
+  const { plan, rng } = planMonster(state, monsterId)
+  const acts = !!plan.targetHeroId || !sameSquare(plan.from, plan.to)
+  return { state: { ...state, rng, monsterPlan: acts ? plan : null }, acts }
+}
+
 /**
  * Plans the next monster in the queue. Monsters that would neither move nor attack are
- * skipped; when the queue is empty a new round starts with the first living hero.
+ * skipped, and so are those that miss their turn to a spell; a sleeping monster first gets a
+ * wake roll. When the queue is empty a new round starts with the first living hero.
  */
 function nextMonster(state: GameState): GameState {
   let current = state
@@ -378,9 +404,23 @@ function nextMonster(state: GameState): GameState {
     const monster = current.monsters.find((m) => m.id === monsterId)!
     current = { ...current, monsterQueue: rest }
     if (monster.dead) continue
-    const { plan, rng } = planMonster(current, monsterId)
-    current = { ...current, rng }
-    if (plan.targetHeroId || !sameSquare(plan.from, plan.to)) return { ...current, monsterPlan: plan }
+    if (current.stunnedMonsters.has(monsterId)) {
+      const stunnedMonsters = new Set(current.stunnedMonsters)
+      stunnedMonsters.delete(monsterId)
+      current = { ...current, stunnedMonsters }
+      continue
+    }
+    if (current.asleepMonsters.has(monsterId)) {
+      const stats = monsterStats(current.setup.rules, monster.type)
+      const at = monster.position
+      return {
+        ...current,
+        monsterPlan: { monsterId, from: at, to: at, targetHeroId: null, attackDice: stats.attack, asleep: true },
+      }
+    }
+    const planned = planOrSkip(current, monsterId)
+    if (planned.acts) return planned.state
+    current = planned.state
   }
 
   const first = current.heroes.find((h) => !h.dead)!

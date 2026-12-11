@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useState } from 'react'
 import { STANDARD_BOARD } from '../data/board'
 import { QUESTS } from '../data/quests'
-import { DEFAULT_RULES, HERO_CLASSES, heroClass } from '../data/rules'
+import { DEFAULT_RULES, elementName, HERO_CLASSES, heroClass, SPELL_ELEMENTS, SPELLS } from '../data/rules'
 import { db } from '../db'
 import type { SavedHero } from '../db/database'
 import { addHero, deleteHero, listHeroes } from '../db/heroes'
-import { partyError } from '../engine/party'
+import { partyError, suggestedSpellElements } from '../engine/party'
+import type { HeroSetup } from '../engine/game'
 import { useGameStore } from '../store/gameStore'
 import styles from './Menu.module.css'
 
@@ -16,6 +17,8 @@ export function NewGameScreen({ onBack }: { onBack: () => void }) {
   const [roster, setRoster] = useState<SavedHero[]>([])
   const [party, setParty] = useState<string[]>([])
   const [allowDuplicates, setAllowDuplicates] = useState(false)
+  /** Spell elements picked by hand, by hero id; the others follow the suggestion. */
+  const [elementChoices, setElementChoices] = useState<Record<string, string[]>>({})
   const [error, setError] = useState<string | null>(null)
 
   const reload = useCallback(() => {
@@ -27,7 +30,19 @@ export function NewGameScreen({ onBack }: { onBack: () => void }) {
 
   const quest = QUESTS.find((q) => q.id === questId)!
   const partyHeroes = party.map((id) => roster.find((h) => h.id === id)!).filter(Boolean)
-  const problem = partyError(quest, partyHeroes, DEFAULT_RULES, { allowDuplicateClasses: allowDuplicates })
+  const baseSetups = partyHeroes.map(({ id, name, heroClass }) => ({ id, name, heroClass }))
+  const suggested = suggestedSpellElements(baseSetups, DEFAULT_RULES)
+  const setups: HeroSetup[] = baseSetups.map((h) => {
+    const elements = elementChoices[h.id] ?? suggested.get(h.id)
+    return elements ? { ...h, spellElements: elements } : h
+  })
+  const casters = setups.filter((h) => h.spellElements)
+  const problem = partyError(quest, setups, DEFAULT_RULES, { allowDuplicateClasses: allowDuplicates })
+  const toggleElement = (hero: HeroSetup, element: string) => {
+    const current = hero.spellElements ?? []
+    const next = current.includes(element) ? current.filter((e) => e !== element) : [...current, element]
+    setElementChoices((c) => ({ ...c, [hero.id]: SPELL_ELEMENTS.filter((e) => next.includes(e)) }))
+  }
 
   const toggle = (id: string) => setParty((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]))
   const move = (index: number, delta: number) =>
@@ -49,7 +64,7 @@ export function NewGameScreen({ onBack }: { onBack: () => void }) {
       board: STANDARD_BOARD,
       quest,
       rules: DEFAULT_RULES,
-      heroes: partyHeroes.map(({ id, name, heroClass }) => ({ id, name, heroClass })),
+      heroes: setups,
     })
     // Closing the game later leads back to the saved games, not to this screen.
     onBack()
@@ -135,6 +150,37 @@ export function NewGameScreen({ onBack }: { onBack: () => void }) {
             <span>Allow two heroes of the same class (house rule)</span>
           </label>
         </section>
+
+        {casters.length > 0 && (
+          <section className={styles.section}>
+            <h2>Spells</h2>
+            <p className={styles.hint}>Each spellcaster takes their elements; no element goes to two heroes.</p>
+            <ul className={styles.list}>
+              {casters.map((h) => (
+                <li key={h.id} className={styles.item} style={{ borderLeftColor: heroClass(h.heroClass).color }}>
+                  <span className={`${styles.grow} ${styles.name}`}>
+                    {h.name}{' '}
+                    <span className={styles.meta}>
+                      {heroClass(h.heroClass).spellGroups} element{heroClass(h.heroClass).spellGroups === 1 ? '' : 's'}
+                    </span>
+                  </span>
+                  {SPELL_ELEMENTS.map((e) => (
+                    <label
+                      key={e}
+                      className={styles.check}
+                      title={SPELLS.filter((s) => s.element === e)
+                        .map((s) => s.name)
+                        .join(', ')}
+                    >
+                      <input type="checkbox" checked={h.spellElements!.includes(e)} onChange={() => toggleElement(h, e)} />
+                      <span>{elementName(e)}</span>
+                    </label>
+                  ))}
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
 
         {problem && <p className={styles.hint}>{problem}</p>}
         <button type="button" className={styles.primary} disabled={problem !== null} onClick={start}>

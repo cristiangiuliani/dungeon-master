@@ -33,6 +33,8 @@ export const TEST_RULES: RulesPack = {
   heroClasses: [
     { id: 'hero', name: 'Hero', attack: 2, defend: 2, body: 4, mind: 2 },
     { id: 'dwarf', name: 'Dwarf', attack: 2, defend: 2, body: 4, mind: 2, disarmsWithoutTools: true },
+    { id: 'mage', name: 'Mage', attack: 1, defend: 2, body: 4, mind: 4, spellGroups: 2 },
+    { id: 'elf', name: 'Elf', attack: 2, defend: 2, body: 4, mind: 3, spellGroups: 1 },
   ],
   monsters: [
     { id: 'orc', name: 'Orc', move: 3, attack: 3, defend: 2, body: 1, mind: 2 },
@@ -44,6 +46,15 @@ export const TEST_RULES: RulesPack = {
     { id: 'block', name: 'Falling block', whenSprung: 'rubble' },
   ],
   toolKitItem: 'Tool kit',
+  spellElements: ['earth', 'fire', 'air'],
+  spells: [
+    { id: 'heal', name: 'Heal', element: 'earth', effect: { kind: 'heal', body: 3 } },
+    { id: 'stoneSkin', name: 'Stone skin', element: 'earth', effect: { kind: 'reminder' } },
+    { id: 'flame', name: 'Flame', element: 'fire', effect: { kind: 'damage' } },
+    { id: 'genie', name: 'Genie', element: 'fire', effect: { kind: 'genie' } },
+    { id: 'gust', name: 'Gust', element: 'air', effect: { kind: 'skipTurn' } },
+    { id: 'sleep', name: 'Sleep', element: 'air', effect: { kind: 'sleep' } },
+  ],
 }
 
 export const heroes = (count: number): HeroSetup[] =>

@@ -1,10 +1,18 @@
 import { useState } from 'react'
-import { furnitureType, heroClass, monsterType } from '../data/rules'
+import { furnitureType, heroClass, monsterType, spellType } from '../data/rules'
 import { squareLabel } from '../engine/coords'
-import { canUndoLast, type GameAction, type GameEvent, type GameState, type HistoryEntry } from '../engine/game'
+import {
+  canUndoLast,
+  type GameAction,
+  type GameEvent,
+  type GameState,
+  heroSpells,
+  type HistoryEntry,
+  isSpellCast,
+} from '../engine/game'
 import styles from './GamePanel.module.css'
 import { HeroTurn } from './HeroTurn'
-import { heroName, monsterName, trapName } from './labels'
+import { heroName, monsterName, spellTargetName, trapName } from './labels'
 import { MonsterTurn } from './MonsterTurn'
 import { TrapEffect } from './TrapEffect'
 
@@ -115,6 +123,17 @@ function HeroList({ state }: { state: GameState }) {
                 </span>
               </div>
               {h.items.length > 0 && <div className={styles.items}>{h.items.join(', ')}</div>}
+              {!h.dead && heroSpells(state, h).length > 0 && (
+                <div className={styles.items}>
+                  Spells:{' '}
+                  {heroSpells(state, h).map((s, i) => (
+                    <span key={s.id}>
+                      {i > 0 && ', '}
+                      <span className={isSpellCast(state, h.id, s.id) ? styles.used : undefined}>{s.name}</span>
+                    </span>
+                  ))}
+                </div>
+              )}
             </li>
           )
         })}
@@ -187,6 +206,22 @@ function EventList({ state, events }: { state: GameState; events: readonly GameE
         ]
         if (found.length === 0) lines.push({ key: 'search-none', text: 'No traps or secret doors found.' })
         found.forEach((text, i) => lines.push({ key: `search-${i}`, text, alert: true }))
+        break
+      }
+      case 'spellCast': {
+        const spell = spellType(event.spellId)
+        const target = event.target.kind === 'hero' && event.target.heroId === event.heroId ? 'themself' : spellTargetName(state, event.target)
+        const door = event.target.kind === 'door' ? ' Open it on the board.' : ''
+        lines.push({
+          key: `spell-${event.spellId}`,
+          text: `The ${heroName(state, event.heroId)} casts ${spell.name} on ${target}. ${spell.description}${door}`,
+          alert: true,
+        })
+        break
+      }
+      case 'monsterWoke': {
+        const monster = state.monsters.find((m) => m.id === event.monsterId)!
+        lines.push({ key: `woke-${monster.id}`, text: `The ${monsterName(monster)} wakes up.`, alert: true })
         break
       }
       case 'revealed':

@@ -9,6 +9,8 @@ export interface HeroClassStats {
   readonly mind: number
   /** Disarms known traps without a tool kit, failing only on a black shield (the Dwarf in the base game). */
   readonly disarmsWithoutTools?: boolean
+  /** Spell elements this class casts from, chosen before each quest (Elf 1, Wizard 3). */
+  readonly spellGroups?: number
 }
 
 export interface MonsterStats {
@@ -29,12 +31,40 @@ export interface TrapStats {
   readonly whenSprung: 'stays' | 'rubble' | 'removed'
 }
 
+/**
+ * What casting a spell does in the app. The dice stay physical: damage is entered by the players.
+ * - heal: one hero in line of fire (the caster included) gets back up to `body` points;
+ * - damage: one monster takes the damage entered;
+ * - genie: opens a door, or attacks a monster (damage entered);
+ * - skipTurn: one monster misses its next turn;
+ * - sleep: one monster misses its turns until a wake roll succeeds;
+ * - reminder: one hero gets an effect the players keep track of (see the spell's description).
+ */
+export type SpellEffect =
+  | { readonly kind: 'heal'; readonly body: number }
+  | { readonly kind: 'damage' }
+  | { readonly kind: 'genie' }
+  | { readonly kind: 'skipTurn' }
+  | { readonly kind: 'sleep' }
+  | { readonly kind: 'reminder' }
+
+export interface SpellStats {
+  readonly id: string
+  readonly name: string
+  readonly element: string
+  readonly effect: SpellEffect
+}
+
 export interface RulesPack {
   readonly heroClasses: readonly HeroClassStats[]
   readonly monsters: readonly MonsterStats[]
   readonly traps: readonly TrapStats[]
   /** Name of the equipment item that lets other heroes try to disarm traps. */
   readonly toolKitItem: string
+  /** Missing in games saved before spells existed: no spells there. */
+  readonly spells?: readonly SpellStats[]
+  /** Spell elements in the order they are suggested to casters, fewest groups first. */
+  readonly spellElements?: readonly string[]
 }
 
 export function heroClassStats(rules: RulesPack, id: string): HeroClassStats {
