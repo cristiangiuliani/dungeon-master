@@ -65,6 +65,12 @@
   stroke-width: 0.05;
 }
 
+.drop {
+  fill: #d4ac0d;
+  stroke: #3a3128;
+  stroke-width: 0.04;
+}
+
 .furniture {
   fill: #5d4037;
   stroke: #2b1b0e;

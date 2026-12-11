@@ -55,6 +55,10 @@ export const TEST_RULES: RulesPack = {
     { id: 'gust', name: 'Gust', element: 'air', effect: { kind: 'skipTurn' } },
     { id: 'sleep', name: 'Sleep', element: 'air', effect: { kind: 'sleep' } },
   ],
+  potions: [
+    { id: 'healing', name: 'Healing potion', effect: { kind: 'heal' } },
+    { id: 'strength', name: 'Strength potion', effect: { kind: 'reminder' } },
+  ],
 }
 
 export const heroes = (count: number): HeroSetup[] =>

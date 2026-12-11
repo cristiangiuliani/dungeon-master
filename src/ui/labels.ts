@@ -1,7 +1,8 @@
-import { monsterType, trapType } from '../data/rules'
+import { monsterType, POTIONS, trapType } from '../data/rules'
 import { squareLabel } from '../engine/coords'
-import type { GameState, MonsterState, SpellTarget } from '../engine/game'
+import type { DroppedItems, GameState, MonsterState, SpellTarget } from '../engine/game'
 import type { QuestTrap } from '../engine/quest'
+import type { PotionStats } from '../engine/rules'
 
 export const monsterName = (m: MonsterState) => `${monsterType(m.type).name} on ${squareLabel(m.position)}`
 
@@ -26,3 +27,9 @@ export function spellTargetName(state: GameState, target: SpellTarget): string {
     }
   }
 }
+
+/** The reminder shown for a potion: the default pack's description, if the potion comes from it. */
+export const potionDescription = (potion: PotionStats) => POTIONS.find((p) => p.id === potion.id)?.description ?? ''
+
+export const dropText = (drop: Pick<DroppedItems, 'gold' | 'items'>) =>
+  [...(drop.gold > 0 ? [`${drop.gold} gold`] : []), ...drop.items].join(', ')

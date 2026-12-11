@@ -10,6 +10,7 @@ import { applyAction, createGame, fallingBlockExits, type GameAction, type GameS
  * - Secret doors are now found closed: an `openDoor` is added before the first step through one,
  *   and opening a door that is already open is dropped.
  * - A wandering monster no longer attacks when it appears (see dropWanderingAttacks).
+ * - A hero at 0 body points who could heal waits to be saved (see acceptOldDeaths).
  */
 export function upgradeLog(setup: GameSetup, log: readonly GameAction[]): GameAction[] {
   let { state } = createGame(setup)
@@ -94,3 +95,25 @@ export function dropWanderingAttacks(setup: GameSetup, log: readonly GameAction[
 /** Monster damage entered in the heroes' phase: only an old wandering monster attack did that. */
 const isWanderingAttack = (state: GameState, action: GameAction) =>
   action.type === 'resolveMonster' && state.phase === 'heroes' && !state.monsterPlan
+
+/**
+ * Brings a log saved up to database version 7 in line with the First Light death rule: a hero at
+ * 0 body points who could still heal now waits to be saved. Older versions let them die at once,
+ * so an `acceptDeath` is added wherever the log goes on without saving them.
+ */
+export function acceptOldDeaths(setup: GameSetup, log: readonly GameAction[]): GameAction[] {
+  let { state } = createGame(setup)
+  const upgraded: GameAction[] = []
+  const apply = (action: GameAction) => {
+    const result = applyAction(state, action)
+    if (!result.ok) throw new Error(`Invalid action in log (${action.type}): ${result.reason}`)
+    state = result.state
+    upgraded.push(action)
+  }
+  for (const action of log) {
+    if (state.pendingDeath) apply({ type: 'acceptDeath' })
+    apply(action)
+  }
+  if (state.pendingDeath) apply({ type: 'acceptDeath' })
+  return upgraded
+}

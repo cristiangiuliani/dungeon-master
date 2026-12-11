@@ -25,6 +25,7 @@ import {
 } from '../engine/game'
 import styles from './GamePanel.module.css'
 import { monsterName, spellTargetName, trapName } from './labels'
+import { DroppedItemsPicker } from './Potions'
 
 const MOVEMENT_VALUES = Array.from({ length: 12 }, (_, i) => i + 1)
 const DAMAGE_VALUES = [0, 1, 2, 3, 4, 5, 6]
@@ -47,6 +48,8 @@ export function HeroTurn({ state, dispatch }: { state: GameState; dispatch: Disp
         <h3>Action</h3>
         <Action state={state} dispatch={dispatch} />
       </section>
+
+      <DroppedItemsPicker state={state} dispatch={dispatch} />
 
       {doors.length > 0 && (
         <section>
@@ -181,6 +184,7 @@ function Action({ state, dispatch }: { state: GameState; dispatch: Dispatch }) {
   if (mode?.kind === 'treasure') {
     return (
       <TreasureCardPicker
+        potions={(state.setup.rules.potions ?? []).map((p) => p.name)}
         onDraw={(draw) => run({ type: 'searchTreasure', draw })}
         onCancel={() => setMode(null)}
       />
@@ -336,7 +340,15 @@ function SpellCasting({
 }
 
 /** Asks which treasure card was drawn from the physical deck. */
-function TreasureCardPicker({ onDraw, onCancel }: { onDraw: (draw: TreasureDraw) => void; onCancel: () => void }) {
+function TreasureCardPicker({
+  potions,
+  onDraw,
+  onCancel,
+}: {
+  potions: readonly string[]
+  onDraw: (draw: TreasureDraw) => void
+  onCancel: () => void
+}) {
   const [gold, setGold] = useState('')
   const [item, setItem] = useState('')
   const goldAmount = Number(gold)
@@ -365,7 +377,7 @@ function TreasureCardPicker({ onDraw, onCancel }: { onDraw: (draw: TreasureDraw)
       <div className={styles.row}>
         <input
           className={styles.input}
-          placeholder="Potion or item name"
+          placeholder="Other item name"
           value={item}
           onChange={(e) => setItem(e.target.value)}
         />
@@ -373,6 +385,15 @@ function TreasureCardPicker({ onDraw, onCancel }: { onDraw: (draw: TreasureDraw)
           Item
         </button>
       </div>
+      {potions.length > 0 && (
+        <div className={styles.row}>
+          {potions.map((name) => (
+            <button key={name} type="button" onClick={() => onDraw({ kind: 'item', name })}>
+              {name}
+            </button>
+          ))}
+        </div>
+      )}
       <button type="button" onClick={() => onDraw({ kind: 'hazard' })}>
         Hazard
       </button>

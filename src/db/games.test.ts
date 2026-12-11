@@ -7,7 +7,7 @@ import { setupWith } from '../engine/testUtils'
 import { DEFAULT_ROSTER, DungeonDatabase } from './database'
 import { createSavedGame, deleteGame, getGame, listGames, saveGame, saveLog } from './games'
 import { addHero, deleteHero, listHeroes } from './heroes'
-import { dropWanderingAttacks, upgradeLog } from './migrations'
+import { acceptOldDeaths, dropWanderingAttacks, upgradeLog } from './migrations'
 
 let db: DungeonDatabase
 let count = 0
@@ -149,6 +149,30 @@ describe('log upgrades to the First Light wandering monster', () => {
     const upgraded = dropWanderingAttacks(setup, oldLog)
     expect(upgraded).toEqual([...oldLog.slice(0, 8), { type: 'endTurn' }])
     expect(replay(setup, upgraded).state.monsterPlan).toMatchObject({ monsterId: 'wandering-1' })
+  })
+})
+
+describe('log upgrades to the First Light death rule', () => {
+  it('a hero who could heal with a spell, killed at once by an old version, dies on upgrade', () => {
+    const setup = {
+      ...setupWith({ traps: [{ id: 't1', type: 'spear', at: { x: 0, y: 1 } }] }),
+      heroes: [
+        { id: 'mage', name: 'Mage', heroClass: 'mage', spellElements: ['earth', 'fire'] },
+        { id: 'h2', name: 'Fighter', heroClass: 'hero' },
+      ],
+    }
+    const oldLog: GameAction[] = [
+      { type: 'startMovement', points: 3 },
+      { type: 'step', to: { x: 0, y: 1 } },
+      { type: 'resolveTrap', damage: 4 },
+      { type: 'endTurn' },
+    ]
+    const upgraded = acceptOldDeaths(setup, oldLog)
+    expect(upgraded).toEqual([...oldLog.slice(0, 3), { type: 'acceptDeath' }, { type: 'endTurn' }])
+    const { state } = replay(setup, upgraded)
+    expect(state.heroes[0].dead).toBe(true)
+    expect(state.round).toBe(2)
+    expect(state.activeHeroId).toBe('h2')
   })
 })
 

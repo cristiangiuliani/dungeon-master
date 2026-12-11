@@ -77,6 +77,21 @@ export interface MonsterPlan {
 
 export type Phase = 'heroes' | 'monsters' | 'defeat'
 
+/** A hero at 0 body points who can still be saved: play waits until they heal or die. */
+export interface PendingDeath {
+  readonly heroId: string
+  /** How play goes on afterwards: the wound came from a trap (next hero) or a monster (next monster). */
+  readonly resume: 'nextHero' | 'nextMonster'
+}
+
+/** What a dead hero leaves on their square, until another hero picks it up. */
+export interface DroppedItems {
+  readonly heroId: string
+  readonly at: Coord
+  readonly gold: number
+  readonly items: readonly string[]
+}
+
 export interface GameState {
   readonly setup: GameSetup
   readonly round: number
@@ -91,6 +106,8 @@ export interface GameState {
   readonly monsterPlan: MonsterPlan | null
   /** A trap just sprung on a hero: its effect (damage) must be entered before play goes on. */
   readonly pendingTrap: { readonly trapId: string; readonly heroId: string } | null
+  readonly pendingDeath: PendingDeath | null
+  readonly droppedItems: readonly DroppedItems[]
   /** Pseudo-random generator state, see random.ts. */
   readonly rng: number
   readonly revealedSquares: ReadonlySet<SquareKey>
@@ -154,6 +171,20 @@ export type GameAction =
   | { readonly type: 'castSpell'; readonly spellId: string; readonly target: SpellTarget; readonly damage?: number }
   /** The sleeping monster's wake roll, in the monsters' turn. */
   | { readonly type: 'wakeRoll'; readonly wakes: boolean }
+  /** Drinking a potion is not an action: any living hero, at any time. */
+  | {
+      readonly type: 'drinkPotion'
+      readonly heroId: string
+      readonly item: string
+      /** Body points healed, rolled with the physical dice: required for healing potions only. */
+      readonly body?: number
+    }
+  /** The active hero hands a potion to an adjacent hero. */
+  | { readonly type: 'givePotion'; readonly toHeroId: string; readonly item: string }
+  /** The active hero picks up what a dead hero left in the same room or corridor. */
+  | { readonly type: 'pickUp'; readonly fromHeroId: string }
+  /** The hero at 0 body points is not saved and dies. */
+  | { readonly type: 'acceptDeath' }
   /** Jump over the known trap or sprung pit next to the hero; `success` is false on a skull. */
   | { readonly type: 'jump'; readonly over: Coord; readonly success: boolean }
 
@@ -174,6 +205,16 @@ export type GameEvent =
   | { readonly type: 'trapSprung'; readonly trapId: string; readonly heroId: string }
   | { readonly type: 'monsterKilled'; readonly monsterId: string }
   | { readonly type: 'heroDied'; readonly heroId: string }
+  | { readonly type: 'heroDying'; readonly heroId: string }
+  | { readonly type: 'potionDrunk'; readonly heroId: string; readonly item: string; readonly body?: number }
+  | { readonly type: 'potionGiven'; readonly fromHeroId: string; readonly toHeroId: string; readonly item: string }
+  | {
+      readonly type: 'itemsPickedUp'
+      readonly heroId: string
+      readonly fromHeroId: string
+      readonly gold: number
+      readonly items: readonly string[]
+    }
   | { readonly type: 'treasureFound'; readonly heroId: string; readonly treasureId: string }
   | { readonly type: 'treasureDrawn'; readonly heroId: string; readonly draw: TreasureDraw }
   | { readonly type: 'wanderingMonster'; readonly monsterId: string }
@@ -255,6 +296,7 @@ export const squareKeys = (squares: readonly Coord[]): Set<SquareKey> => new Set
 export function heroPhaseError(state: GameState): string | null {
   if (state.phase !== 'heroes') return "It is the monsters' turn"
   if (state.pendingTrap) return "Apply the trap's effect first"
+  if (state.pendingDeath) return 'A hero at 0 body points must be saved first, or die'
   return null
 }
 

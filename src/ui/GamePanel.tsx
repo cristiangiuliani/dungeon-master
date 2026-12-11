@@ -10,10 +10,12 @@ import {
   type HistoryEntry,
   isSpellCast,
 } from '../engine/game'
+import { potionNamed } from '../engine/rules'
 import styles from './GamePanel.module.css'
 import { HeroTurn } from './HeroTurn'
-import { heroName, monsterName, spellTargetName, trapName } from './labels'
+import { dropText, heroName, monsterName, potionDescription, spellTargetName, trapName } from './labels'
 import { MonsterTurn } from './MonsterTurn'
+import { DyingHero, HeroPotions } from './Potions'
 import { TrapEffect } from './TrapEffect'
 
 interface GamePanelProps {
@@ -35,9 +37,11 @@ export function GamePanel({ state, history, lastEvents, lastError, dispatch, onU
         <p className={styles.hint}>Round {state.round}</p>
       </header>
 
-      <HeroList state={state} />
+      <HeroList state={state} dispatch={dispatch} />
 
-      {state.pendingTrap ? (
+      {state.pendingDeath ? (
+        <DyingHero state={state} dispatch={dispatch} />
+      ) : state.pendingTrap ? (
         <TrapEffect state={state} dispatch={dispatch} />
       ) : state.phase === 'monsters' ? (
         <MonsterTurn state={state} dispatch={dispatch} />
@@ -102,7 +106,7 @@ function RestartButton({ onRestart }: { onRestart: () => void }) {
   )
 }
 
-function HeroList({ state }: { state: GameState }) {
+function HeroList({ state, dispatch }: { state: GameState; dispatch: (action: GameAction) => void }) {
   return (
     <section>
       <h2>Heroes</h2>
@@ -134,6 +138,7 @@ function HeroList({ state }: { state: GameState }) {
                   ))}
                 </div>
               )}
+              <HeroPotions state={state} hero={h} dispatch={dispatch} />
             </li>
           )
         })}
@@ -164,8 +169,32 @@ function EventList({ state, events }: { state: GameState; events: readonly GameE
         lines.push({ key: `killed-${monster.id}`, text: `Remove the ${monsterName(monster)}: it is dead.` })
         break
       }
-      case 'heroDied':
-        lines.push({ key: `died-${event.heroId}`, text: `The ${heroName(state, event.heroId)} has fallen.`, alert: true })
+      case 'heroDied': {
+        const drop = state.droppedItems.find((d) => d.heroId === event.heroId)
+        const left = drop ? ` Their things stay on ${squareLabel(drop.at)}: ${dropText(drop)}.` : ''
+        lines.push({ key: `died-${event.heroId}`, text: `The ${heroName(state, event.heroId)} has fallen.${left}`, alert: true })
+        break
+      }
+      case 'heroDying':
+        lines.push({ key: `dying-${event.heroId}`, text: `The ${heroName(state, event.heroId)} is at 0 body points!`, alert: true })
+        break
+      case 'potionDrunk': {
+        const potion = potionNamed(state.setup.rules, event.item)
+        const effect = event.body !== undefined ? `${event.body} body points back.` : potion ? potionDescription(potion) : ''
+        lines.push({ key: `drunk-${event.heroId}`, text: `The ${heroName(state, event.heroId)} drinks ${event.item}: ${effect}` })
+        break
+      }
+      case 'potionGiven':
+        lines.push({
+          key: `given-${event.toHeroId}`,
+          text: `The ${heroName(state, event.fromHeroId)} gives ${event.item} to the ${heroName(state, event.toHeroId)}.`,
+        })
+        break
+      case 'itemsPickedUp':
+        lines.push({
+          key: `picked-${event.fromHeroId}`,
+          text: `The ${heroName(state, event.heroId)} picks up: ${dropText(event)}.`,
+        })
         break
       case 'treasureFound': {
         const treasure = quest.treasures.find((t) => t.id === event.treasureId)!

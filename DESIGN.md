@@ -64,7 +64,7 @@ The board is physical, but to compute what heroes can see the app must know thei
   - **Search (common rules)**: the area is computed by the app: the hero's room or the corridor section they can see. Searching for traps and secret doors needs no monster in sight; searching for treasure needs no monster in the room (buttons are disabled with an explanation).
   - **Search for treasure** (once per hero per room):
     - if the quest defines specific treasure in the room, the first hero who searches finds it;
-    - otherwise the app says "draw a treasure card" (**physical deck**) and asks what was drawn: gold (amount → hero sheet), potion/item (→ equipment), hazard, wandering monster;
+    - otherwise the app says "draw a treasure card" (**physical deck**) and asks what was drawn: gold (amount → hero sheet), potion/item (→ equipment; the potions of the rules pack have a button each, other items are typed in), hazard, wandering monster;
     - wandering monster → the app shows the square adjacent to the hero where the quest's wandering monster must be placed; as in First Light it **does not attack when it appears** (decided with the user, the rulebook text being ambiguous): it acts in the monsters' turn like any other monster;
     - trapped furniture (e.g. a chest) → springs on the hero searching for treasure, who finds nothing that time, unless it was found and disarmed beforehand.
   - **Search for traps and secret doors** (once per hero per area): reveals all of them in the area, with instructions on what to place.
@@ -84,7 +84,7 @@ The board is physical, but to compute what heroes can see the app must know thei
     - Targets: the caster, another hero or a monster in **line of fire** (see above); the Genie can also target a closed door.
     - What the app does, per spell kind in the rules pack: healing gives body points back (up to the maximum); a damage spell, or the Genie on a monster, asks for the damage after the physical roll (the monster's defense roll, where the spell allows one, is made by the players); the Genie on a door opens it and reveals what is behind; Tempest makes a monster miss its next turn; Sleep makes it miss its turns until a wake roll entered in the monsters' turn succeeds (one die per mind point, a 6 wakes it; a monster that wakes acts at once); every other spell (Courage, Rock Skin, Swift Wind, Veil of Mist, Pass Through Rock) is only a reminder of its effect, applied by the players.
     - Spell list (names, elements, effects) in the default rules pack, from the original game: **to be checked against the First Light cards** (sources disagree on the elements of Courage, Genie and Veil of Mist). Sleep's wake roll is also unverified.
-    - Later: casting a healing spell on oneself at 0 body points (allowed if the hero has not acted yet this turn), together with healing potions; movement through walls or monsters for Pass Through Rock and Veil of Mist.
+    - Later: movement through walls or monsters for Pass Through Rock and Veil of Mist.
   - **Attack** → the hero picks the target monster, rolls the physical dice (hero attack and monster defense) and enters the damage dealt; the app updates the monster's body points and, at 0, reminds players to remove the miniature.
 - **Monster turn**: only already revealed monsters act (those in undiscovered areas stay put). For each one the app chooses:
   - **target**: the nearest hero; on ties, a random one;
@@ -92,13 +92,19 @@ The board is physical, but to compute what heroes can see the app must know thei
   - if other figures block every path to the heroes, it still moves to the reachable square closest to the nearest hero (distance measured as if figures were not there).
 
   The app instructs "Move Orc 2 to the highlighted square, attack the Elf with 3 dice" (only the **destination square** is shown, not the path; traps do not affect monsters); players roll the dice (monster attack and hero defense) and enter the damage taken by the hero.
-- **Hero at 0 body points**: if they have a healing potion the app offers to drink it; otherwise the hero dies, the app reminds players to remove the miniature, and gold and items stay on that square for other heroes to pick up.
+- **Potions** (First Light):
+  - The rules pack lists the potions by name and effect; an item whose name matches one (case ignored) is that potion. Default list, paraphrased from the treasure deck and **to be checked against the cards**: Potion of Healing (roll 1 die, that many body points back), Potion of Strength (2 extra combat dice in the next attack), Potion of Defense (2 extra combat dice in the next defense), Heroic Brew (two attacks this turn).
+  - **Drinking is not an action**: every living hero has a "Drink" button for each potion on their sheet, always available, in the monsters' turn too. For a healing potion the players roll and enter the body points healed (up to the starting total); the other potions are reminders applied by the players.
+  - **Handing over**: in their own turn, not as an action, a hero can give a potion to an adjacent hero (no wall in between) if neither of them is next to a monster.
+  - Games started before potions existed keep their old rules pack, without potions.
+- **Hero at 0 body points** (First Light): the hero dies at once unless they can still save themself; then play stops and only they can act: drink a healing potion, or, in their own turn and before acting, cast a healing spell on themself. Other heroes' potions and spells cannot save them. If they are not saved ("the hero dies" button), they die and the app reminds players to remove the miniature.
+- **A fallen hero's gold and items** stay on their square, marked on the map, until a hero picks them up: in their own turn, without using the action, from anywhere in the same room or in the corridor squares they can see. They are never lost, even if no hero is there when the hero dies (decided with the user: heroes can come back for them).
 - **End of quest**: victory when the objective is achieved and all surviving heroes are back on the stairs; defeat if all heroes die.
 - **State**: body/mind points of heroes and monsters, killed monsters (to remove from the board), searched rooms, discovered traps.
 - **Mind points**: kept on the hero sheet; used only by effects that involve them (some traps and spells), entered manually.
 - **Undo last action**: to fix input mistakes (e.g. wrong damage), even after the turn has passed, thanks to the game log.
 - Automatic saving of the game (it can be interrupted and resumed).
-  - When a rule change makes old saved logs invalid, a database upgrade brings them in line (e.g. a no-damage trap resolution where none was entered, the rest of a turn a trap now ends dropped, a found secret door opened by hand, the damage of a wandering monster's old attack on appearing dropped), so games in progress can still be resumed.
+  - When a rule change makes old saved logs invalid, a database upgrade brings them in line (e.g. a no-damage trap resolution where none was entered, the rest of a turn a trap now ends dropped, a found secret door opened by hand, the damage of a wandering monster's old attack on appearing dropped, a hero who could have healed at 0 body points left to die as before), so games in progress can still be resumed.
   - Saved on the device after every action (setup with quest, heroes, rules and seed, plus the action log); several games can be saved and resumed from the opening list. "Restart quest" starts the same quest again with the same party and replaces the saved game, after a confirmation.
 
 ### 4. Heroes and campaign
@@ -110,10 +116,10 @@ The board is physical, but to compute what heroes can see the app must know thei
 - **Shop** between quests: buy equipment from the rules pack list with the hero's gold.
 
 ### 5. Rules pack (editable data)
-- Monsters (movement, attack, defense, body, mind), treasure card types (to record what was drawn), traps, spells, equipment with prices, hero classes. This keeps protected content out of the app and supports expansions and house rules.
+- Monsters (movement, attack, defense, body, mind), treasure card types (to record what was drawn), traps, spells, potions, equipment with prices, hero classes. This keeps protected content out of the app and supports expansions and house rules.
 
 ## Roadmap
-1. **MVP "play one quest"**: basic rules pack, manual editor, engine with room/corridor reveal, searches, traps, hero spells, monster turn (nearest hero), undo, game saving.
+1. **MVP "play one quest"**: basic rules pack, manual editor, engine with room/corridor reveal, searches, traps, hero spells, potions, monster turn (nearest hero), undo, game saving.
 2. **Gameplay quality**: **spellcasting monsters** (spell list per monster in the rules pack; the app decides when to use them), special items.
 3. **Procedural generator**.
 4. **Campaign**: persistent heroes, resurrection, shop between quests.

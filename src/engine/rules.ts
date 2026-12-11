@@ -55,6 +55,20 @@ export interface SpellStats {
   readonly effect: SpellEffect
 }
 
+/**
+ * What drinking a potion does in the app:
+ * - heal: the players roll with the physical dice and enter the body points healed (capped at the class maximum);
+ * - reminder: an effect the players keep track of (see the potion's description).
+ */
+export type PotionEffect = { readonly kind: 'heal' } | { readonly kind: 'reminder' }
+
+/** A potion, recognised among a hero's items by its name. */
+export interface PotionStats {
+  readonly id: string
+  readonly name: string
+  readonly effect: PotionEffect
+}
+
 export interface RulesPack {
   readonly heroClasses: readonly HeroClassStats[]
   readonly monsters: readonly MonsterStats[]
@@ -65,6 +79,8 @@ export interface RulesPack {
   readonly spells?: readonly SpellStats[]
   /** Spell elements in the order they are suggested to casters, fewest groups first. */
   readonly spellElements?: readonly string[]
+  /** Missing in games saved before potions existed: no item is a potion there. */
+  readonly potions?: readonly PotionStats[]
 }
 
 export function heroClassStats(rules: RulesPack, id: string): HeroClassStats {
@@ -83,4 +99,10 @@ export function monsterStats(rules: RulesPack, id: string): MonsterStats {
   const stats = rules.monsters.find((m) => m.id === id)
   if (!stats) throw new Error(`Unknown monster type: ${id}`)
   return stats
+}
+
+/** The potion an item is, matched by name (case and spaces ignored), if any. */
+export function potionNamed(rules: RulesPack, item: string): PotionStats | undefined {
+  const name = item.trim().toLowerCase()
+  return rules.potions?.find((p) => p.name.toLowerCase() === name)
 }

@@ -6,6 +6,7 @@ import { type ActionResult, fail, succeed } from './result'
 import { updateReveal } from './reveal'
 import { heroClassStats, monsterStats, trapStats } from './rules'
 import { disarmTrap, searchTraps, searchTreasure } from './search'
+import { acceptDeath, drinkPotion, givePotion, pickUp, woundHero } from './potions'
 import { castSpell } from './spells'
 import {
   actionError,
@@ -39,6 +40,7 @@ export {
   trapSearchError,
   treasureSearchError,
 } from './search'
+export { heroPotions, potionReceivers, reachableDrops, selfHealSpells } from './potions'
 export { castableSpells, heroSpells, inLineOfFire, isSpellCast, spellNeedsDamage, spellTargets } from './spells'
 
 export interface HistoryEntry {
@@ -77,6 +79,8 @@ export function createGame(setup: GameSetup): { state: GameState; events: GameEv
     monsterQueue: [],
     monsterPlan: null,
     pendingTrap: null,
+    pendingDeath: null,
+    droppedItems: [],
     rng: setup.seed,
     revealedSquares: new Set(),
     revealedDoors: new Set(),
@@ -118,12 +122,24 @@ export function replay(setup: GameSetup, actions: readonly GameAction[]): { stat
 
 export function applyAction(state: GameState, action: GameAction): ActionResult {
   if (state.phase === 'defeat') return fail('The quest is over')
+  const dying = state.pendingDeath
+  if (dying && !DYING_ACTIONS.has(action.type)) return fail('A hero at 0 body points must be saved first, or die')
   const result = reduce(state, action)
   if (!result.ok) return result
+  // The dying hero was saved or died: play goes on from where the wound stopped it.
+  if (dying && !result.state.pendingDeath) return { ...result, state: resumeAfterDeath(result.state, dying.resume) }
   // Whatever sprang a trap (a step, a search, a failed disarm), its effect is entered next.
   const sprung = result.events.find((e) => e.type === 'trapSprung')
   if (!sprung) return result
   return { ...result, state: { ...result.state, pendingTrap: { trapId: sprung.trapId, heroId: sprung.heroId } } }
+}
+
+/** What can be done while a hero lies at 0 body points: heal (potion or own spell), or die. */
+const DYING_ACTIONS: ReadonlySet<GameAction['type']> = new Set(['drinkPotion', 'castSpell', 'acceptDeath'])
+
+function resumeAfterDeath(state: GameState, resume: 'nextHero' | 'nextMonster'): GameState {
+  if (livingHeroes(state).length === 0) return { ...state, phase: 'defeat', movement: null, monsterQueue: [], monsterPlan: null }
+  return resume === 'nextHero' ? nextHero(state) : nextMonster(state)
 }
 
 function reduce(state: GameState, action: GameAction): ActionResult {
@@ -156,6 +172,14 @@ function reduce(state: GameState, action: GameAction): ActionResult {
       return castSpell(state, action.spellId, action.target, action.damage)
     case 'wakeRoll':
       return wakeRoll(state, action.wakes)
+    case 'drinkPotion':
+      return drinkPotion(state, action.heroId, action.item, action.body)
+    case 'givePotion':
+      return givePotion(state, action.toHeroId, action.item)
+    case 'pickUp':
+      return pickUp(state, action.fromHeroId)
+    case 'acceptDeath':
+      return acceptDeath(state)
   }
 }
 
@@ -331,16 +355,11 @@ function resolveMonster(state: GameState, damage: number): ActionResult {
   if (!isDamage(damage)) return fail('Damage must be zero or a positive whole number')
   if (!plan.targetHeroId && damage > 0) return fail('This monster attacks nobody')
 
-  const events: GameEvent[] = []
   const monsters = state.monsters.map((m) => (m.id === plan.monsterId ? { ...m, position: plan.to } : m))
-  const heroes = state.heroes.map((h) => {
-    if (h.id !== plan.targetHeroId) return h
-    const body = Math.max(0, h.body - damage)
-    if (body === 0) events.push({ type: 'heroDied', heroId: h.id })
-    return { ...h, body, dead: body === 0 }
-  })
-
-  const moved: GameState = { ...state, monsters, heroes, monsterPlan: null }
+  const [moved, events] = plan.targetHeroId
+    ? woundHero({ ...state, monsters, monsterPlan: null }, plan.targetHeroId, damage, 'nextMonster')
+    : [{ ...state, monsters, monsterPlan: null }, []]
+  if (moved.pendingDeath) return succeed(moved, events)
   if (livingHeroes(moved).length === 0) return succeed({ ...moved, phase: 'defeat', monsterQueue: [] }, events)
   return succeed(nextMonster(moved), events)
 }
@@ -360,14 +379,13 @@ function resolveTrap(state: GameState, damage: number, moveTo: Coord | undefined
   if (exit && !exits.some((c) => sameSquare(c, exit))) return fail('The hero cannot step out there')
   if (!exit && moveTo) return fail('The hero does not move after this trap')
 
-  const events: GameEvent[] = []
-  const heroes = state.heroes.map((h) => {
-    if (h.id !== pending.heroId) return h
-    const body = Math.max(0, h.body - damage)
-    if (body === 0) events.push({ type: 'heroDied', heroId: h.id })
-    return { ...h, body, dead: body === 0, position: exit ?? h.position }
-  })
-  const resolved: GameState = { ...state, heroes, pendingTrap: null }
+  const moved: GameState = {
+    ...state,
+    heroes: state.heroes.map((h) => (h.id === pending.heroId ? { ...h, position: exit ?? h.position } : h)),
+    pendingTrap: null,
+  }
+  const [resolved, events] = woundHero(moved, pending.heroId, damage, 'nextHero')
+  if (resolved.pendingDeath) return succeed(resolved, events)
   if (livingHeroes(resolved).length === 0) return succeed({ ...resolved, phase: 'defeat', movement: null }, events)
   return succeed(nextHero(resolved), events)
 }

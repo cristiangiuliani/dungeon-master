@@ -1,4 +1,4 @@
-import type { HeroClassStats, MonsterStats, RulesPack, SpellStats, TrapStats } from '../engine/rules'
+import type { HeroClassStats, MonsterStats, PotionStats, RulesPack, SpellStats, TrapStats } from '../engine/rules'
 
 /**
  * Default rules pack: base-game stats, prefilled for convenience.
@@ -21,6 +21,11 @@ export interface TrapType extends TrapStats {
 
 export interface SpellType extends SpellStats {
   /** Reminder of the effect, shown when choosing and casting the spell. */
+  readonly description: string
+}
+
+export interface PotionType extends PotionStats {
+  /** Reminder of the effect, shown when drinking the potion. */
   readonly description: string
 }
 
@@ -139,6 +144,34 @@ export const SPELLS: readonly SpellType[] = [
   { id: 'tempest', name: 'Tempest', element: 'air', effect: { kind: 'skipTurn' }, description: 'The monster misses its next turn.' },
 ]
 
+// Paraphrased from the treasure deck; a found item with one of these names can be drunk.
+export const POTIONS: readonly PotionType[] = [
+  {
+    id: 'healing',
+    name: 'Potion of Healing',
+    effect: { kind: 'heal' },
+    description: 'Roll 1 die: that many body points back, up to the starting total.',
+  },
+  {
+    id: 'strength',
+    name: 'Potion of Strength',
+    effect: { kind: 'reminder' },
+    description: '2 extra combat dice in the next attack.',
+  },
+  {
+    id: 'defense',
+    name: 'Potion of Defense',
+    effect: { kind: 'reminder' },
+    description: '2 extra combat dice in the next defense.',
+  },
+  {
+    id: 'heroicBrew',
+    name: 'Heroic Brew',
+    effect: { kind: 'reminder' },
+    description: 'Drink it before attacking: two attacks instead of one this turn.',
+  },
+]
+
 export const FURNITURE_TYPES: readonly FurnitureType[] = [
   { id: 'table', name: 'Table', width: 3, height: 2 },
   { id: 'chest', name: 'Treasure chest', width: 1, height: 1 },
@@ -154,6 +187,7 @@ export const DEFAULT_RULES: RulesPack = {
   toolKitItem: 'Tool kit',
   spells: SPELLS,
   spellElements: SPELL_ELEMENTS,
+  potions: POTIONS,
 }
 
 const byId = <T extends { id: string }>(list: readonly T[], id: string, kind: string): T => {
@@ -166,5 +200,6 @@ export const heroClass = (id: string) => byId(HERO_CLASSES, id, 'hero class')
 export const monsterType = (id: string) => byId(MONSTER_TYPES, id, 'monster type')
 export const trapType = (id: string) => byId(TRAP_TYPES, id, 'trap type')
 export const spellType = (id: string) => byId(SPELLS, id, 'spell')
+export const potionType = (id: string) => byId(POTIONS, id, 'potion')
 export const elementName = (id: string) => id.charAt(0).toUpperCase() + id.slice(1)
 export const furnitureType = (id: string) => byId(FURNITURE_TYPES, id, 'furniture type')

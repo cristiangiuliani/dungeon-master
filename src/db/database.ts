@@ -1,7 +1,7 @@
 import Dexie, { type EntityTable, type Transaction } from 'dexie'
 import { HERO_CLASSES } from '../data/rules'
 import { type GameAction, type GameSetup, type Phase, replay } from '../engine/game'
-import { dropWanderingAttacks, upgradeLog } from './migrations'
+import { acceptOldDeaths, dropWanderingAttacks, upgradeLog } from './migrations'
 
 /** What the game list shows without replaying the log. */
 export interface GameSummary {
@@ -105,5 +105,20 @@ export class DungeonDatabase extends Dexie {
         const existing = new Set(await heroes.toCollection().primaryKeys())
         await heroes.bulkAdd(DEFAULT_ROSTER.filter((h) => !existing.has(h.id)))
       })
+    // First Light death: a hero who could still heal is no longer killed at once.
+    this.version(8)
+      .stores({ games: 'id, updatedAt', heroes: 'id, createdAt' })
+      .upgrade((tx: Transaction) =>
+        tx
+          .table('games')
+          .toCollection()
+          .modify((game: { setup: GameSetup; log: GameAction[] }) => {
+            try {
+              game.log = acceptOldDeaths(game.setup, game.log)
+            } catch {
+              // Left as it is: the game list will say it cannot be resumed.
+            }
+          }),
+      )
   }
 }

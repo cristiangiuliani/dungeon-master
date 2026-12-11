@@ -1,0 +1,145 @@
+import { useState } from 'react'
+import { squareLabel } from '../engine/coords'
+import {
+  activeHero,
+  type GameAction,
+  type GameState,
+  heroPotions,
+  type HeroState,
+  potionReceivers,
+  reachableDrops,
+  selfHealSpells,
+} from '../engine/game'
+import type { PotionStats } from '../engine/rules'
+import styles from './GamePanel.module.css'
+import { dropText, heroName, potionDescription } from './labels'
+
+type Dispatch = (action: GameAction) => void
+
+const HEAL_VALUES = [1, 2, 3, 4, 5, 6]
+
+/** Whether the hero may drink this potion now: while a hero is dying, only they can, and only to heal. */
+function canDrink(state: GameState, hero: HeroState, potion: PotionStats): boolean {
+  if (hero.dead || state.phase === 'defeat') return false
+  const dying = state.pendingDeath
+  return !dying || (dying.heroId === hero.id && potion.effect.kind === 'heal')
+}
+
+/** A potion's buttons: drink it (entering the body points rolled, for healing potions). */
+function DrinkButton({ state, hero, item, potion, dispatch }: { state: GameState; hero: HeroState; item: string; potion: PotionStats; dispatch: Dispatch }) {
+  const [rolling, setRolling] = useState(false)
+  if (!canDrink(state, hero, potion)) return null
+  if (potion.effect.kind !== 'heal') {
+    return (
+      <button type="button" onClick={() => dispatch({ type: 'drinkPotion', heroId: hero.id, item })}>
+        Drink {item}
+      </button>
+    )
+  }
+  if (!rolling) {
+    return (
+      <button type="button" onClick={() => setRolling(true)}>
+        Drink {item}
+      </button>
+    )
+  }
+  return (
+    <div className={styles.subgroup}>
+      <p className={styles.hint}>{potionDescription(potion)} Tap the body points healed.</p>
+      <div className={styles.numbers}>
+        {HEAL_VALUES.map((n) => (
+          <button
+            key={n}
+            type="button"
+            onClick={() => {
+              setRolling(false)
+              dispatch({ type: 'drinkPotion', heroId: hero.id, item, body: n })
+            }}
+          >
+            {n}
+          </button>
+        ))}
+      </div>
+      <button type="button" onClick={() => setRolling(false)}>
+        Cancel
+      </button>
+    </div>
+  )
+}
+
+/** The hero's potions, each with a drink button and, for the active hero, the heroes it can go to. */
+export function HeroPotions({ state, hero, dispatch }: { state: GameState; hero: HeroState; dispatch: Dispatch }) {
+  const potions = heroPotions(state, hero)
+  if (potions.length === 0 || hero.dead) return null
+  const receivers = state.phase === 'heroes' && state.activeHeroId === hero.id ? potionReceivers(state) : []
+  return (
+    <div className={styles.column}>
+      {potions.map(({ item, potion }, i) => (
+        <div key={`${item}-${i}`} className={styles.column}>
+          <DrinkButton state={state} hero={hero} item={item} potion={potion} dispatch={dispatch} />
+          {receivers.length > 0 && (
+            <div className={styles.row}>
+              {receivers.map((r) => (
+                <button key={r.id} type="button" onClick={() => dispatch({ type: 'givePotion', toHeroId: r.id, item })}>
+                  Give to {r.name}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      ))}
+    </div>
+  )
+}
+
+/** A hero at 0 body points: they drink a healing potion, heal with their own spell, or die. */
+export function DyingHero({ state, dispatch }: { state: GameState; dispatch: Dispatch }) {
+  const dying = state.pendingDeath
+  if (!dying) return null
+  const hero = state.heroes.find((h) => h.id === dying.heroId)!
+  const healing = heroPotions(state, hero).filter((p) => p.potion.effect.kind === 'heal')
+  const spells = selfHealSpells(state, hero)
+  return (
+    <section className={styles.defeat}>
+      <h2>Mortally wounded</h2>
+      <p className={styles.big}>{hero.name} is at 0 body points</p>
+      <p>Only the {hero.name} can still be saved: with a healing potion now, or with a healing spell of their own.</p>
+      <div className={styles.column}>
+        {healing.map(({ item, potion }, i) => (
+          <DrinkButton key={`${item}-${i}`} state={state} hero={hero} item={item} potion={potion} dispatch={dispatch} />
+        ))}
+        {spells.map((s) => (
+          <button
+            key={s.id}
+            type="button"
+            onClick={() => dispatch({ type: 'castSpell', spellId: s.id, target: { kind: 'hero', heroId: hero.id } })}
+          >
+            Cast {s.name}
+          </button>
+        ))}
+        <button type="button" className={styles.danger} onClick={() => dispatch({ type: 'acceptDeath' })}>
+          The {hero.name} dies
+        </button>
+      </div>
+    </section>
+  )
+}
+
+/** Gold and items left by fallen heroes that the active hero can pick up, in the same room or corridor. */
+export function DroppedItemsPicker({ state, dispatch }: { state: GameState; dispatch: Dispatch }) {
+  const drops = reachableDrops(state)
+  if (drops.length === 0) return null
+  const hero = activeHero(state)
+  return (
+    <section>
+      <h3>Fallen heroes&apos; items</h3>
+      <div className={styles.column}>
+        {drops.map((d) => (
+          <button key={d.heroId} type="button" onClick={() => dispatch({ type: 'pickUp', fromHeroId: d.heroId })}>
+            {hero.name} picks up the {heroName(state, d.heroId)}&apos;s things on {squareLabel(d.at)}: {dropText(d)}
+          </button>
+        ))}
+      </div>
+    </section>
+  )
+}

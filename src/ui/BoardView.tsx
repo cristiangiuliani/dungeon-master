@@ -6,6 +6,7 @@ import { type Coord, edgeKey, fromSquareKey, sameSquare, squareKey } from '../en
 import { type GameState, rubbleSquares } from '../engine/game'
 import { type QuestDoor, stairsSquares } from '../engine/quest'
 import styles from './BoardView.module.css'
+import { dropText } from './labels'
 
 interface BoardViewProps {
   readonly state: GameState
@@ -163,6 +164,12 @@ export function BoardView({ state, validSteps, highlightIds, onSquare }: BoardVi
         <g key={squareKey(c)} className={styles.rubble}>
           <rect x={c.x + 0.08} y={c.y + 0.08} width={0.84} height={0.84} />
         </g>
+      ))}
+
+      {state.droppedItems.map((d) => (
+        <rect key={`drop-${d.heroId}`} className={styles.drop} x={d.at.x + 0.6} y={d.at.y + 0.6} width={0.32} height={0.32}>
+          <title>{dropText(d)}</title>
+        </rect>
       ))}
 
       {quest.furniture

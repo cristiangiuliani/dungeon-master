@@ -103,7 +103,7 @@ const sameTarget = (a: SpellTarget, b: SpellTarget) =>
 
 /** Casting a spell is the hero's action; each spell can be cast once per quest. */
 export function castSpell(state: GameState, spellId: string, target: SpellTarget, damage: number | undefined): ActionResult {
-  const error = actionError(state)
+  const error = state.pendingDeath ? dyingCastError(state, spellId, target) : actionError(state)
   if (error) return fail(error)
   const hero = activeHero(state)
   const spell = heroSpells(state, hero).find((s) => s.id === spellId)
@@ -130,7 +130,7 @@ export function castSpell(state: GameState, spellId: string, target: SpellTarget
     const heroes = cast.heroes.map((h) =>
       h.id === target.heroId ? { ...h, body: Math.min(heroClassStats(state.setup.rules, h.heroClass).body, h.body + amount) } : h,
     )
-    return succeed({ ...cast, heroes }, [event])
+    return succeed({ ...cast, heroes, pendingDeath: null }, [event])
   }
   if (needsDamage) {
     const [hurt, events] = hurtMonster(cast, target.monsterId, damage!)
@@ -140,4 +140,20 @@ export function castSpell(state: GameState, spellId: string, target: SpellTarget
     return succeed({ ...cast, stunnedMonsters: new Set(cast.stunnedMonsters).add(target.monsterId) }, [event])
   }
   return succeed({ ...cast, asleepMonsters: new Set(cast.asleepMonsters).add(target.monsterId) }, [event])
+}
+
+/**
+ * A hero at 0 body points may save themself with a healing spell, in their own turn and only if
+ * they have not acted yet (First Light). Their movement may still be open, stopped by a trap.
+ */
+function dyingCastError(state: GameState, spellId: string, target: SpellTarget): string | null {
+  const dying = state.pendingDeath!
+  const spell = allSpells(state).find((s) => s.id === spellId)
+  if (state.phase !== 'heroes' || state.activeHeroId !== dying.heroId || state.heroTurn.acted) {
+    return 'Only the dying hero can act now, and only with a healing spell in their own turn before acting'
+  }
+  if (spell?.effect.kind !== 'heal' || target.kind !== 'hero' || target.heroId !== dying.heroId) {
+    return 'The dying hero can only cast a healing spell on themself'
+  }
+  return null
 }
