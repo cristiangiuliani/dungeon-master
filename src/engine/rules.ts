@@ -76,12 +76,14 @@ export interface PotionStats {
  * - thrown: also attacks a monster in line of fire at any distance; the weapon then lands on the
  *   monster's square, where it can be picked up again;
  * - shoots: attacks only monsters in line of fire that are not adjacent, and is kept (crossbow).
+ * A `diagonal` weapon (long weapons) also attacks a monster diagonally next to the hero.
  */
 export interface WeaponStats {
   readonly id: string
   readonly name: string
   readonly attack: number
   readonly ranged?: 'thrown' | 'shoots'
+  readonly diagonal?: boolean
 }
 
 export interface RulesPack {

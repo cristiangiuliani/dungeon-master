@@ -90,8 +90,8 @@ The board is physical, but to compute what heroes can see the app must know thei
     - The rules pack lists the weapons by name, attack dice and ranged use; an item whose name matches one (case ignored) is that weapon. Each class starts every quest with its weapon (First Light): Barbarian broadsword, Dwarf handaxe, Elf shortsword, Wizard dagger. A hero without a usable weapon attacks adjacent monsters with the class dice.
     - Any weapon but the crossbow attacks an adjacent monster (no wall in between).
     - **Ranged attacks**: the handaxe and the dagger can be **thrown**, and the crossbow **shoots**, at a monster in line of fire, at any distance (decided with the user). The crossbow cannot shoot an adjacent monster and is kept. A thrown weapon lands on the monster's square, hit or miss, and stays there, marked on the map, until a hero picks it up like a fallen hero's things (decided with the user; the original rules say it is lost).
-    - Dice and ranged use of the default weapons come from the original game and are **to be checked against the cards**: broadsword 3, shortsword 2, handaxe 2 (thrown), dagger 1 (thrown), crossbow 3 (shoots), longsword 3, battleaxe 4, staff 1.
-    - Later: diagonal attacks with long weapons (staff, longsword).
+    - **Diagonal attacks** (First Light): long weapons also attack a monster diagonally next to the hero. Only if no wall touches the corner the two squares share, on either side, doors included (decided with the user); figures on the two squares beside the corner do not block it. Monsters never attack diagonally, so they cannot strike back.
+    - Dice and use of the default weapons come from the original game and are **to be checked against the cards**: broadsword 3, shortsword 2, handaxe 2 (thrown), dagger 1 (thrown), crossbow 3 (shoots), longsword 3 (diagonal), battleaxe 4, staff 1 (diagonal), spear 2 (diagonal; not in First Light).
     - Games started before weapons existed keep their old rules pack: heroes there attack adjacent monsters only, with the class dice.
 - **Monster turn**: only already revealed monsters act (those in undiscovered areas stay put). For each one the app chooses:
   - **target**: the nearest hero; on ties, a random one;
@@ -123,7 +123,7 @@ The board is physical, but to compute what heroes can see the app must know thei
 - **Shop** between quests: buy equipment from the rules pack list with the hero's gold.
 
 ### 5. Rules pack (editable data)
-- Monsters (movement, attack, defense, body, mind), treasure card types (to record what was drawn), traps, spells, potions, weapons (attack dice, ranged use), equipment with prices, hero classes. This keeps protected content out of the app and supports expansions and house rules.
+- Monsters (movement, attack, defense, body, mind), treasure card types (to record what was drawn), traps, spells, potions, weapons (attack dice, ranged and diagonal use), equipment with prices, hero classes. This keeps protected content out of the app and supports expansions and house rules.
 
 ## Roadmap
 1. **MVP "play one quest"**: basic rules pack, manual editor, engine with room/corridor reveal, searches, traps, hero spells, potions, weapons and ranged attacks, monster turn (nearest hero), undo, game saving.

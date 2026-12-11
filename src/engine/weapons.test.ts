@@ -73,4 +73,29 @@ describe('weapons', () => {
     const behindWall = carrying(play(setupWith({ monsters: [ogre('room', 2, 2)] }), []), 'h1', ['Dagger'])
     expect(options({ ...behindWall, revealedMonsters: new Set(['room']) })).toEqual([])
   })
+
+  it('a long weapon attacks a monster diagonally next to the hero; other weapons cannot', () => {
+    const start = play(setupWith({ monsters: [ogre('ogre', 1, 1)] }), [])
+    expect(options(carrying(start, 'h1', ['Sword']))).toEqual([])
+    expect(options(start)).toEqual([])
+    const withStaff = carrying(start, 'h1', ['Sword', 'Staff'])
+    expect(options(withStaff)).toEqual(['ogre:Staff:1'])
+    const { state } = apply(withStaff, { type: 'attack', monsterId: 'ogre', damage: 2, weapon: 'Staff' })
+    expect(state.monsters[0].body).toBe(1)
+  })
+
+  it('a diagonal attack is not possible when a wall touches the corner', () => {
+    const start = carrying(play(setupWith({ monsters: [ogre('room', 1, 2)] }), []), 'h1', ['Staff'])
+    const nextToRoom: GameState = {
+      ...start,
+      heroes: start.heroes.map((h) => ({ ...h, position: { x: 0, y: 1 } })),
+      revealedMonsters: new Set(['room']),
+    }
+    expect(options(nextToRoom)).toEqual([])
+  })
+
+  it('figures on the corner squares do not block a diagonal attack', () => {
+    const start = carrying(play(setupWith({ monsters: [ogre('ogre', 1, 1), orc('orc', 0, 1)] }, 2), []), 'h1', ['Staff'])
+    expect(options(start).filter((o) => o.startsWith('ogre'))).toEqual(['ogre:Staff:1'])
+  })
 })

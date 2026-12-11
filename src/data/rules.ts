@@ -190,9 +190,10 @@ export const WEAPONS: readonly WeaponStats[] = [
   { id: 'handaxe', name: 'Handaxe', attack: 2, ranged: 'thrown' },
   { id: 'dagger', name: 'Dagger', attack: 1, ranged: 'thrown' },
   { id: 'crossbow', name: 'Crossbow', attack: 3, ranged: 'shoots' },
-  { id: 'longsword', name: 'Longsword', attack: 3 },
+  { id: 'longsword', name: 'Longsword', attack: 3, diagonal: true },
   { id: 'battleaxe', name: 'Battleaxe', attack: 4 },
-  { id: 'staff', name: 'Staff', attack: 1 },
+  { id: 'staff', name: 'Staff', attack: 1, diagonal: true },
+  { id: 'spear', name: 'Spear', attack: 2, diagonal: true },
 ]
 
 export const FURNITURE_TYPES: readonly FurnitureType[] = [

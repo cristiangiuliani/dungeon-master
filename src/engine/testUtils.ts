@@ -64,6 +64,7 @@ export const TEST_RULES: RulesPack = {
     { id: 'sword', name: 'Sword', attack: 3 },
     { id: 'dagger', name: 'Dagger', attack: 1, ranged: 'thrown' },
     { id: 'crossbow', name: 'Crossbow', attack: 3, ranged: 'shoots' },
+    { id: 'staff', name: 'Staff', attack: 1, diagonal: true },
   ],
 }
 

@@ -1,4 +1,5 @@
-import { isAdjacent } from './coords'
+import { hasBoardWall } from './board'
+import { type Coord, isAdjacent } from './coords'
 import { dropOnSquare, withoutOne } from './potions'
 import { type ActionResult, fail, succeed } from './result'
 import { heroClassStats, weaponNamed, type WeaponStats } from './rules'
@@ -29,10 +30,29 @@ export interface AttackOption {
   readonly thrown: boolean
 }
 
+const isDiagonal = (a: Coord, b: Coord) => Math.abs(a.x - b.x) === 1 && Math.abs(a.y - b.y) === 1
+
+/**
+ * A diagonal attack passes the corner the two squares share: no wall (doors included, open or
+ * closed) may touch it, on either side (decided with the user). Figures there do not block it.
+ */
+function openCorner(state: GameState, a: Coord, b: Coord): boolean {
+  const { board } = state.setup
+  const sideA = { x: b.x, y: a.y }
+  const sideB = { x: a.x, y: b.y }
+  return ![
+    [a, sideA],
+    [sideA, b],
+    [a, sideB],
+    [sideB, b],
+  ].some(([p, q]) => hasBoardWall(board, p, q))
+}
+
 /**
  * Every attack the active hero can make: adjacent monsters (no wall in between) with any weapon
- * but a crossbow, or with the class dice when no such weapon is carried; monsters further away
- * in line of fire with a thrown or shooting weapon, at any distance (decided with the user).
+ * but a crossbow, or with the class dice when no such weapon is carried; monsters diagonally next
+ * to the hero with a long weapon; monsters further away in line of fire with a thrown or shooting
+ * weapon, at any distance (decided with the user).
  */
 export function attackOptions(state: GameState): AttackOption[] {
   if (state.phase !== 'heroes') return []
@@ -49,6 +69,12 @@ export function attackOptions(state: GameState): AttackOption[] {
         if (isEdgeClosed(state, m.position, hero.position)) return []
         if (melee.length === 0) return [{ monsterId: m.id, dice: classDice, ranged: false, thrown: false }]
         return melee.map((w) => ({ monsterId: m.id, weapon: w.item, dice: w.weapon.attack, ranged: false, thrown: false }))
+      }
+      if (isDiagonal(m.position, hero.position)) {
+        if (!openCorner(state, hero.position, m.position)) return []
+        return melee
+          .filter((w) => w.weapon.diagonal)
+          .map((w) => ({ monsterId: m.id, weapon: w.item, dice: w.weapon.attack, ranged: false, thrown: false }))
       }
       if (ranged.length === 0 || !inLineOfFire(state, hero.position, m.position)) return []
       return ranged.map((w) => ({
