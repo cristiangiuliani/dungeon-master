@@ -35,6 +35,7 @@ export const TEST_RULES: RulesPack = {
     { id: 'dwarf', name: 'Dwarf', attack: 2, defend: 2, body: 4, mind: 2, disarmsWithoutTools: true },
     { id: 'mage', name: 'Mage', attack: 1, defend: 2, body: 4, mind: 4, spellGroups: 2 },
     { id: 'elf', name: 'Elf', attack: 2, defend: 2, body: 4, mind: 3, spellGroups: 1 },
+    { id: 'rogue', name: 'Rogue', attack: 2, defend: 2, body: 4, mind: 2, startingWeapon: 'dagger' },
   ],
   monsters: [
     { id: 'orc', name: 'Orc', move: 3, attack: 3, defend: 2, body: 1, mind: 2 },
@@ -58,6 +59,11 @@ export const TEST_RULES: RulesPack = {
   potions: [
     { id: 'healing', name: 'Healing potion', effect: { kind: 'heal' } },
     { id: 'strength', name: 'Strength potion', effect: { kind: 'reminder' } },
+  ],
+  weapons: [
+    { id: 'sword', name: 'Sword', attack: 3 },
+    { id: 'dagger', name: 'Dagger', attack: 1, ranged: 'thrown' },
+    { id: 'crossbow', name: 'Crossbow', attack: 3, ranged: 'shoots' },
   ],
 }
 

@@ -28,7 +28,7 @@ export function heroPotions(state: GameState, hero: HeroState): { item: string; 
   })
 }
 
-const withoutOne = (items: readonly string[], item: string): string[] => {
+export const withoutOne = (items: readonly string[], item: string): string[] => {
   const index = items.indexOf(item)
   return index < 0 ? [...items] : [...items.slice(0, index), ...items.slice(index + 1)]
 }
@@ -107,13 +107,25 @@ export function selfHealSpells(state: GameState, hero: HeroState) {
 const canBeSaved = (state: GameState, hero: HeroState) =>
   heroPotions(state, hero).some((p) => p.potion.effect.kind === 'heal') || selfHealSpells(state, hero).length > 0
 
+/**
+ * Leaves gold and items of a hero on a square: a fallen hero's things, or a thrown weapon. They
+ * join what the same hero already left there.
+ */
+export function dropOnSquare(state: GameState, drop: DroppedItems): GameState {
+  if (drop.gold === 0 && drop.items.length === 0) return state
+  const same = state.droppedItems.find((d) => d.heroId === drop.heroId && sameSquare(d.at, drop.at))
+  const droppedItems = same
+    ? state.droppedItems.map((d) => (d === same ? { ...d, gold: d.gold + drop.gold, items: [...d.items, ...drop.items] } : d))
+    : [...state.droppedItems, drop]
+  return { ...state, droppedItems }
+}
+
 /** The hero dies: their gold and items stay on their square for the other heroes. */
 export function killHero(state: GameState, heroId: string): [GameState, GameEvent[]] {
   const hero = state.heroes.find((h) => h.id === heroId)!
-  const carries = hero.items.length > 0 || hero.gold > 0
-  const dropped: DroppedItems[] = carries ? [{ heroId, at: hero.position, gold: hero.gold, items: hero.items }] : []
   const heroes = state.heroes.map((h) => (h.id === heroId ? { ...h, body: 0, dead: true, gold: 0, items: [] } : h))
-  return [{ ...state, heroes, droppedItems: [...state.droppedItems, ...dropped] }, [{ type: 'heroDied', heroId }]]
+  const dead = dropOnSquare({ ...state, heroes }, { heroId, at: hero.position, gold: hero.gold, items: hero.items })
+  return [dead, [{ type: 'heroDied', heroId }]]
 }
 
 /**

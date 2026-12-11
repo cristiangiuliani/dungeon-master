@@ -1,10 +1,11 @@
 import { useState } from 'react'
-import { elementName, heroClass, monsterType, spellType } from '../data/rules'
+import { elementName, monsterType, spellType } from '../data/rules'
 import { squareLabel } from '../engine/coords'
 import {
   actionError,
   activeHero,
-  attackableMonsters,
+  type AttackOption,
+  attackOptions,
   castableSpells,
   disarmableTraps,
   disarmMethod,
@@ -140,7 +141,7 @@ function JumpOptions({ state, dispatch }: { state: GameState; dispatch: Dispatch
 }
 
 type ActionMode =
-  | { kind: 'attack'; monsterId: string }
+  | { kind: 'attack'; monsterId: string; option?: AttackOption }
   | { kind: 'treasure' }
   | { kind: 'spells' }
   | { kind: 'spell'; spellId: string; target?: SpellTarget }
@@ -160,16 +161,41 @@ function Action({ state, dispatch }: { state: GameState; dispatch: Dispatch }) {
 
   if (mode?.kind === 'attack') {
     const target = state.monsters.find((m) => m.id === mode.monsterId)!
+    const choices = attackOptions(state).filter((o) => o.monsterId === target.id)
+    const option = mode.option ?? (choices.length === 1 ? choices[0] : undefined)
+    if (!option) {
+      return (
+        <div className={styles.column}>
+          <p className={styles.hint}>Attack the {monsterName(target)} with which weapon?</p>
+          {choices.map((o) => (
+            <button key={o.weapon ?? '-'} type="button" onClick={() => setMode({ ...mode, option: o })}>
+              {weaponLabel(o)}
+            </button>
+          ))}
+          <button type="button" onClick={() => setMode(null)}>
+            Cancel
+          </button>
+        </div>
+      )
+    }
+    const dice = pitDice(state, activeHero(state).position, option.dice)
     return (
       <>
         <p className={styles.hint}>
-          Attack the {monsterName(target)}: roll {pitDice(state, activeHero(state).position, heroClass(activeHero(state).heroClass).attack)}{' '}
-          combat dice (the monster defends with {pitDice(state, target.position, monsterType(target.type).defend)}) and tap
-          the damage dealt.
+          {option.thrown
+            ? `Throw the ${option.weapon} at the ${monsterName(target)}`
+            : `${option.ranged ? 'Shoot' : 'Attack'} the ${monsterName(target)}${option.weapon ? ` with the ${option.weapon}` : ''}`}
+          : roll {dice} combat {dice === 1 ? 'die' : 'dice'} (the monster
+          defends with {pitDice(state, target.position, monsterType(target.type).defend)}) and tap the damage dealt.
+          {option.thrown ? ` The ${option.weapon} lands on the monster's square.` : ''}
         </p>
         <div className={styles.numbers}>
           {DAMAGE_VALUES.map((n) => (
-            <button key={n} type="button" onClick={() => run({ type: 'attack', monsterId: target.id, damage: n })}>
+            <button
+              key={n}
+              type="button"
+              onClick={() => run({ type: 'attack', monsterId: target.id, damage: n, weapon: option.weapon })}
+            >
               {n}
             </button>
           ))}
@@ -195,7 +221,8 @@ function Action({ state, dispatch }: { state: GameState; dispatch: Dispatch }) {
     return <SpellCasting state={state} mode={mode} setMode={setMode} run={run} />
   }
 
-  const monsters = attackableMonsters(state)
+  const options = attackOptions(state)
+  const monsters = state.monsters.filter((m) => options.some((o) => o.monsterId === m.id))
   const spells = castableSpells(state)
   const traps = disarmableTraps(state)
   const method = disarmMethod(state)
@@ -213,6 +240,7 @@ function Action({ state, dispatch }: { state: GameState; dispatch: Dispatch }) {
       {monsters.map((m) => (
         <button key={m.id} type="button" onClick={() => setMode({ kind: 'attack', monsterId: m.id })}>
           Attack the {monsterName(m)}
+          {options.every((o) => o.monsterId !== m.id || o.ranged) ? ' (from a distance)' : ''}
         </button>
       ))}
 
@@ -405,4 +433,10 @@ function TreasureCardPicker({
       </button>
     </div>
   )
+}
+
+function weaponLabel(o: AttackOption): string {
+  const dice = `${o.dice} ${o.dice === 1 ? 'die' : 'dice'}`
+  if (!o.weapon) return `No weapon (${dice})`
+  return `${o.weapon}${o.thrown ? ', thrown' : o.ranged ? ', shot' : ''} (${dice})`
 }

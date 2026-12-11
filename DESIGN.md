@@ -78,14 +78,21 @@ The board is physical, but to compute what heroes can see the app must know thei
   - What a sprung trap leaves is set per trap type in the rules pack: a **pit** stays (a hero who steps into it falls in again; a figure in a pit attacks and defends with one combat die fewer, at least one); a **falling block** becomes rubble, the hero under it first jumps out ahead or back to a free square chosen by the players, and nobody can enter or jump it afterwards; a **spear trap** is removed.
   - Disarmed traps stay visible on the map.
   - Open door.
-  - **Line of fire** (spells, bows, crossbows, thrown weapons; First Light): walls, closed doors and rubble block it, and so do **other figures, heroes and monsters**. Through an open door it only goes **straight**: caster and target must both be in the row or column the door opens along (decided with the user: the door frame is narrow). Applied to spells; ranged weapons will follow it (First Light mentions daggers and crossbows; bows are to be checked). Revealing rooms and corridors is not affected: figures never block it.
+  - **Line of fire** (spells, bows, crossbows, thrown weapons; First Light): walls, closed doors and rubble block it, and so do **other figures, heroes and monsters**. Through an open door it only goes **straight**: caster and target must both be in the row or column the door opens along (decided with the user: the door frame is narrow). Applied to spells and ranged weapons. Revealing rooms and corridors is not affected: figures never block it.
   - **Spell** (Elf and Wizard, First Light): casting is the hero's action, before or after moving; each spell can be cast once per quest and is then shown as used on the hero sheet.
     - Spell elements are chosen on the new game screen: the Elf takes one element, the Wizard the other three (in the rules pack: `spellGroups` per class). The players choose; the app suggests Earth for the Elf, as the rulebook does for a first quest. No element goes to two heroes; a Wizard without an Elf picks three of the four.
     - Targets: the caster, another hero or a monster in **line of fire** (see above); the Genie can also target a closed door.
     - What the app does, per spell kind in the rules pack: healing gives body points back (up to the maximum); a damage spell, or the Genie on a monster, asks for the damage after the physical roll (the monster's defense roll, where the spell allows one, is made by the players); the Genie on a door opens it and reveals what is behind; Tempest makes a monster miss its next turn; Sleep makes it miss its turns until a wake roll entered in the monsters' turn succeeds (one die per mind point, a 6 wakes it; a monster that wakes acts at once); every other spell (Courage, Rock Skin, Swift Wind, Veil of Mist, Pass Through Rock) is only a reminder of its effect, applied by the players.
     - Spell list (names, elements, effects) in the default rules pack, from the original game: **to be checked against the First Light cards** (sources disagree on the elements of Courage, Genie and Veil of Mist). Sleep's wake roll is also unverified.
     - Later: movement through walls or monsters for Pass Through Rock and Veil of Mist.
-  - **Attack** → the hero picks the target monster, rolls the physical dice (hero attack and monster defense) and enters the damage dealt; the app updates the monster's body points and, at 0, reminds players to remove the miniature.
+  - **Attack** → the hero picks the target monster and, with more than one usable weapon, the weapon; the app shows the dice to roll; the players roll the physical dice (hero attack and monster defense) and enter the damage dealt; the app updates the monster's body points and, at 0, reminds players to remove the miniature.
+  - **Weapons** (First Light: a weapon's attack dice replace the class's):
+    - The rules pack lists the weapons by name, attack dice and ranged use; an item whose name matches one (case ignored) is that weapon. Each class starts every quest with its weapon (First Light): Barbarian broadsword, Dwarf handaxe, Elf shortsword, Wizard dagger. A hero without a usable weapon attacks adjacent monsters with the class dice.
+    - Any weapon but the crossbow attacks an adjacent monster (no wall in between).
+    - **Ranged attacks**: the handaxe and the dagger can be **thrown**, and the crossbow **shoots**, at a monster in line of fire, at any distance (decided with the user). The crossbow cannot shoot an adjacent monster and is kept. A thrown weapon lands on the monster's square, hit or miss, and stays there, marked on the map, until a hero picks it up like a fallen hero's things (decided with the user; the original rules say it is lost).
+    - Dice and ranged use of the default weapons come from the original game and are **to be checked against the cards**: broadsword 3, shortsword 2, handaxe 2 (thrown), dagger 1 (thrown), crossbow 3 (shoots), longsword 3, battleaxe 4, staff 1.
+    - Later: diagonal attacks with long weapons (staff, longsword).
+    - Games started before weapons existed keep their old rules pack: heroes there attack adjacent monsters only, with the class dice.
 - **Monster turn**: only already revealed monsters act (those in undiscovered areas stay put). For each one the app chooses:
   - **target**: the nearest hero; on ties, a random one;
   - **movement**: if it can reach the target it moves adjacent and attacks; otherwise it moves as close as possible to the nearest hero, without passing through monsters or heroes.
@@ -98,7 +105,7 @@ The board is physical, but to compute what heroes can see the app must know thei
   - **Handing over**: in their own turn, not as an action, a hero can give a potion to an adjacent hero (no wall in between) if neither of them is next to a monster.
   - Games started before potions existed keep their old rules pack, without potions.
 - **Hero at 0 body points** (First Light): the hero dies at once unless they can still save themself; then play stops and only they can act: drink a healing potion, or, in their own turn and before acting, cast a healing spell on themself. Other heroes' potions and spells cannot save them. If they are not saved ("the hero dies" button), they die and the app reminds players to remove the miniature.
-- **A fallen hero's gold and items** stay on their square, marked on the map, until a hero picks them up: in their own turn, without using the action, from anywhere in the same room or in the corridor squares they can see. They are never lost, even if no hero is there when the hero dies (decided with the user: heroes can come back for them).
+- **A fallen hero's gold and items** (and thrown weapons, see above) stay on their square, marked on the map, until a hero picks them up: in their own turn, without using the action, from anywhere in the same room or in the corridor squares they can see. They are never lost, even if no hero is there when the hero dies (decided with the user: heroes can come back for them).
 - **End of quest**: victory when the objective is achieved and all surviving heroes are back on the stairs; defeat if all heroes die.
 - **State**: body/mind points of heroes and monsters, killed monsters (to remove from the board), searched rooms, discovered traps.
 - **Mind points**: kept on the hero sheet; used only by effects that involve them (some traps and spells), entered manually.
@@ -116,10 +123,10 @@ The board is physical, but to compute what heroes can see the app must know thei
 - **Shop** between quests: buy equipment from the rules pack list with the hero's gold.
 
 ### 5. Rules pack (editable data)
-- Monsters (movement, attack, defense, body, mind), treasure card types (to record what was drawn), traps, spells, potions, equipment with prices, hero classes. This keeps protected content out of the app and supports expansions and house rules.
+- Monsters (movement, attack, defense, body, mind), treasure card types (to record what was drawn), traps, spells, potions, weapons (attack dice, ranged use), equipment with prices, hero classes. This keeps protected content out of the app and supports expansions and house rules.
 
 ## Roadmap
-1. **MVP "play one quest"**: basic rules pack, manual editor, engine with room/corridor reveal, searches, traps, hero spells, potions, monster turn (nearest hero), undo, game saving.
+1. **MVP "play one quest"**: basic rules pack, manual editor, engine with room/corridor reveal, searches, traps, hero spells, potions, weapons and ranged attacks, monster turn (nearest hero), undo, game saving.
 2. **Gameplay quality**: **spellcasting monsters** (spell list per monster in the rules pack; the app decides when to use them), special items.
 3. **Procedural generator**.
 4. **Campaign**: persistent heroes, resurrection, shop between quests.

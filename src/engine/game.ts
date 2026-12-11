@@ -8,8 +8,8 @@ import { heroClassStats, monsterStats, trapStats } from './rules'
 import { disarmTrap, searchTraps, searchTreasure } from './search'
 import { acceptDeath, drinkPotion, givePotion, pickUp, woundHero } from './potions'
 import { castSpell } from './spells'
+import { attack, attackOptions, startingItems } from './weapons'
 import {
-  actionError,
   activeHero,
   type GameAction,
   type GameEvent,
@@ -17,7 +17,6 @@ import {
   type GameState,
   heroAt,
   heroPhaseError,
-  hurtMonster,
   isArmed,
   isEdgeClosed,
   isStaticallyBlocked,
@@ -41,6 +40,7 @@ export {
   treasureSearchError,
 } from './search'
 export { heroPotions, potionReceivers, reachableDrops, selfHealSpells } from './potions'
+export { attackOptions, heroWeapons, type AttackOption } from './weapons'
 export { castableSpells, heroSpells, inLineOfFire, isSpellCast, spellNeedsDamage, spellTargets } from './spells'
 
 export interface HistoryEntry {
@@ -64,7 +64,8 @@ export function createGame(setup: GameSetup): { state: GameState; events: GameEv
     phase: 'heroes',
     heroes: heroes.map((hero, i) => {
       const stats = heroClassStats(rules, hero.heroClass)
-      return { ...hero, position: stairs[i], body: stats.body, mind: stats.mind, dead: false, gold: 0, items: [] }
+      const items = startingItems({ setup }, hero.heroClass)
+      return { ...hero, position: stairs[i], body: stats.body, mind: stats.mind, dead: false, gold: 0, items }
     }),
     monsters: quest.monsters.map((m) => ({
       id: m.id,
@@ -153,7 +154,7 @@ function reduce(state: GameState, action: GameAction): ActionResult {
     case 'openDoor':
       return openDoor(state, action.doorId)
     case 'attack':
-      return attack(state, action.monsterId, action.damage)
+      return attack(state, action.monsterId, action.damage, action.weapon)
     case 'endTurn':
       return endTurn(state)
     case 'resolveMonster':
@@ -320,16 +321,6 @@ function openDoor(state: GameState, doorId: string): ActionResult {
   return succeed({ ...state, openDoors: new Set(state.openDoors).add(doorId) })
 }
 
-function attack(state: GameState, monsterId: string, damage: number): ActionResult {
-  const error = actionError(state)
-  if (error) return fail(error)
-  if (!attackableMonsters(state).some((m) => m.id === monsterId)) return fail('The hero cannot attack this monster')
-  if (!isDamage(damage)) return fail('Damage must be zero or a positive whole number')
-
-  const [hurt, events] = hurtMonster(state, monsterId, damage)
-  return succeed({ ...hurt, heroTurn: { ...state.heroTurn, acted: true } }, events)
-}
-
 function endTurn(state: GameState): ActionResult {
   const error = heroPhaseError(state)
   if (error) return fail(error)
@@ -494,17 +485,10 @@ export function endMovementError(state: GameState): string | null {
   return null
 }
 
-/** Revealed, living monsters orthogonally next to the active hero, with no wall in between. */
+/** Monsters the active hero can attack now, adjacent or (with a ranged weapon) in line of fire. */
 export function attackableMonsters(state: GameState): MonsterState[] {
-  if (state.phase !== 'heroes') return []
-  const hero = activeHero(state)
-  return state.monsters.filter(
-    (m) =>
-      !m.dead &&
-      state.revealedMonsters.has(m.id) &&
-      isAdjacent(m.position, hero.position) &&
-      !isEdgeClosed(state, m.position, hero.position),
-  )
+  const ids = new Set(attackOptions(state).map((o) => o.monsterId))
+  return state.monsters.filter((m) => ids.has(m.id))
 }
 
 /**

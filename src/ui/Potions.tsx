@@ -12,7 +12,7 @@ import {
 } from '../engine/game'
 import type { PotionStats } from '../engine/rules'
 import styles from './GamePanel.module.css'
-import { dropText, heroName, potionDescription } from './labels'
+import { dropText, potionDescription } from './labels'
 
 type Dispatch = (action: GameAction) => void
 
@@ -125,18 +125,18 @@ export function DyingHero({ state, dispatch }: { state: GameState; dispatch: Dis
   )
 }
 
-/** Gold and items left by fallen heroes that the active hero can pick up, in the same room or corridor. */
+/** Gold and items left by fallen heroes, or thrown weapons, that the active hero can pick up, in the same room or corridor. */
 export function DroppedItemsPicker({ state, dispatch }: { state: GameState; dispatch: Dispatch }) {
   const drops = reachableDrops(state)
   if (drops.length === 0) return null
   const hero = activeHero(state)
   return (
     <section>
-      <h3>Fallen heroes&apos; items</h3>
+      <h3>On the floor</h3>
       <div className={styles.column}>
         {drops.map((d) => (
-          <button key={d.heroId} type="button" onClick={() => dispatch({ type: 'pickUp', fromHeroId: d.heroId })}>
-            {hero.name} picks up the {heroName(state, d.heroId)}&apos;s things on {squareLabel(d.at)}: {dropText(d)}
+          <button key={`${d.heroId}-${squareLabel(d.at)}`} type="button" onClick={() => dispatch({ type: 'pickUp', fromHeroId: d.heroId })}>
+            {hero.name} picks up on {squareLabel(d.at)}: {dropText(d)}
           </button>
         ))}
       </div>

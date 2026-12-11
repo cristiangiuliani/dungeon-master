@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { furnitureType, heroClass, monsterType, spellType } from '../data/rules'
-import { squareLabel } from '../engine/coords'
+import { sameSquare, squareLabel } from '../engine/coords'
 import {
   canUndoLast,
   type GameAction,
@@ -170,11 +170,15 @@ function EventList({ state, events }: { state: GameState; events: readonly GameE
         break
       }
       case 'heroDied': {
-        const drop = state.droppedItems.find((d) => d.heroId === event.heroId)
+        const fallen = state.heroes.find((h) => h.id === event.heroId)!
+        const drop = state.droppedItems.find((d) => d.heroId === event.heroId && sameSquare(d.at, fallen.position))
         const left = drop ? ` Their things stay on ${squareLabel(drop.at)}: ${dropText(drop)}.` : ''
         lines.push({ key: `died-${event.heroId}`, text: `The ${heroName(state, event.heroId)} has fallen.${left}`, alert: true })
         break
       }
+      case 'weaponThrown':
+        lines.push({ key: `thrown-${event.item}`, text: `The ${event.item} lands on ${squareLabel(event.at)}.` })
+        break
       case 'heroDying':
         lines.push({ key: `dying-${event.heroId}`, text: `The ${heroName(state, event.heroId)} is at 0 body points!`, alert: true })
         break

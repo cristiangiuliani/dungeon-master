@@ -1,4 +1,4 @@
-import type { HeroClassStats, MonsterStats, PotionStats, RulesPack, SpellStats, TrapStats } from '../engine/rules'
+import type { HeroClassStats, MonsterStats, PotionStats, RulesPack, SpellStats, TrapStats, WeaponStats } from '../engine/rules'
 
 /**
  * Default rules pack: base-game stats, prefilled for convenience.
@@ -37,10 +37,20 @@ export interface FurnitureType {
 }
 
 export const HERO_CLASSES: readonly HeroClass[] = [
-  { id: 'barbarian', name: 'Barbarian', color: '#c0392b', attack: 3, defend: 2, body: 8, mind: 2 },
-  { id: 'dwarf', name: 'Dwarf', color: '#d68910', attack: 2, defend: 2, body: 7, mind: 3, disarmsWithoutTools: true },
-  { id: 'elf', name: 'Elf', color: '#229954', attack: 2, defend: 2, body: 6, mind: 4, spellGroups: 1 },
-  { id: 'wizard', name: 'Wizard', color: '#2e86c1', attack: 1, defend: 2, body: 4, mind: 6, spellGroups: 3 },
+  { id: 'barbarian', name: 'Barbarian', color: '#c0392b', attack: 3, defend: 2, body: 8, mind: 2, startingWeapon: 'broadsword' },
+  {
+    id: 'dwarf',
+    name: 'Dwarf',
+    color: '#d68910',
+    attack: 2,
+    defend: 2,
+    body: 7,
+    mind: 3,
+    disarmsWithoutTools: true,
+    startingWeapon: 'handaxe',
+  },
+  { id: 'elf', name: 'Elf', color: '#229954', attack: 2, defend: 2, body: 6, mind: 4, spellGroups: 1, startingWeapon: 'shortsword' },
+  { id: 'wizard', name: 'Wizard', color: '#2e86c1', attack: 1, defend: 2, body: 4, mind: 6, spellGroups: 3, startingWeapon: 'dagger' },
 ]
 
 export const MONSTER_TYPES: readonly MonsterType[] = [
@@ -172,6 +182,19 @@ export const POTIONS: readonly PotionType[] = [
   },
 ]
 
+// First Light gives the starting weapons; dice and ranged use of the others come from the original
+// game and are to be checked against the cards (DESIGN.md, "Weapons").
+export const WEAPONS: readonly WeaponStats[] = [
+  { id: 'broadsword', name: 'Broadsword', attack: 3 },
+  { id: 'shortsword', name: 'Shortsword', attack: 2 },
+  { id: 'handaxe', name: 'Handaxe', attack: 2, ranged: 'thrown' },
+  { id: 'dagger', name: 'Dagger', attack: 1, ranged: 'thrown' },
+  { id: 'crossbow', name: 'Crossbow', attack: 3, ranged: 'shoots' },
+  { id: 'longsword', name: 'Longsword', attack: 3 },
+  { id: 'battleaxe', name: 'Battleaxe', attack: 4 },
+  { id: 'staff', name: 'Staff', attack: 1 },
+]
+
 export const FURNITURE_TYPES: readonly FurnitureType[] = [
   { id: 'table', name: 'Table', width: 3, height: 2 },
   { id: 'chest', name: 'Treasure chest', width: 1, height: 1 },
@@ -188,6 +211,7 @@ export const DEFAULT_RULES: RulesPack = {
   spells: SPELLS,
   spellElements: SPELL_ELEMENTS,
   potions: POTIONS,
+  weapons: WEAPONS,
 }
 
 const byId = <T extends { id: string }>(list: readonly T[], id: string, kind: string): T => {

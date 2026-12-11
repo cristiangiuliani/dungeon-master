@@ -84,7 +84,7 @@ export interface PendingDeath {
   readonly resume: 'nextHero' | 'nextMonster'
 }
 
-/** What a dead hero leaves on their square, until another hero picks it up. */
+/** What a hero left on a square (a fallen hero's things, a thrown weapon) until a hero picks it up. */
 export interface DroppedItems {
   readonly heroId: string
   readonly at: Coord
@@ -151,7 +151,8 @@ export type GameAction =
   | { readonly type: 'step'; readonly to: Coord }
   | { readonly type: 'endMovement' }
   | { readonly type: 'openDoor'; readonly doorId: string }
-  | { readonly type: 'attack'; readonly monsterId: string; readonly damage: number }
+  /** `weapon` is the item attacked with; omitted when the hero has none for this attack. */
+  | { readonly type: 'attack'; readonly monsterId: string; readonly damage: number; readonly weapon?: string }
   /** `draw` is the treasure card drawn; omitted when the quest places a treasure in the room. */
   | { readonly type: 'searchTreasure'; readonly draw?: TreasureDraw }
   | { readonly type: 'searchTraps' }
@@ -206,6 +207,7 @@ export type GameEvent =
   | { readonly type: 'monsterKilled'; readonly monsterId: string }
   | { readonly type: 'heroDied'; readonly heroId: string }
   | { readonly type: 'heroDying'; readonly heroId: string }
+  | { readonly type: 'weaponThrown'; readonly heroId: string; readonly item: string; readonly at: Coord }
   | { readonly type: 'potionDrunk'; readonly heroId: string; readonly item: string; readonly body?: number }
   | { readonly type: 'potionGiven'; readonly fromHeroId: string; readonly toHeroId: string; readonly item: string }
   | {

@@ -11,6 +11,8 @@ export interface HeroClassStats {
   readonly disarmsWithoutTools?: boolean
   /** Spell elements this class casts from, chosen before each quest (Elf 1, Wizard 3). */
   readonly spellGroups?: number
+  /** Id of the weapon the hero starts each quest with; `attack` is its dice. */
+  readonly startingWeapon?: string
 }
 
 export interface MonsterStats {
@@ -69,6 +71,19 @@ export interface PotionStats {
   readonly effect: PotionEffect
 }
 
+/**
+ * A weapon, recognised among a hero's items by its name. Its `attack` dice replace the class's.
+ * - thrown: also attacks a monster in line of fire at any distance; the weapon then lands on the
+ *   monster's square, where it can be picked up again;
+ * - shoots: attacks only monsters in line of fire that are not adjacent, and is kept (crossbow).
+ */
+export interface WeaponStats {
+  readonly id: string
+  readonly name: string
+  readonly attack: number
+  readonly ranged?: 'thrown' | 'shoots'
+}
+
 export interface RulesPack {
   readonly heroClasses: readonly HeroClassStats[]
   readonly monsters: readonly MonsterStats[]
@@ -81,6 +96,8 @@ export interface RulesPack {
   readonly spellElements?: readonly string[]
   /** Missing in games saved before potions existed: no item is a potion there. */
   readonly potions?: readonly PotionStats[]
+  /** Missing in games saved before weapons existed: heroes attack adjacent monsters with their class dice. */
+  readonly weapons?: readonly WeaponStats[]
 }
 
 export function heroClassStats(rules: RulesPack, id: string): HeroClassStats {
@@ -105,4 +122,10 @@ export function monsterStats(rules: RulesPack, id: string): MonsterStats {
 export function potionNamed(rules: RulesPack, item: string): PotionStats | undefined {
   const name = item.trim().toLowerCase()
   return rules.potions?.find((p) => p.name.toLowerCase() === name)
+}
+
+/** The weapon an item is, matched by name (case and spaces ignored), if any. */
+export function weaponNamed(rules: RulesPack, item: string): WeaponStats | undefined {
+  const name = item.trim().toLowerCase()
+  return rules.weapons?.find((w) => w.name.toLowerCase() === name)
 }
