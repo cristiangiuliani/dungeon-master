@@ -92,8 +92,8 @@ export const SPELLS: readonly SpellType[] = [
     id: 'passThroughRock',
     name: 'Pass Through Rock',
     element: 'earth',
-    effect: { kind: 'reminder' },
-    description: 'In the next movement the hero may move through walls.',
+    effect: { kind: 'throughWalls' },
+    description: 'In their next movement the hero may move through walls, closed doors and rubble, without stopping on rubble.',
   },
   {
     id: 'waterOfHealing',
@@ -113,8 +113,8 @@ export const SPELLS: readonly SpellType[] = [
     id: 'veilOfMist',
     name: 'Veil of Mist',
     element: 'water',
-    effect: { kind: 'reminder' },
-    description: 'In the next movement the hero may move through squares occupied by monsters.',
+    effect: { kind: 'throughMonsters' },
+    description: "In their next movement the hero may move through monsters' squares, without stopping on them.",
   },
   {
     id: 'ballOfFlame',

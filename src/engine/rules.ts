@@ -40,6 +40,8 @@ export interface TrapStats {
  * - genie: opens a door, or attacks a monster (damage entered);
  * - skipTurn: one monster misses its next turn;
  * - sleep: one monster misses its turns until a wake roll succeeds;
+ * - throughWalls: in their next movement one hero may cross walls, closed doors and rubble (not stopping on rubble);
+ * - throughMonsters: in their next movement one hero may cross monsters' squares (not stopping there);
  * - reminder: one hero gets an effect the players keep track of (see the spell's description).
  */
 export type SpellEffect =
@@ -48,6 +50,8 @@ export type SpellEffect =
   | { readonly kind: 'genie' }
   | { readonly kind: 'skipTurn' }
   | { readonly kind: 'sleep' }
+  | { readonly kind: 'throughWalls' }
+  | { readonly kind: 'throughMonsters' }
   | { readonly kind: 'reminder' }
 
 export interface SpellStats {

@@ -17,6 +17,7 @@ import {
   type SpellTarget,
   spellTargets,
   type GameState,
+  type MovementPowers,
   openableDoors,
   treasureSearchNeedsCard,
   stepsLeft,
@@ -77,9 +78,20 @@ export function HeroTurn({ state, dispatch }: { state: GameState; dispatch: Disp
   )
 }
 
+/** What a spell lets the hero move through in this movement. */
+function powersText(powers: MovementPowers): string {
+  const through = [
+    ...(powers.walls ? ['walls, closed doors and rubble'] : []),
+    ...(powers.monsters ? ['monsters'] : []),
+  ].join(', and through ')
+  const noStop = [...(powers.walls ? ['rubble'] : []), ...(powers.monsters ? ['a monster'] : [])].join(' or on ')
+  return `In this movement the hero can move through ${through}, but cannot stop on ${noStop}.`
+}
+
 function Movement({ state, dispatch }: { state: GameState; dispatch: Dispatch }) {
   const movement = state.movement
   const endError = endMovementError(state)
+  const nextPowers = state.nextMovement.get(activeHero(state).id)
 
   if (movement) {
     return (
@@ -89,6 +101,7 @@ function Movement({ state, dispatch }: { state: GameState; dispatch: Dispatch })
         {stepsLeft(movement) > 0 && (
           <p className={styles.hint}>Tap the highlighted squares, or drag your finger along the path.</p>
         )}
+        {movement.through && <p className={styles.hint}>{powersText(movement.through)}</p>}
         <JumpOptions state={state} dispatch={dispatch} />
         <button type="button" disabled={endError !== null} onClick={() => dispatch({ type: 'endMovement' })}>
           End movement
@@ -106,6 +119,7 @@ function Movement({ state, dispatch }: { state: GameState; dispatch: Dispatch })
       ) : (
         <>
           <p className={styles.hint}>Roll the movement dice and tap the result.</p>
+          {nextPowers && <p className={styles.hint}>{powersText(nextPowers)}</p>}
           <div className={styles.numbers}>
             {MOVEMENT_VALUES.map((n) => (
               <button key={n} type="button" onClick={() => dispatch({ type: 'startMovement', points: n })}>

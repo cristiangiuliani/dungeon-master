@@ -81,6 +81,8 @@ export function spellTargets(state: GameState, spell: SpellStats): SpellTarget[]
 
   switch (spell.effect.kind) {
     case 'heal':
+    case 'throughWalls':
+    case 'throughMonsters':
     case 'reminder':
       return heroes()
     case 'damage':
@@ -125,7 +127,13 @@ export function castSpell(state: GameState, spellId: string, target: SpellTarget
 
   if (target.kind === 'door') return succeed({ ...cast, openDoors: new Set(cast.openDoors).add(target.doorId) }, [event])
   if (target.kind === 'hero') {
-    if (spell.effect.kind !== 'heal') return succeed(cast, [event])
+    const effect = spell.effect.kind
+    if (effect === 'throughWalls' || effect === 'throughMonsters') {
+      const before = cast.nextMovement.get(target.heroId) ?? { walls: false, monsters: false }
+      const powers = effect === 'throughWalls' ? { ...before, walls: true } : { ...before, monsters: true }
+      return succeed({ ...cast, nextMovement: new Map(cast.nextMovement).set(target.heroId, powers) }, [event])
+    }
+    if (effect !== 'heal') return succeed(cast, [event])
     const amount = spell.effect.body
     const heroes = cast.heroes.map((h) =>
       h.id === target.heroId ? { ...h, body: Math.min(heroClassStats(state.setup.rules, h.heroClass).body, h.body + amount) } : h,

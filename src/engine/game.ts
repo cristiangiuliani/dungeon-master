@@ -1,7 +1,7 @@
 import { isOnBoard } from './board'
 import { type Coord, isAdjacent, neighbors, sameSquare } from './coords'
 import { planMonster } from './monsterAI'
-import { stairsSquares, type QuestDoor } from './quest'
+import { furnitureSquares, stairsSquares, type QuestDoor } from './quest'
 import { type ActionResult, fail, succeed } from './result'
 import { updateReveal } from './reveal'
 import { heroClassStats, monsterStats, trapStats } from './rules'
@@ -98,6 +98,7 @@ export function createGame(setup: GameSetup): { state: GameState; events: GameEv
     castSpells: new Set(),
     stunnedMonsters: new Set(),
     asleepMonsters: new Set(),
+    nextMovement: new Map(),
   }
 
   const { state, event } = updateReveal(initial)
@@ -193,15 +194,38 @@ function startMovement(state: GameState, points: number): ActionResult {
   if (state.heroTurn.moved) return fail('This hero has already moved this turn')
   if (!Number.isInteger(points) || points < 1) return fail('Movement points must be a positive whole number')
   const hero = activeHero(state)
+  // A Pass Through Rock or Veil of Mist cast on the hero lasts for this one movement, used or not.
+  const through = state.nextMovement.get(hero.id)
+  const nextMovement = new Map(state.nextMovement)
+  nextMovement.delete(hero.id)
   return succeed({
     ...state,
-    movement: { heroId: hero.id, points, path: [hero.position], stoppedByTrap: false },
+    nextMovement,
+    movement: { heroId: hero.id, points, path: [hero.position], stoppedByTrap: false, ...(through && { through }) },
   })
 }
 
 function step(state: GameState, to: Coord): ActionResult {
   const error = stepError(state, to)
   if (error) return fail(error)
+
+  // Bumping into something not seen yet (through a wall): it is shown, the hero stays and keeps every step.
+  const hidden = hiddenObstacle(state, to)
+  if (hidden) {
+    const found: GameState =
+      hidden.kind === 'furniture'
+        ? { ...state, revealedFurniture: new Set(state.revealedFurniture).add(hidden.id) }
+        : { ...state, revealedMonsters: new Set(state.revealedMonsters).add(hidden.id) }
+    return succeed(found, [
+      {
+        type: 'revealed',
+        squares: [],
+        doorIds: [],
+        monsterIds: hidden.kind === 'monster' ? [hidden.id] : [],
+        furnitureIds: hidden.kind === 'furniture' ? [hidden.id] : [],
+      },
+    ])
+  }
 
   const movement = state.movement!
   const heroId = movement.heroId
@@ -217,8 +241,11 @@ function step(state: GameState, to: Coord): ActionResult {
 /**
  * The hero has just entered `square`: an armed trap there springs, and entering a sprung pit
  * means falling into it. Either way the movement stops and the trap's effect is entered next.
+ * A trap under a monster does not spring (decided with the user): the monster knows it and keeps
+ * it blocked while standing on it, so a hero crossing in a Veil of Mist passes safely.
  */
 function landOn(state: GameState, square: Coord, heroId: string): [GameState, GameEvent[]] {
+  if (monsterAt(state, square)) return [state, []]
   const trap = state.setup.quest.traps.find(
     (t) => t.at && sameSquare(t.at, square) && (isArmed(state, t.id) || isSprungPit(state, t.id)),
   )
@@ -458,11 +485,35 @@ export function stepError(state: GameState, to: Coord): string | null {
   const from = movement.path[movement.path.length - 1]
   if (!isAdjacent(from, to)) return 'Heroes move one square at a time, without diagonals'
   const { board } = state.setup
+  const through = movement.through
   if (!isOnBoard(board, to)) return 'Outside the board'
-  if (rubbleSquares(state).some((c) => sameSquare(c, to))) return 'The square is blocked'
-  if (isStaticallyBlocked(state, to)) return 'Furniture is in the way'
-  if (isEdgeClosed(state, from, to)) return 'A wall or a closed door is in the way'
-  if (monsterAt(state, to)) return 'Heroes cannot move through monsters'
+  if (isEdgeClosed(state, from, to) && !through?.walls) return 'A wall or a closed door is in the way'
+  // Not shown as blocked before the hero bumps into it, so the board gives nothing away.
+  if (hiddenObstacle(state, to)) return null
+  const rubble = isRubble(state, to)
+  if (rubble && !through?.walls) return 'The square is blocked'
+  if (!rubble && isStaticallyBlocked(state, to)) return 'Furniture is in the way'
+  if (monsterAt(state, to) && !through?.monsters) return 'Heroes cannot move through monsters'
+  // The last step cannot end where the hero may not stop: a step that reveals something cannot be undone.
+  if (stepsLeft(movement) === 1 && (rubble || monsterAt(state, to))) return 'The hero has no steps left to move on from there'
+  return null
+}
+
+const isRubble = (state: GameState, c: Coord) => rubbleSquares(state).some((r) => sameSquare(r, c))
+
+/**
+ * Furniture, or a monster the hero cannot cross or stop on, on a square not seen yet: only
+ * reachable through a wall with Pass Through Rock. Stepping there shows it and the hero stays.
+ */
+function hiddenObstacle(state: GameState, to: Coord): { kind: 'furniture' | 'monster'; id: string } | null {
+  const furniture = state.setup.quest.furniture.find(
+    (f) => !state.revealedFurniture.has(f.id) && furnitureSquares(f).some((c) => sameSquare(c, to)),
+  )
+  if (furniture) return { kind: 'furniture', id: furniture.id }
+  const monster = monsterAt(state, to)
+  const movement = state.movement
+  const crosses = !!movement?.through?.monsters && stepsLeft(movement) > 1
+  if (monster && !state.revealedMonsters.has(monster.id) && !crosses) return { kind: 'monster', id: monster.id }
   return null
 }
 
@@ -482,6 +533,8 @@ export function endMovementError(state: GameState): string | null {
   const mover = state.heroes.find((h) => h.id === movement.heroId)!
   const sharesSquare = livingHeroes(state).some((h) => h.id !== mover.id && sameSquare(h.position, mover.position))
   if (sharesSquare) return 'Heroes can move through teammates but cannot stop on their square'
+  if (monsterAt(state, mover.position)) return 'The hero can move through monsters but cannot stop on their square'
+  if (isRubble(state, mover.position)) return 'The hero can move through rubble but cannot stop inside it'
   return null
 }
 

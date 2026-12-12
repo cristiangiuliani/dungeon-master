@@ -56,6 +56,14 @@ export interface MovementState {
   readonly path: readonly Coord[]
   /** Set when a trap stops the hero: no more steps, the movement must be closed. */
   readonly stoppedByTrap: boolean
+  /** Spell powers for this movement (Pass Through Rock, Veil of Mist). */
+  readonly through?: MovementPowers
+}
+
+/** What a hero may move through, from a spell: walls, closed doors and rubble, or monsters. */
+export interface MovementPowers {
+  readonly walls: boolean
+  readonly monsters: boolean
 }
 
 /** What the active hero has already done this turn: one movement and one action. */
@@ -133,6 +141,8 @@ export interface GameState {
   readonly stunnedMonsters: ReadonlySet<string>
   /** Monsters under a sleep spell. */
   readonly asleepMonsters: ReadonlySet<string>
+  /** Spell powers waiting for each hero's next movement, by hero id. */
+  readonly nextMovement: ReadonlyMap<string, MovementPowers>
 }
 
 // ---------------------------------------------------------------------------
