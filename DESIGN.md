@@ -71,8 +71,10 @@ The board is physical, but to compute what heroes can see the app must know thei
 
 ### 3. Game engine (session)
 - **Setup**: choose quest and heroes; the app shows what to place at the start (stairs, heroes).
-  - The app opens on the list of saved games (quest, heroes, round or "Lost", last played), each with Continue and Delete (confirmed), plus "New game".
+  - The app opens on the list of saved games (quest, heroes, round or "Lost", last played), each with Continue, Export and Delete (confirmed), plus "New game".
+  - **Export and import of saved games**: "Export" saves a game as a `.game.json` file (its whole setup, the board as its text layout, and the action log). "Import saved games" reads one or more such files: every field is checked, then the whole log is replayed; a game that cannot be replayed by this version of the app is refused. Each imported game is added as a new one, never replacing a game on the device, and shows as last played.
   - New game: pick a quest (the quests ready to play made in the editor, then the built-in ones), then 1 to 4 heroes (at most one per stairs square) from the **hero roster** saved on the device: each hero has a name and a class, is created once and reused in later games. The roster starts with one hero per base class (Barbarian, Dwarf, Elf, Wizard), also added to rosters saved before they existed; they can be deleted like any other. Deleting a roster hero never changes games already started.
+  - **Export and import of heroes**: "Export heroes" saves the whole roster (names and classes) as a `.heroes.json` file; "Import heroes" adds the heroes of one or more such files to the roster, a name already there getting " (copy)", " (copy 2)"… as for quests. A file with a class the app does not know is refused.
   - By default each hero has a different class, as in the base game (one miniature per class). A "house rule" option allows two heroes of the same class.
   - The chosen heroes are put in turn order (left to right around the table) with up/down arrows.
 - **Reveal**: when a hero enters a room → the whole room is revealed; in corridors → straight line of sight up to walls/closed doors. The app highlights **what to place** on the board (doors, monsters, furniture).
@@ -178,7 +180,7 @@ All done: quest texts, victory, the dragon, healing hearth, sly storage, unthrea
 2. **Gameplay quality**: **spellcasting monsters** (spell list per monster in the rules pack; the app decides when to use them), special items.
 3. **Procedural generator**.
 4. **Campaign**: persistent heroes, resurrection, shop between quests.
-5. **Extras** (future, not in the first version): export/import of heroes as files (quests are done) (also to move data between devices), text read aloud, music and sound effects, offline use installed on the tablet (PWA).
+5. **Extras** (future, not in the first version): text read aloud, music and sound effects, offline use installed on the tablet (PWA).
 
 ## Technical choices
 - **Frontend only**, no backend: the app runs entirely in the tablet's browser.
@@ -188,7 +190,7 @@ All done: quest texts, victory, the dragon, healing hearth, sly storage, unthrea
 - **Language**: code, comments, commits and app texts in English.
 - **SVG map** (26×19 squares, each one tappable, scalable on tablets).
 - **Game engine separate from the UI**: rules, line of sight, movement and monster AI as pure, testable functions (automated scenario tests: "the hero steps on the trap in C5 and stops there").
-- **Data stored on the device only** in IndexedDB; JSON format for quests, heroes and games (ready for future export/import).
+- **Data stored on the device only** in IndexedDB; JSON format for quests, heroes and games (exported and imported as files).
 - The game is an **action log**: state is recomputed from the actions, so undo and resuming a game come naturally.
 - Random choices (e.g. ties between monster targets) use a seeded generator: the seed is stored with the game, so replaying the log always gives the same result.
 - Default rules pack prefilled with the base-game stats of heroes and monsters (editable later).

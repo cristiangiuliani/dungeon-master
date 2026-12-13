@@ -1,0 +1,88 @@
+import { describe, expect, it } from 'vitest'
+import { STANDARD_BOARD } from '../data/board'
+import { QUESTS } from '../data/quests'
+import { DEFAULT_RULES } from '../data/rules'
+import type { GameAction, GameSetup } from './game'
+import { GAME_FILE_FORMAT, gameFileName, gameToFile, parseGameFile } from './gameFile'
+import { parseHeroesFile, heroesToFile } from './heroFile'
+import { setupWith, steps } from './testUtils'
+
+const log: GameAction[] = [{ type: 'startMovement', points: 3 }, ...steps([1, 0], [2, 0]), { type: 'endMovement' }, { type: 'endTurn' }]
+const createdAt = Date.UTC(2026, 11, 13)
+
+const realSetup: GameSetup = {
+  board: STANDARD_BOARD,
+  quest: QUESTS[0],
+  heroes: [
+    { id: 'b', name: 'Barbarian', heroClass: 'barbarian' },
+    { id: 'w', name: 'Wizard', heroClass: 'wizard', spellElements: ['fire', 'water', 'air'] },
+  ],
+  rules: DEFAULT_RULES,
+  seed: 12345,
+}
+
+const withGame = (game: unknown) => JSON.stringify({ format: GAME_FILE_FORMAT, version: 1, game })
+
+describe('saved game files', () => {
+  it('a saved game exported to a file reads back the same, with its summary', () => {
+    const setup = setupWith({}, 2)
+    const result = parseGameFile(gameToFile({ setup, log, createdAt }))
+    expect(result).toEqual({ ok: true, game: { setup, log, createdAt }, summary: { round: 1, phase: 'heroes' } })
+  })
+
+  it('the real board, a built-in quest and the default rules pack read back the same', () => {
+    const result = parseGameFile(gameToFile({ setup: realSetup, log: [], createdAt }))
+    expect(result).toEqual({ ok: true, game: { setup: realSetup, log: [], createdAt }, summary: { round: 1, phase: 'heroes' } })
+  })
+
+  it('the file name comes from the quest title and the start date', () => {
+    expect(gameFileName(setupWith(), createdAt)).toBe('test-2026-12-13.game.json')
+  })
+
+  it('a game whose log cannot be replayed is refused', () => {
+    const file = JSON.parse(gameToFile({ setup: setupWith(), log, createdAt }))
+    file.game.log = [{ type: 'endMovement' }]
+    expect(parseGameFile(JSON.stringify(file))).toEqual({
+      ok: false,
+      reason: 'The saved game cannot be resumed by this version of the app',
+    })
+  })
+
+  it('unknown actions and damaged setups are refused', () => {
+    const file = JSON.parse(gameToFile({ setup: setupWith(), log, createdAt }))
+    expect(parseGameFile(withGame({ ...file.game, log: [{ type: 'deleteEverything' }] }))).toEqual({
+      ok: false,
+      reason: 'The saved game file is damaged: An action is unknown',
+    })
+    expect(parseGameFile(withGame({ ...file.game, setup: { ...file.game.setup, boardRows: ['..', '.'] } }))).toEqual({
+      ok: false,
+      reason: 'The saved game file is damaged: The board is not valid',
+    })
+    expect(parseGameFile(gameToFile({ setup: setupWith(), log, createdAt }).replace('dungeon-master-game', 'other')).ok).toBe(false)
+  })
+})
+
+describe('heroes files', () => {
+  it('the roster exported to a file reads back as names and classes', () => {
+    const roster = [
+      { id: 'x', name: 'Grom', heroClass: 'dwarf', createdAt: 1 },
+      { id: 'y', name: 'Lia', heroClass: 'elf', createdAt: 2 },
+    ]
+    expect(parseHeroesFile(heroesToFile(roster), ['dwarf', 'elf'])).toEqual({
+      ok: true,
+      heroes: [
+        { name: 'Grom', heroClass: 'dwarf' },
+        { name: 'Lia', heroClass: 'elf' },
+      ],
+    })
+  })
+
+  it('a hero of an unknown class, or without a name, is refused', () => {
+    expect(parseHeroesFile(heroesToFile([{ name: 'Grom', heroClass: 'paladin' }]), ['dwarf'])).toEqual({
+      ok: false,
+      reason: 'The heroes file is damaged: the class "paladin" is unknown',
+    })
+    expect(parseHeroesFile(heroesToFile([{ name: ' ', heroClass: 'dwarf' }]), ['dwarf']).ok).toBe(false)
+    expect(parseHeroesFile('[]', ['dwarf'])).toEqual({ ok: false, reason: 'The file is not a heroes file' })
+  })
+})

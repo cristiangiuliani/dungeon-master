@@ -1,4 +1,4 @@
-import { type ChangeEvent, useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { STANDARD_BOARD } from '../data/board'
 import { QUESTS } from '../data/quests'
 import { MONSTER_TYPES } from '../data/rules'
@@ -6,24 +6,17 @@ import { db } from '../db'
 import type { SavedQuest } from '../db/database'
 import { deleteQuest, listQuests, saveQuest } from '../db/quests'
 import { type Quest, upgradeQuest } from '../engine/quest'
-import { copyQuest, newQuest, uniqueQuestTitle } from '../engine/questEdit'
+import { copyQuest, newQuest } from '../engine/questEdit'
 import { parseQuestFile, questFileName, questToFile } from '../engine/questFile'
+import { uniqueName } from '../engine/names'
 import { validateQuest } from '../engine/questValidation'
+import { downloadFile } from './files'
+import { ImportButton } from './ImportButton'
 import styles from './Menu.module.css'
 
 const status = (quest: Quest) => {
   const problems = validateQuest(STANDARD_BOARD, quest).length
   return problems === 0 ? 'Ready to play' : `Draft: ${problems} problem${problems === 1 ? '' : 's'} to fix`
-}
-
-/** Saves the quest as a file in the device's downloads. */
-function downloadQuest(quest: Quest) {
-  const url = URL.createObjectURL(new Blob([questToFile(quest)], { type: 'application/json' }))
-  const link = document.createElement('a')
-  link.href = url
-  link.download = questFileName(quest)
-  link.click()
-  URL.revokeObjectURL(url)
 }
 
 const roomSquares = (room: string) => STANDARD_BOARD.areas.get(room)?.squares ?? []
@@ -34,7 +27,6 @@ export function QuestsScreen({ onBack, onEdit }: { onBack: () => void; onEdit: (
   const [error, setError] = useState<string | null>(null)
   const [deleting, setDeleting] = useState<string | null>(null)
   const [imported, setImported] = useState<string[]>([])
-  const fileInput = useRef<HTMLInputElement>(null)
 
   const reload = useCallback(() => {
     listQuests(db)
@@ -48,7 +40,7 @@ export function QuestsScreen({ onBack, onEdit }: { onBack: () => void; onEdit: (
 
   const create = async (quest: Quest) => {
     try {
-      const titled = { ...quest, title: uniqueQuestTitle(quest.title, await takenTitles()) }
+      const titled = { ...quest, title: uniqueName(quest.title, await takenTitles()) }
       await saveQuest(db, titled, Date.now())
       onEdit(titled)
     } catch {
@@ -57,19 +49,17 @@ export function QuestsScreen({ onBack, onEdit }: { onBack: () => void; onEdit: (
   }
   const duplicate = (quest: Quest) => create(copyQuest(quest, crypto.randomUUID(), quest.title))
   /** Each file becomes a new quest, with an id of its own: an import never replaces a quest. */
-  const importFiles = async (e: ChangeEvent<HTMLInputElement>) => {
-    const files = [...(e.target.files ?? [])]
-    e.target.value = ''
+  const importFiles = async (files: { name: string; text: string }[]) => {
     const lines: string[] = []
     for (const file of files) {
-      const result = parseQuestFile(await file.text())
+      const result = parseQuestFile(file.text)
       if (!result.ok) {
         lines.push(`${file.name}: ${result.reason}`)
         continue
       }
       const quest = upgradeQuest(result.quest, roomSquares)
       try {
-        const title = uniqueQuestTitle(quest.title, await takenTitles())
+        const title = uniqueName(quest.title, await takenTitles())
         await saveQuest(db, copyQuest(quest, crypto.randomUUID(), title), Date.now())
         lines.push(`${file.name}: imported "${title || 'Untitled'}"`)
       } catch {
@@ -104,17 +94,7 @@ export function QuestsScreen({ onBack, onEdit }: { onBack: () => void; onEdit: (
           New quest
         </button>
 
-        <button type="button" onClick={() => fileInput.current?.click()}>
-          Import quest files
-        </button>
-        <input ref={fileInput} type="file" accept=".json,application/json" multiple hidden onChange={importFiles} />
-        {imported.length > 0 && (
-          <ul className={styles.hint}>
-            {imported.map((line, i) => (
-              <li key={i}>{line}</li>
-            ))}
-          </ul>
-        )}
+        <ImportButton label="Import quest files" report={imported} onFiles={importFiles} />
 
         {error && <p className={styles.error}>{error}</p>}
 
@@ -147,7 +127,7 @@ export function QuestsScreen({ onBack, onEdit }: { onBack: () => void; onEdit: (
                     <button type="button" onClick={() => duplicate(quest)}>
                       Duplicate
                     </button>
-                    <button type="button" onClick={() => downloadQuest(quest)}>
+                    <button type="button" onClick={() => downloadFile(questFileName(quest), questToFile(quest))}>
                       Export
                     </button>
                     <button type="button" onClick={() => setDeleting(id)}>

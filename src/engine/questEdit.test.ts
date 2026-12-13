@@ -22,7 +22,6 @@ import {
   setRoomName,
   toggleDoor,
   toggleNoteSquare,
-  uniqueQuestTitle,
   updateNote,
 } from './questEdit'
 import { validateQuest } from './questValidation'
@@ -206,19 +205,5 @@ describe('entrance and exit doors', () => {
     expect([quest.exit, quest.exitDoor]).toEqual([undefined, at(25, 9)])
     expect(placeMonster(board, quest, 'goblin', at(25, 9)).ok).toBe(false)
     expect(ok(eraseAt(quest, at(25, 9))).exitDoor).toBeUndefined()
-  })
-})
-
-describe('quest titles', () => {
-  it('a new quest whose title is taken gets "(copy)" and then a growing number', () => {
-    expect(uniqueQuestTitle('Crypt', ['Cellar'])).toBe('Crypt')
-    expect(uniqueQuestTitle('Crypt', ['crypt '])).toBe('Crypt (copy)')
-    expect(uniqueQuestTitle('Crypt', ['Crypt', 'Crypt (copy)'])).toBe('Crypt (copy 2)')
-    expect(uniqueQuestTitle('Crypt', ['Crypt', 'Crypt (copy)', 'Crypt (copy 2)'])).toBe('Crypt (copy 3)')
-  })
-
-  it('a copy of a copy counts from the original title', () => {
-    expect(uniqueQuestTitle('Crypt (copy)', ['Crypt', 'Crypt (copy)'])).toBe('Crypt (copy 2)')
-    expect(uniqueQuestTitle('Crypt (copy 2)', ['Crypt (copy 2)'])).toBe('Crypt (copy)')
   })
 })

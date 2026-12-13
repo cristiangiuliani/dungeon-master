@@ -1,4 +1,4 @@
-import type { Coord } from './coords'
+import { coord, damaged, FileError, fileSlug, int, isRecord, list, optCoord, optStr, readFile, record, str, withOptional } from './fileRead'
 import type {
   NoteTrigger,
   ObjectiveGoal,
@@ -21,14 +21,7 @@ export function questToFile(quest: Quest): string {
 }
 
 /** A file name for the quest, from its title. */
-export function questFileName(quest: Quest): string {
-  const slug = quest.title
-    .toLowerCase()
-    .normalize('NFKD')
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-  return `${slug || 'quest'}.quest.json`
-}
+export const questFileName = (quest: Quest) => `${fileSlug(quest.title, 'quest')}.quest.json`
 
 export type QuestFileResult = { readonly ok: true; readonly quest: Quest } | { readonly ok: false; readonly reason: string }
 
@@ -38,64 +31,13 @@ export type QuestFileResult = { readonly ok: true; readonly quest: Quest } | { r
  * draft. Old-style notes (with an anchor) are kept for upgradeQuest to convert.
  */
 export function parseQuestFile(text: string): QuestFileResult {
-  let data: unknown
+  const result = readFile(text, QUEST_FILE_FORMAT, QUEST_FILE_VERSION, 'quest')
+  if (!result.ok) return result
   try {
-    data = JSON.parse(text)
-  } catch {
-    return { ok: false, reason: 'The file is not a quest file' }
-  }
-  if (!isRecord(data) || data.format !== QUEST_FILE_FORMAT) return { ok: false, reason: 'The file is not a quest file' }
-  if (typeof data.version !== 'number' || data.version > QUEST_FILE_VERSION) {
-    return { ok: false, reason: 'The quest was saved by a newer version of the app' }
-  }
-  try {
-    return { ok: true, quest: readQuest(data.quest) }
+    return { ok: true, quest: readQuest(result.data.quest) }
   } catch (e) {
-    return { ok: false, reason: e instanceof FileError ? `The quest file is damaged: ${e.message}` : 'The quest file is damaged' }
+    return damaged(e, 'quest')
   }
-}
-
-class FileError extends Error {}
-
-const MAX_TEXT = 20_000
-const MAX_ITEMS = 1_000
-
-const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
-
-function record(v: unknown, what: string): Record<string, unknown> {
-  if (!isRecord(v)) throw new FileError(`${what} is missing`)
-  return v
-}
-
-function str(v: unknown, what: string): string {
-  if (typeof v !== 'string' || v.length > MAX_TEXT) throw new FileError(`${what} is not valid text`)
-  return v
-}
-
-const optStr = (v: unknown, what: string) => (v === undefined ? undefined : str(v, what))
-
-function int(v: unknown, what: string, min = 0, max = 10_000): number {
-  if (typeof v !== 'number' || !Number.isInteger(v) || v < min || v > max) throw new FileError(`${what} is not a valid number`)
-  return v
-}
-
-function coord(v: unknown, what: string): Coord {
-  const r = record(v, what)
-  return { x: int(r.x, what, 0, 99), y: int(r.y, what, 0, 99) }
-}
-
-const optCoord = (v: unknown, what: string) => (v === undefined ? undefined : coord(v, what))
-
-function list<T>(v: unknown, what: string, read: (item: unknown, what: string) => T, optional = false): T[] {
-  if (v === undefined && optional) return []
-  if (!Array.isArray(v) || v.length > MAX_ITEMS) throw new FileError(`${what} is not a valid list`)
-  return v.map((item) => read(item, what))
-}
-
-/** Adds the optional fields that are present, so the quest carries no `undefined` keys. */
-function withOptional<T extends object>(base: T, optional: Record<string, unknown>): T {
-  const present = Object.entries(optional).filter(([, value]) => value !== undefined)
-  return { ...base, ...Object.fromEntries(present) }
 }
 
 const readDoor = (v: unknown, what: string): QuestDoor => {
@@ -172,7 +114,7 @@ function readRoomNames(v: unknown): Record<string, string> | undefined {
   return Object.fromEntries(Object.entries(r).map(([room, name]) => [room, str(name, 'A room name')]))
 }
 
-function readQuest(v: unknown): Quest {
+export function readQuest(v: unknown): Quest {
   const r = record(v, 'The quest')
   const objective = r.objective === undefined ? undefined : record(r.objective, 'The objective')
   const base: Quest = {

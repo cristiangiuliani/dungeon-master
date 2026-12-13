@@ -8,9 +8,13 @@ import { addHero, deleteHero, listHeroes } from '../db/heroes'
 import { listQuests } from '../db/quests'
 import type { Quest } from '../engine/quest'
 import { validateQuest } from '../engine/questValidation'
+import { heroesToFile, parseHeroesFile } from '../engine/heroFile'
+import { uniqueName } from '../engine/names'
 import { partyError, suggestedSpellElements } from '../engine/party'
 import type { HeroSetup } from '../engine/game'
 import { useGameStore } from '../store/gameStore'
+import { downloadFile } from './files'
+import { ImportButton } from './ImportButton'
 import styles from './Menu.module.css'
 
 /** Choose the quest and the party (in turn order), then start the game. */
@@ -23,6 +27,7 @@ export function NewGameScreen({ onBack }: { onBack: () => void }) {
   /** Spell elements picked by hand, by hero id; the others follow the suggestion. */
   const [elementChoices, setElementChoices] = useState<Record<string, string[]>>({})
   const [error, setError] = useState<string | null>(null)
+  const [imported, setImported] = useState<string[]>([])
 
   const [savedQuests, setSavedQuests] = useState<Quest[]>([])
 
@@ -63,6 +68,31 @@ export function NewGameScreen({ onBack }: { onBack: () => void }) {
       ;[next[index], next[index + delta]] = [next[index + delta], next[index]]
       return next
     })
+
+  /** Imported heroes join the roster; a name already there gets "(copy)", "(copy 2)"… */
+  const importFiles = async (files: { name: string; text: string }[]) => {
+    const lines: string[] = []
+    const names = roster.map((h) => h.name)
+    for (const file of files) {
+      const result = parseHeroesFile(file.text, HERO_CLASSES.map((c) => c.id))
+      if (!result.ok) {
+        lines.push(`${file.name}: ${result.reason}`)
+        continue
+      }
+      try {
+        for (const hero of result.heroes) {
+          const name = uniqueName(hero.name, names)
+          names.push(name)
+          await addHero(db, { id: crypto.randomUUID(), name, heroClass: hero.heroClass, createdAt: Date.now() })
+        }
+        lines.push(`${file.name}: ${result.heroes.length} hero${result.heroes.length === 1 ? '' : 'es'} imported`)
+      } catch {
+        lines.push(`${file.name}: could not save the heroes`)
+      }
+    }
+    setImported(lines)
+    reload()
+  }
 
   const remove = async (id: string) => {
     await deleteHero(db, id)
@@ -130,6 +160,12 @@ export function NewGameScreen({ onBack }: { onBack: () => void }) {
               reload()
             }}
           />
+          <div className={styles.row}>
+            <button type="button" disabled={roster.length === 0} onClick={() => downloadFile('heroes.heroes.json', heroesToFile(roster))}>
+              Export heroes
+            </button>
+            <ImportButton label="Import heroes" report={imported} onFiles={importFiles} />
+          </div>
         </section>
 
         <section className={styles.section}>

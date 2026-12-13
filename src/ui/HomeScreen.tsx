@@ -1,8 +1,11 @@
 import { useCallback, useEffect, useState } from 'react'
 import { db } from '../db'
 import type { SavedGame } from '../db/database'
-import { deleteGame, listGames } from '../db/games'
+import { deleteGame, listGames, saveGame } from '../db/games'
+import { gameFileName, gameToFile, parseGameFile } from '../engine/gameFile'
 import { useGameStore } from '../store/gameStore'
+import { downloadFile } from './files'
+import { ImportButton } from './ImportButton'
 import styles from './Menu.module.css'
 
 // The game's own rules pack: a class may have been renamed since.
@@ -16,6 +19,7 @@ export function HomeScreen({ onNewGame, onQuests }: { onNewGame: () => void; onQ
   const [games, setGames] = useState<SavedGame[] | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [deleting, setDeleting] = useState<string | null>(null)
+  const [imported, setImported] = useState<string[]>([])
 
   const reload = useCallback(() => {
     listGames(db)
@@ -27,6 +31,27 @@ export function HomeScreen({ onNewGame, onQuests }: { onNewGame: () => void; onQ
 
   const open = async (id: string) => {
     setError(await openGame(id))
+  }
+
+  /** Each file becomes a new saved game, never replacing one on the device. */
+  const importFiles = async (files: { name: string; text: string }[]) => {
+    const lines: string[] = []
+    for (const file of files) {
+      const result = parseGameFile(file.text)
+      if (!result.ok) {
+        lines.push(`${file.name}: ${result.reason}`)
+        continue
+      }
+      const { setup, log, createdAt } = result.game
+      try {
+        await saveGame(db, { id: crypto.randomUUID(), setup, log, summary: result.summary, createdAt, updatedAt: Date.now() })
+        lines.push(`${file.name}: imported "${setup.quest.title}"`)
+      } catch {
+        lines.push(`${file.name}: could not save the game`)
+      }
+    }
+    setImported(lines)
+    reload()
   }
 
   const remove = async (id: string) => {
@@ -53,6 +78,8 @@ export function HomeScreen({ onNewGame, onQuests }: { onNewGame: () => void; onQ
         </div>
 
         {error && <p className={styles.error}>{error}</p>}
+
+        <ImportButton label="Import saved games" report={imported} onFiles={importFiles} />
 
         <section className={styles.section}>
           <h2>Saved games</h2>
@@ -82,6 +109,9 @@ export function HomeScreen({ onNewGame, onQuests }: { onNewGame: () => void; onQ
                   <>
                     <button type="button" className={styles.primary} onClick={() => open(g.id)}>
                       Continue
+                    </button>
+                    <button type="button" onClick={() => downloadFile(gameFileName(g.setup, g.createdAt), gameToFile(g))}>
+                      Export
                     </button>
                     <button type="button" onClick={() => setDeleting(g.id)}>
                       Delete

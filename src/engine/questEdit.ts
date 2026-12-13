@@ -39,22 +39,6 @@ export function newQuest(id: string, title: string, wanderingMonster: string): Q
 /** A copy with a new id and title: games and quests never share ids. */
 export const copyQuest = (quest: Quest, id: string, title: string): Quest => ({ ...quest, id, title })
 
-/**
- * A title for a new quest (created, duplicated or imported) that no other quest has: the title
- * itself if free, else "Title (copy)", then "Title (copy 2)", "(copy 3)"… Titles are compared
- * ignoring case and spaces at the ends; a copy of a copy counts from the original title.
- */
-export function uniqueQuestTitle(title: string, taken: readonly string[]): string {
-  const used = new Set(taken.map((t) => t.trim().toLowerCase()))
-  const free = (t: string) => !used.has(t.trim().toLowerCase())
-  if (free(title)) return title
-  const base = title.trim().replace(/ \(copy(?: \d+)?\)$/i, '')
-  for (let n = 1; ; n++) {
-    const candidate = `${base} (copy${n === 1 ? '' : ` ${n}`})`
-    if (free(candidate)) return candidate
-  }
-}
-
 /** The next free id with this prefix (`monster-1`, `monster-2`…). */
 function nextId(quest: Quest, prefix: string): string {
   const ids = new Set<string>([
