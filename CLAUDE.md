@@ -7,6 +7,8 @@ Guidance for Claude Code when working in this repository.
 
 **[DESIGN.md](DESIGN.md) is the source of truth for game rules and features.** Read the relevant section before implementing a feature; if a rule is missing or ambiguous, ask instead of inventing one, then update DESIGN.md with the decision.
 
+Before deciding or changing any game rule, run the `rules-lookup` skill: DESIGN.md, then the local First Light rulebook text in `rules/` (git-ignored, a personal copy of the official PDF: never commit it or copy its text into the app), then the original rules and the web, then ask the user.
+
 ## Commands
 - `npm run dev`: dev server (exposed on the LAN for tablet testing)
 - `npm test`: run all tests once (`npm run test:watch` for watch mode)

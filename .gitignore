@@ -22,3 +22,7 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Local copy of the official rules: personal reference, never committed
+rules/
+.claude/temp/
