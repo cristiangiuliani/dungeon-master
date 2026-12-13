@@ -4,19 +4,34 @@
   gap: 0.6rem;
 }
 
-.categoryHeader {
+.tabs {
   display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 0.5rem;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  border-bottom: 1px solid #5c4f3d;
+  padding-bottom: 0.4rem;
 }
 
-.categoryHeader h3 {
-  margin: 0 0 0.3rem;
-  font-size: 0.85rem;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: #b3a58a;
+.tab {
+  padding: 0.35rem 0.55rem;
+  font-size: 0.8rem;
+}
+
+/* The category of the tool in use, when another category is open. */
+.tabInUse {
+  border-color: #b9873e !important;
+}
+
+.tabOpen {
+  background: #6e4b1f !important;
+  border-color: #b9873e !important;
+  font-weight: 700;
+}
+
+.categoryExtra {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 0.3rem;
 }
 
 .pieces {
@@ -47,11 +62,4 @@
   fill: #d9c9a3;
   stroke: #8a7a5c;
   stroke-width: 0.04;
-}
-
-.eraseMark {
-  fill: none;
-  stroke: #c0392b;
-  stroke-width: 0.12;
-  stroke-linecap: round;
 }
