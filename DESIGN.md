@@ -61,7 +61,8 @@ The board is physical, but to compute what heroes can see the app must know thei
   - on their turn, a hero outside can only come in or pass: the first movement step brings them onto the square inside the door (it costs one step);
   - heroes outside take their turns but are not on the board (monsters ignore them); the quest does not end while someone still waits outside;
   - a hero on the square inside the entrance door can retreat, as from the entrance stairs; with an exit door, a hero on the square inside it leaves through the exit.
-- Later: export/import of quests as files (roadmap, Extras).
+- **Unique titles** (decided with the user): a quest created, duplicated or imported whose title is already used (by a quest of the device or a built-in one, case ignored) gets " (copy)", then " (copy 2)", " (copy 3)"… A copy of a copy counts from the original title. Renaming in the editor is free.
+- **Export and import of quests as files**, to keep a copy or move quests between devices: each quest of the device has an "Export" button that saves it as a `.quest.json` file (JSON with a format name and version). "Import quest files" reads one or more such files: each becomes a new quest with an id of its own, never replacing one already there, and opens as a draft if it does not pass validation. Files are checked field by field and unknown fields are dropped; a file that is not a quest, is damaged or comes from a newer version of the app is refused with the reason.
 
 ### 2. Procedural generator
 - Parameters: number of heroes, difficulty, length, theme (undead, orcs, mixed), objective (kill the boss / retrieve the item / escape).
@@ -177,7 +178,7 @@ All done: quest texts, victory, the dragon, healing hearth, sly storage, unthrea
 2. **Gameplay quality**: **spellcasting monsters** (spell list per monster in the rules pack; the app decides when to use them), special items.
 3. **Procedural generator**.
 4. **Campaign**: persistent heroes, resurrection, shop between quests.
-5. **Extras** (future, not in the first version): export/import of quests and heroes as files (also to move data between devices), text read aloud, music and sound effects, offline use installed on the tablet (PWA).
+5. **Extras** (future, not in the first version): export/import of heroes as files (quests are done) (also to move data between devices), text read aloud, music and sound effects, offline use installed on the tablet (PWA).
 
 ## Technical choices
 - **Frontend only**, no backend: the app runs entirely in the tablet's browser.
