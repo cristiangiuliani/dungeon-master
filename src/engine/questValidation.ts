@@ -40,7 +40,15 @@ export function validateQuest(board: Board, quest: Quest): string[] {
     place(door, what)
     if (!edgeSide(board.width, board.height, door)) errors.push(`${capitalize(what)} must be on the edge of the board`)
   }
-  quest.monsters.forEach((m) => place(m.at, `the monster on ${squareLabel(m.at)}`))
+  for (const m of quest.monsters) {
+    const what = `the monster on ${squareLabel(m.at)}`
+    place(m.at, what)
+    if (m.tail) {
+      place(m.tail, what)
+      if (Math.abs(m.at.x - m.tail.x) + Math.abs(m.at.y - m.tail.y) !== 1) errors.push(`${capitalize(what)} must take two squares in a line`)
+      else if (isOnBoard(board, m.tail) && hasBoardWall(board, m.at, m.tail)) errors.push(`${capitalize(what)} stands across a wall`)
+    }
+  }
   for (const f of quest.furniture) {
     const what = `the furniture on ${squareLabel(f.at)}`
     const squares = furnitureSquares(f)

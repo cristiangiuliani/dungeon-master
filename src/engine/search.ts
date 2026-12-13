@@ -17,6 +17,7 @@ import {
   isEdgeClosed,
   isStaticallyBlocked,
   livingMonsters,
+  monsterSquares,
   type MonsterState,
   monsterAt,
   type TreasureDraw,
@@ -53,7 +54,7 @@ export function searchArea(state: GameState, hero: HeroState): SearchArea {
 export function monstersInSight(state: GameState, hero: HeroState): MonsterState[] {
   const blockers = sightBlockers(state)
   return livingMonsters(state).filter(
-    (m) => state.revealedMonsters.has(m.id) && hasLineOfSight(hero.position, m.position, blockers),
+    (m) => state.revealedMonsters.has(m.id) && monsterSquares(m).some((c) => hasLineOfSight(hero.position, c, blockers)),
   )
 }
 
@@ -68,7 +69,7 @@ function searchError(state: GameState): string | null {
 /** Revealed, living monsters inside the active hero's room. */
 function monstersInRoom(state: GameState, area: SearchArea): MonsterState[] {
   return livingMonsters(state).filter(
-    (m) => state.revealedMonsters.has(m.id) && area.squares.some((s) => sameSquare(s, m.position)),
+    (m) => state.revealedMonsters.has(m.id) && area.squares.some((s) => monsterSquares(m).some((c) => sameSquare(s, c))),
   )
 }
 

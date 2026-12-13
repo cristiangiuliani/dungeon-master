@@ -12,6 +12,7 @@ import {
   hurtMonster,
   livingHeroes,
   livingMonsters,
+  monsterSquares,
   type SpellTarget,
 } from './state'
 
@@ -25,9 +26,12 @@ export function fireBlockers(state: GameState, from: Coord, to: Coord): SightBlo
   const sight = sightBlockers(state)
   const doors = doorsByEdge(state.setup.quest)
   const figures = new Set(
-    [...livingHeroes(state), ...livingMonsters(state).filter((m) => state.revealedMonsters.has(m.id))].map((f) =>
-      squareKey(f.position),
-    ),
+    [
+      ...livingHeroes(state).map((h) => h.position),
+      ...livingMonsters(state)
+        .filter((m) => state.revealedMonsters.has(m.id))
+        .flatMap(monsterSquares),
+    ].map(squareKey),
   )
   const straightThrough = (a: Coord, b: Coord) =>
     a.x === b.x ? from.x === a.x && to.x === a.x : from.y === a.y && to.y === a.y
@@ -66,7 +70,7 @@ export function spellTargets(state: GameState, spell: SpellStats): SpellTarget[]
       .map((h) => ({ kind: 'hero', heroId: h.id }))
   const monsters = (): SpellTarget[] =>
     livingMonsters(state)
-      .filter((m) => state.revealedMonsters.has(m.id) && inLineOfFire(state, caster, m.position))
+      .filter((m) => state.revealedMonsters.has(m.id) && monsterSquares(m).some((c) => inLineOfFire(state, caster, c)))
       .map((m) => ({ kind: 'monster', monsterId: m.id }))
   // A closed door is in line of fire when the square in front of it, on the caster's side, is.
   const doors = (): SpellTarget[] =>

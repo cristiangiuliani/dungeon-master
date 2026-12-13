@@ -40,6 +40,7 @@ export const TEST_RULES: RulesPack = {
   monsters: [
     { id: 'orc', name: 'Orc', move: 3, attack: 3, defend: 2, body: 1, mind: 2 },
     { id: 'ogre', name: 'Ogre', move: 3, attack: 4, defend: 3, body: 3, mind: 1 },
+    { id: 'dragon', name: 'Dragon', move: 6, attack: 5, defend: 5, body: 6, mind: 5, size: 2 },
   ],
   traps: [
     { id: 'pit', name: 'Pit', whenSprung: 'stays' },

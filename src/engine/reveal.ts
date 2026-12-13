@@ -2,7 +2,7 @@ import { areaAt } from './board'
 import { type Coord, squareKey } from './coords'
 import { hasLineOfSight, type SightBlockers } from './lineOfSight'
 import { furnitureSquares } from './quest'
-import { type GameEvent, type GameState, isEdgeClosed, isInPlay, livingHeroes, rubbleSquares } from './state'
+import { type GameEvent, type GameState, isEdgeClosed, isInPlay, livingHeroes, monsterSquares, rubbleSquares } from './state'
 
 /** Walls, closed doors and rubble block sight; figures and furniture do not. */
 export function sightBlockers(state: GameState): SightBlockers {
@@ -54,7 +54,7 @@ export function updateReveal(state: GameState): { state: GameState; event: GameE
   ) => items.filter((item) => !seen.has(item.id) && visible(item)).map((item) => item.id)
 
   const doorIds = newlyRevealed(quest.doors, state.revealedDoors, (d) => !d.secret && (isRevealed(d.a) || isRevealed(d.b)))
-  const monsterIds = newlyRevealed(state.monsters, state.revealedMonsters, (m) => !m.dead && isRevealed(m.position))
+  const monsterIds = newlyRevealed(state.monsters, state.revealedMonsters, (m) => !m.dead && monsterSquares(m).some(isRevealed))
   const furnitureIds = newlyRevealed(quest.furniture, state.revealedFurniture, (f) => furnitureSquares(f).some(isRevealed))
 
   if (newSquares.length === 0 && doorIds.length === 0 && monsterIds.length === 0 && furnitureIds.length === 0) {

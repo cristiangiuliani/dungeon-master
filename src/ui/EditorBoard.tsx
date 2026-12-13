@@ -160,7 +160,7 @@ export function EditorBoard({ board, quest, selectedRoom, selectedNote, onTap }:
       ))}
 
       {quest.monsters.map((m) => (
-        <MonsterShape key={m.id} at={m.at} label={monsterType(m.type).abbreviation} />
+        <MonsterShape key={m.id} at={m.at} tail={m.tail} label={monsterType(m.type).abbreviation} />
       ))}
 
       {(quest.notes ?? []).flatMap((note) =>

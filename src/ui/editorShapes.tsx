@@ -105,7 +105,22 @@ export function TrapShape({ at, type }: { at: Coord; type: string }) {
   )
 }
 
-export function MonsterShape({ at, label }: { at: Coord; label: string }) {
+/** A monster's token; a large monster (the dragon) is a long token over its two squares. */
+export function MonsterShape({ at, label, tail }: { at: Coord; label: string; tail?: Coord }) {
+  if (tail) {
+    const x = Math.min(at.x, tail.x)
+    const y = Math.min(at.y, tail.y)
+    const width = Math.abs(at.x - tail.x) + 1
+    const height = Math.abs(at.y - tail.y) + 1
+    return (
+      <g>
+        <rect className={styles.monster} x={x + 0.12} y={y + 0.12} width={width - 0.24} height={height - 0.24} rx={0.38} />
+        <text className={styles.tokenLabel} x={x + width / 2} y={y + height / 2 + 0.12}>
+          {label}
+        </text>
+      </g>
+    )
+  }
   return (
     <g>
       <circle className={styles.monster} cx={at.x + 0.5} cy={at.y + 0.5} r={0.38} />

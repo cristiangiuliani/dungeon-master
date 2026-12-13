@@ -1,6 +1,6 @@
-import { type Coord, fromSquareKey, neighbors, squareKey, type SquareKey } from './coords'
+import { type Coord, fromSquareKey, neighbors, sameSquare, squareKey, type SquareKey } from './coords'
 import { pickOne } from './random'
-import { monsterStats } from './rules'
+import { type MonsterStats, monsterStats } from './rules'
 import {
   type GameState,
   heroAt,
@@ -9,6 +9,8 @@ import {
   livingHeroes,
   type MonsterPlan,
   monsterAt,
+  type MonsterState,
+  touches,
 } from './state'
 
 /**
@@ -23,6 +25,7 @@ export function planMonster(state: GameState, monsterId: string): { plan: Monste
   const monster = state.monsters.find((m) => m.id === monsterId)
   if (!monster) throw new Error(`Unknown monster: ${monsterId}`)
   const stats = monsterStats(state.setup.rules, monster.type)
+  if (monster.tail) return planLargeMonster(state, monster, stats)
   const from = monster.position
   const stay = (rng: number) => ({
     plan: { monsterId, from, to: from, targetHeroId: null, attackDice: stats.attack },
@@ -58,6 +61,66 @@ export function planMonster(state: GameState, monsterId: string): { plan: Monste
     plan: { monsterId, from, to: path[stats.move], targetHeroId: null, attackDice: stats.attack },
     rng,
   }
+}
+
+/**
+ * A large monster's turn (the dragon; DESIGN.md, module 5):
+ * - it attacks a hero on any of the 10 squares around its two squares, diagonals included, with
+ *   no wall in between;
+ * - Draconic Flight: it moves through squares with heroes or monsters but never ends on one, like
+ *   a snake: its head follows the path and its tail takes the square the head just left;
+ * - it stays and attacks when a hero is already in reach; otherwise it makes the fewest steps that
+ *   bring a hero in reach, or gets as close as it can to the nearest hero.
+ * The other half of Draconic Flight, moving again after acting, is left to the players.
+ */
+function planLargeMonster(state: GameState, monster: MonsterState, stats: MonsterStats): { plan: MonsterPlan; rng: number } {
+  const head = monster.position
+  const tail = monster.tail!
+  const own = (c: Coord) => sameSquare(c, head) || sameSquare(c, tail)
+  const free = (c: Coord) => own(c) || (!heroAt(state, c) && !monsterAt(state, c))
+  const heroesInReach = (h: Coord, t: Coord) =>
+    livingHeroes(state).filter((hero) => [h, t].some((c) => touches(state, c, hero.position, true)))
+
+  // Flight: the head's squares by steps, walls, furniture and rubble only in the way.
+  const places: { head: Coord; tail: Coord; steps: number }[] = [{ head, tail, steps: 0 }]
+  const seen = new Set<SquareKey>([squareKey(head), squareKey(tail)])
+  for (let i = 0; i < places.length; i++) {
+    const current = places[i]
+    if (current.steps === stats.move) continue
+    for (const next of neighbors(current.head)) {
+      const key = squareKey(next)
+      if (seen.has(key) || isStaticallyBlocked(state, next) || isEdgeClosed(state, current.head, next)) continue
+      seen.add(key)
+      places.push({ head: next, tail: current.head, steps: current.steps + 1 })
+    }
+  }
+  const ends = places.filter((p) => free(p.head) && free(p.tail))
+  const plan = (to: { head: Coord; tail: Coord }, targetHeroId: string | null): MonsterPlan => ({
+    monsterId: monster.id,
+    from: head,
+    to: to.head,
+    ...(!sameSquare(to.head, head) && { tailTo: to.tail }),
+    targetHeroId,
+    attackDice: stats.attack,
+  })
+
+  const attacks = ends.flatMap((p) => heroesInReach(p.head, p.tail).map((hero) => ({ place: p, hero })))
+  if (attacks.length > 0) {
+    const fewest = Math.min(...attacks.map((a) => a.place.steps))
+    const { item, state: rng } = pickOne(
+      attacks.filter((a) => a.place.steps === fewest),
+      state.rng,
+    )
+    return { plan: plan(item.place, item.hero.id), rng }
+  }
+
+  const fields = livingHeroes(state).map((hero) => distancesIgnoringFigures(state, hero.position))
+  const remaining = (c: Coord) => Math.min(...fields.map((f) => f.get(squareKey(c)) ?? Infinity))
+  const best = [...ends].sort(
+    (a, b) => remaining(a.head) - remaining(b.head) || a.steps - b.steps || a.head.y - b.head.y || a.head.x - b.head.x,
+  )[0]
+  if (!best || remaining(best.head) >= remaining(head)) return { plan: plan({ head, tail }, null), rng: state.rng }
+  return { plan: plan(best, null), rng: state.rng }
 }
 
 /**

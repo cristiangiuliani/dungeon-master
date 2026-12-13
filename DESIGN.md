@@ -159,14 +159,14 @@ The board is physical, but to compute what heroes can see the app must know thei
 - **Shop** between quests: buy equipment from the rules pack list with the hero's gold.
 
 ### 5. Rules pack (editable data)
-- Monsters (movement, attack, defense, body, mind), with the First Light names: goblin, orc, abomination, skeleton, zombie, mummy, dread warrior, gargoyle, dread sorcerer, dragon. The stats come from the original game where the monster exists there; the dread sorcerer's and the dragon's are **provisional**, to be checked against the First Light cards (decided with the user). The dragon (decided with the user; **not in the app yet**, today it takes one square like any other monster, to be done after quest texts and victory):
-  - it takes 2 squares in a line (its quest-map symbol is two squares wide); the "large monsters" rule of the First Light quest book: a monster on 2 squares can attack any creature on the 10 squares around it, diagonals included, still once per turn;
+- Monsters (movement, attack, defense, body, mind), with the First Light names: goblin, orc, abomination, skeleton, zombie, mummy, dread warrior, gargoyle, dread sorcerer, dragon. The stats come from the original game where the monster exists there; the dread sorcerer's and the dragon's are **provisional**, to be checked against the First Light cards (decided with the user). The dragon (decided with the user; a monster type marked `size: 2` in the rules pack):
+  - it takes 2 squares in a line (its quest-map symbol is two squares wide); in the editor it is placed from its first square to the right, or downwards with "Turned", on two free squares with no wall between them; the "large monsters" rule of the First Light quest book: a monster on 2 squares can attack any creature on the 10 squares around it, diagonals included, still once per turn;
   - heroes attack it from any square next to one of its squares; a line of fire reaches it if it reaches one of its squares (decided with the user);
-  - Draconic Flight (quest book): it may move part of its movement, act, then finish moving, through squares with heroes or monsters, never ending on an occupied one. It moves out of its room like any monster: its head follows the path and its tail takes the square the head just left (decided with the user);
+  - Draconic Flight (quest book): it may move part of its movement, act, then finish moving, through squares with heroes or monsters, never ending on an occupied one. It moves out of its room like any monster: its head follows the path and its tail takes the square the head just left (decided with the user). The app plans it this way: if a hero is already in reach it stays and attacks; otherwise it flies the fewest steps that bring a hero in reach (over figures, landing on free squares), or as close as it can to the nearest hero. Moving again after its attack is left to the players;
   - stats and abilities to be checked against its card.
 
 ## To do next (First Light quest book rules, decided with the user)
-After the quest texts and victory, then the dragon:
+Next (quest texts, victory and the dragon are done):
 - **Healing hearth**: in a room with a fireplace, a hero who would draw a treasure card may heal 1 body point instead.
 - **Sly storage**: the first hero to draw a treasure card in a room with a cupboard draws two, resolved in order.
 - **Unthreatened movement**: with no monster active on the board, heroes may count each movement die as a 4 instead of rolling.

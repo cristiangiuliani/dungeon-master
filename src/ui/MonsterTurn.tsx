@@ -45,7 +45,13 @@ export function MonsterTurn({ state, dispatch }: { state: GameState; dispatch: (
       <p className={styles.big}>
         {name} on {squareLabel(plan.from)}
       </p>
-      {moves && <p>Move it to {squareLabel(plan.to)} (highlighted on the map).</p>}
+      {moves && (
+        <p>
+          {plan.tailTo
+            ? `Fly it to ${squareLabel(plan.to)} (head) and ${squareLabel(plan.tailTo)} (tail), over any figure in the way (highlighted on the map).`
+            : `Move it to ${squareLabel(plan.to)} (highlighted on the map).`}
+        </p>
+      )}
       {target ? (
         <>
           <p>

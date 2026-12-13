@@ -24,6 +24,8 @@ export interface MonsterStats {
   readonly defend: number
   readonly body: number
   readonly mind: number
+  /** A large monster (the dragon) stands on two squares in a line. */
+  readonly size?: 2
 }
 
 export interface TrapStats {

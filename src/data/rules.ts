@@ -66,7 +66,7 @@ export const MONSTER_TYPES: readonly MonsterType[] = [
   { id: 'gargoyle', name: 'Gargoyle', abbreviation: 'Ga', move: 6, attack: 4, defend: 5, body: 3, mind: 4 },
   // Provisional stats, to be checked against the First Light cards (DESIGN.md, module 5).
   { id: 'dreadSorcerer', name: 'Dread Sorcerer', abbreviation: 'DS', move: 8, attack: 3, defend: 3, body: 3, mind: 5 },
-  { id: 'dragon', name: 'Dragon', abbreviation: 'Dr', move: 6, attack: 5, defend: 5, body: 6, mind: 5 },
+  { id: 'dragon', name: 'Dragon', abbreviation: 'Dr', move: 6, attack: 5, defend: 5, body: 6, mind: 5, size: 2 },
 ]
 
 export const TRAP_TYPES: readonly TrapType[] = [

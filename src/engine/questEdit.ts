@@ -60,7 +60,8 @@ const onExit = (quest: Quest, c: Coord) =>
 const onEntranceDoor = (quest: Quest, c: Coord) => !!quest.entranceDoor && sameSquare(quest.entranceDoor, c)
 export const furnitureAt = (quest: Quest, c: Coord): QuestFurniture | undefined =>
   quest.furniture.find((f) => furnitureSquares(f).some((s) => sameSquare(s, c)))
-const monsterAt = (quest: Quest, c: Coord) => quest.monsters.find((m) => sameSquare(m.at, c))
+const monsterAt = (quest: Quest, c: Coord) =>
+  quest.monsters.find((m) => sameSquare(m.at, c) || (!!m.tail && sameSquare(m.tail, c)))
 const rubbleAt = (quest: Quest, c: Coord) => quest.blocked.some((b) => sameSquare(b, c))
 const floorTrapAt = (quest: Quest, c: Coord) => quest.traps.find((t) => t.at && sameSquare(t.at, c))
 
@@ -75,11 +76,16 @@ function occupant(quest: Quest, c: Coord): string | null {
   return null
 }
 
-export function placeMonster(board: Board, quest: Quest, type: string, at: Coord): EditResult {
-  if (!isOnBoard(board, at)) return refuse('Outside the board')
-  const other = occupant(quest, at)
-  if (other) return refuse(`There is ${other} here`)
-  return done({ ...quest, monsters: [...quest.monsters, { id: nextId(quest, 'monster'), type, at }] })
+/** A monster on `at`; a large one (the dragon) also takes `tail`, the next square in line. */
+export function placeMonster(board: Board, quest: Quest, type: string, at: Coord, tail?: Coord): EditResult {
+  const squares = tail ? [at, tail] : [at]
+  if (!squares.every((c) => isOnBoard(board, c))) return refuse('Outside the board')
+  if (tail && hasBoardWall(board, at, tail)) return refuse('A large monster cannot stand across a wall')
+  for (const c of squares) {
+    const other = occupant(quest, c)
+    if (other) return refuse(`There is ${other} here`)
+  }
+  return done({ ...quest, monsters: [...quest.monsters, { id: nextId(quest, 'monster'), type, at, ...(tail && { tail }) }] })
 }
 
 /** Furniture lies inside one room, top-left corner on `at`. */

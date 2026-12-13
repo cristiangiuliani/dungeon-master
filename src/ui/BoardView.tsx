@@ -5,7 +5,7 @@ import { hasBoardWall, isOnBoard } from '../engine/board'
 import { type Coord, edgeKey, fromSquareKey, sameSquare, squareKey } from '../engine/coords'
 import { type GameState, isInDungeon, rubbleSquares } from '../engine/game'
 import { exitSquares, type QuestDoor, stairsSquares } from '../engine/quest'
-import { EdgeDoorShape, RoomName, StairsShape } from './editorShapes'
+import { EdgeDoorShape, MonsterShape, RoomName, StairsShape } from './editorShapes'
 import styles from './BoardView.module.css'
 import { dropText } from './labels'
 
@@ -234,7 +234,9 @@ export function BoardView({ state, validSteps, highlightIds, onSquare }: BoardVi
 
       {plan && (
         <g className={styles.plan}>
-          <rect x={plan.to.x + 0.06} y={plan.to.y + 0.06} width={0.88} height={0.88} rx={0.1} />
+          {[plan.to, ...(plan.tailTo ? [plan.tailTo] : [])].map((c) => (
+            <rect key={squareKey(c)} x={c.x + 0.06} y={c.y + 0.06} width={0.88} height={0.88} rx={0.1} />
+          ))}
           {!sameSquare(plan.from, plan.to) && (
             <line x1={plan.from.x + 0.5} y1={plan.from.y + 0.5} x2={plan.to.x + 0.5} y2={plan.to.y + 0.5} />
           )}
@@ -248,10 +250,7 @@ export function BoardView({ state, validSteps, highlightIds, onSquare }: BoardVi
             key={m.id}
             className={highlightIds.has(m.id) || plan?.monsterId === m.id ? styles.highlight : undefined}
           >
-            <circle className={styles.monster} cx={m.position.x + 0.5} cy={m.position.y + 0.5} r={0.38} />
-            <text className={styles.tokenLabel} x={m.position.x + 0.5} y={m.position.y + 0.62}>
-              {monsterType(m.type).abbreviation}
-            </text>
+            <MonsterShape at={m.position} tail={m.tail} label={monsterType(m.type).abbreviation} />
           </g>
         ))}
 

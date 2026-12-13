@@ -14,6 +14,8 @@ export interface QuestMonster {
   /** Monster type id from the rules pack. */
   readonly type: string
   readonly at: Coord
+  /** The second square of a large monster (a dragon), next to `at`. */
+  readonly tail?: Coord
 }
 
 export interface QuestTrap {
@@ -207,3 +209,7 @@ export function upgradeQuest(quest: Quest, roomSquares: (room: string) => readon
     }),
   }
 }
+
+/** A large monster is placed from its first square, with its tail to the right, or below when turned. */
+export const largeMonsterTail = (at: Coord, turned: boolean): Coord =>
+  turned ? { x: at.x, y: at.y + 1 } : { x: at.x + 1, y: at.y }

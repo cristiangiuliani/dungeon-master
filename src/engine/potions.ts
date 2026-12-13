@@ -14,6 +14,7 @@ import {
   isInDungeon,
   livingHeroes,
   livingMonsters,
+  monsterSquares,
   type PendingDeath,
 } from './state'
 
@@ -62,7 +63,9 @@ export function drinkPotion(state: GameState, heroId: string, item: string, heal
 /** Next to a revealed, living monster, with no wall in between. */
 const nextToMonster = (state: GameState, hero: HeroState) =>
   livingMonsters(state).some(
-    (m) => state.revealedMonsters.has(m.id) && isAdjacent(m.position, hero.position) && !isEdgeClosed(state, m.position, hero.position),
+    (m) =>
+      state.revealedMonsters.has(m.id) &&
+      monsterSquares(m).some((c) => isAdjacent(c, hero.position) && !isEdgeClosed(state, c, hero.position)),
   )
 
 /** Heroes the active hero can hand a potion to: adjacent, and neither of them next to a monster. */

@@ -1,5 +1,6 @@
 import { type ReactNode, useState } from 'react'
 import { FURNITURE_TYPES, MONSTER_TYPES, TRAP_TYPES } from '../data/rules'
+import { largeMonsterTail } from '../engine/quest'
 import boardStyles from './BoardView.module.css'
 import panel from './GamePanel.module.css'
 import styles from './QuestEditor.module.css'
@@ -101,9 +102,19 @@ export function EditorPalette({ selection, turned, onTurned, onSelect }: Palette
       id: 'monsters',
       title: 'Monsters',
       tools: ['monster'],
-      pieces: MONSTER_TYPES.map((m) =>
-        item(m.id, { tool: 'monster', type: m.id }, m.name, 1, 1, <MonsterShape at={ORIGIN} label={m.abbreviation} />),
+      extra: (
+        <label className={panel.meta}>
+          <input type="checkbox" checked={turned} onChange={(e) => onTurned(e.target.checked)} /> Turned (dragon)
+        </label>
       ),
+      pieces: MONSTER_TYPES.map((m) => {
+        if (m.size !== 2) {
+          return item(m.id, { tool: 'monster', type: m.id }, m.name, 1, 1, <MonsterShape at={ORIGIN} label={m.abbreviation} />)
+        }
+        const tail = largeMonsterTail(ORIGIN, turned)
+        const [width, height] = turned ? [1, 2] : [2, 1]
+        return item(m.id, { tool: 'monster', type: m.id }, m.name, width, height, <MonsterShape at={ORIGIN} tail={tail} label={m.abbreviation} />)
+      }),
     },
     {
       id: 'traps',

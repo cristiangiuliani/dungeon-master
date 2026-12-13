@@ -48,6 +48,8 @@ export interface MonsterState {
   readonly id: string
   readonly type: string
   readonly position: Coord
+  /** The second square of a large monster (a dragon), in line with its head. */
+  readonly tail?: Coord
   readonly body: number
   readonly dead: boolean
 }
@@ -81,6 +83,8 @@ export interface MonsterPlan {
   readonly monsterId: string
   readonly from: Coord
   readonly to: Coord
+  /** Where a large monster's tail ends up. */
+  readonly tailTo?: Coord
   readonly targetHeroId: string | null
   readonly attackDice: number
   /** The monster is under a sleep spell: a wake roll decides whether it acts. */
@@ -318,8 +322,38 @@ export function isStaticallyBlocked(state: GameState, c: Coord): boolean {
   return quest.furniture.some((f) => furnitureSquares(f).some((s) => sameSquare(s, c)))
 }
 
+/** The squares a monster stands on: one, or two in a line for a large monster (its head first). */
+export const monsterSquares = (m: { readonly position: Coord; readonly tail?: Coord }): Coord[] =>
+  m.tail ? [m.position, m.tail] : [m.position]
+
 export const monsterAt = (state: GameState, c: Coord): MonsterState | undefined =>
-  livingMonsters(state).find((m) => sameSquare(m.position, c))
+  livingMonsters(state).find((m) => monsterSquares(m).some((s) => sameSquare(s, c)))
+
+/** Whether a figure on `from` reaches `to` next to it: across an open edge, or diagonally past an open corner. */
+export function touches(state: GameState, from: Coord, to: Coord, diagonal: boolean): boolean {
+  if (Math.abs(from.x - to.x) + Math.abs(from.y - to.y) === 1) return !isEdgeClosed(state, from, to)
+  return diagonal && isDiagonal(from, to) && openCorner(state, from, to)
+}
+
+export const isDiagonal = (a: Coord, b: Coord) => Math.abs(a.x - b.x) === 1 && Math.abs(a.y - b.y) === 1
+
+/**
+ * A diagonal attack passes the corner the two squares share: no wall (doors included, open or
+ * closed) may touch it, on either side (decided with the user). Figures there do not block it.
+ */
+export function openCorner(state: GameState, a: Coord, b: Coord): boolean {
+  const { board } = state.setup
+  const sideA = { x: b.x, y: a.y }
+  const sideB = { x: a.x, y: b.y }
+  return ![
+    [a, sideA],
+    [sideA, b],
+    [a, sideB],
+    [sideB, b],
+  ].some(([p, q]) => hasBoardWall(board, p, q))
+}
+
+
 
 /** Applies damage to a monster; at 0 body points it dies. */
 export function hurtMonster(state: GameState, monsterId: string, damage: number): [GameState, GameEvent[]] {

@@ -79,6 +79,7 @@ export function createGame(original: GameSetup): { state: GameState; events: Gam
       id: m.id,
       type: m.type,
       position: m.at,
+      ...(m.tail && { tail: m.tail }),
       body: monsterStats(rules, m.type).body,
       dead: false,
     })),
@@ -488,7 +489,9 @@ function resolveMonster(state: GameState, damage: number): ActionResult {
   if (!isDamage(damage)) return fail('Damage must be zero or a positive whole number')
   if (!plan.targetHeroId && damage > 0) return fail('This monster attacks nobody')
 
-  const monsters = state.monsters.map((m) => (m.id === plan.monsterId ? { ...m, position: plan.to } : m))
+  const monsters = state.monsters.map((m) =>
+    m.id === plan.monsterId ? { ...m, position: plan.to, ...(plan.tailTo && { tail: plan.tailTo }) } : m,
+  )
   const [moved, events] = plan.targetHeroId
     ? woundHero({ ...state, monsters, monsterPlan: null }, plan.targetHeroId, damage, 'nextMonster')
     : [{ ...state, monsters, monsterPlan: null }, []]

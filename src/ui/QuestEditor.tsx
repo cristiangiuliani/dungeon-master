@@ -5,7 +5,7 @@ import { db } from '../db'
 import { saveQuest } from '../db/quests'
 import { areaAt } from '../engine/board'
 import { sameSquare, squareLabel } from '../engine/coords'
-import type { Quest } from '../engine/quest'
+import { largeMonsterTail, type Quest } from '../engine/quest'
 import {
   addNote,
   addTreasure,
@@ -92,8 +92,10 @@ export function QuestEditor({ initial, onBack }: { initial: Quest; onBack: () =>
       case 'secretDoor':
         if (!edge) return setMessage('Tap closer to the wall between two squares')
         return apply(toggleDoor(board, quest, edge[0], edge[1], tool === 'secretDoor'))
-      case 'monster':
-        return apply(placeMonster(board, quest, type, square))
+      case 'monster': {
+        const large = MONSTER_TYPES.find((m) => m.id === type)?.size === 2
+        return apply(placeMonster(board, quest, type, square, large ? largeMonsterTail(square, turned) : undefined))
+      }
       case 'furniture': {
         const piece = furnitureType(type)
         const [width, height] = turned ? [piece.height, piece.width] : [piece.width, piece.height]

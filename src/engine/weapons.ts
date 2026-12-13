@@ -1,10 +1,21 @@
-import { hasBoardWall } from './board'
-import { type Coord, isAdjacent } from './coords'
+import { isAdjacent } from './coords'
 import { dropOnSquare, withoutOne } from './potions'
 import { type ActionResult, fail, succeed } from './result'
 import { heroClassStats, weaponNamed, type WeaponStats } from './rules'
 import { inLineOfFire } from './spells'
-import { actionError, activeHero, type GameEvent, type GameState, type HeroState, hurtMonster, isEdgeClosed, livingMonsters } from './state'
+import {
+  actionError,
+  activeHero,
+  type GameEvent,
+  type GameState,
+  type HeroState,
+  hurtMonster,
+  isDiagonal,
+  isEdgeClosed,
+  livingMonsters,
+  monsterSquares,
+  openCorner,
+} from './state'
 
 /** The hero's items that are weapons, one entry per name. */
 export function heroWeapons(state: GameState, hero: HeroState): { item: string; weapon: WeaponStats }[] {
@@ -30,24 +41,6 @@ export interface AttackOption {
   readonly thrown: boolean
 }
 
-const isDiagonal = (a: Coord, b: Coord) => Math.abs(a.x - b.x) === 1 && Math.abs(a.y - b.y) === 1
-
-/**
- * A diagonal attack passes the corner the two squares share: no wall (doors included, open or
- * closed) may touch it, on either side (decided with the user). Figures there do not block it.
- */
-function openCorner(state: GameState, a: Coord, b: Coord): boolean {
-  const { board } = state.setup
-  const sideA = { x: b.x, y: a.y }
-  const sideB = { x: a.x, y: b.y }
-  return ![
-    [a, sideA],
-    [sideA, b],
-    [a, sideB],
-    [sideB, b],
-  ].some(([p, q]) => hasBoardWall(board, p, q))
-}
-
 /**
  * Every attack the active hero can make: adjacent monsters (no wall in between) with any weapon
  * but a crossbow, or with the class dice when no such weapon is carried; monsters diagonally next
@@ -65,18 +58,22 @@ export function attackOptions(state: GameState): AttackOption[] {
   return livingMonsters(state)
     .filter((m) => state.revealedMonsters.has(m.id))
     .flatMap((m): AttackOption[] => {
-      if (isAdjacent(m.position, hero.position)) {
-        if (isEdgeClosed(state, m.position, hero.position)) return []
+      // A large monster can be attacked through any of its squares (decided with the user).
+      const squares = monsterSquares(m)
+      const adjacent = squares.filter((c) => isAdjacent(c, hero.position))
+      if (adjacent.length > 0) {
+        if (adjacent.every((c) => isEdgeClosed(state, c, hero.position))) return []
         if (melee.length === 0) return [{ monsterId: m.id, dice: classDice, ranged: false, thrown: false }]
         return melee.map((w) => ({ monsterId: m.id, weapon: w.item, dice: w.weapon.attack, ranged: false, thrown: false }))
       }
-      if (isDiagonal(m.position, hero.position)) {
-        if (!openCorner(state, hero.position, m.position)) return []
+      const diagonal = squares.filter((c) => isDiagonal(c, hero.position))
+      if (diagonal.length > 0) {
+        if (!diagonal.some((c) => openCorner(state, hero.position, c))) return []
         return melee
           .filter((w) => w.weapon.diagonal)
           .map((w) => ({ monsterId: m.id, weapon: w.item, dice: w.weapon.attack, ranged: false, thrown: false }))
       }
-      if (ranged.length === 0 || !inLineOfFire(state, hero.position, m.position)) return []
+      if (ranged.length === 0 || !squares.some((c) => inLineOfFire(state, hero.position, c))) return []
       return ranged.map((w) => ({
         monsterId: m.id,
         weapon: w.item,
