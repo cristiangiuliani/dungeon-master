@@ -8,6 +8,8 @@ import { DEFAULT_ROSTER, DungeonDatabase } from './database'
 import { createSavedGame, deleteGame, getGame, listGames, saveGame, saveLog } from './games'
 import { addHero, deleteHero, listHeroes } from './heroes'
 import { acceptOldDeaths, dropWanderingAttacks, upgradeLog } from './migrations'
+import { deleteQuest, listQuests, saveQuest } from './quests'
+import { newQuest } from '../engine/questEdit'
 
 let db: DungeonDatabase
 let count = 0
@@ -207,5 +209,20 @@ describe('hero roster', () => {
   it('a hero needs a name', async () => {
     openDb()
     await expect(addHero(db, { id: 'x', name: '  ', heroClass: 'elf', createdAt: 1 })).rejects.toThrow(/name/)
+  })
+})
+
+describe('saved quests', () => {
+  it('quests are saved as they are edited and listed from the most recent', async () => {
+    openDb()
+    const quest = newQuest('q1', 'First', 'orc')
+    await saveQuest(db, quest, 1)
+    await saveQuest(db, newQuest('q2', 'Second', 'orc'), 2)
+    await saveQuest(db, { ...quest, title: 'First, edited' }, 3)
+    const saved = await listQuests(db)
+    expect(saved.map((q) => q.quest.title)).toEqual(['First, edited', 'Second'])
+    expect(saved[0]).toMatchObject({ createdAt: 1, updatedAt: 3 })
+    await deleteQuest(db, 'q1')
+    expect((await listQuests(db)).map((q) => q.id)).toEqual(['q2'])
   })
 })

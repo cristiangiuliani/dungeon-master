@@ -1,4 +1,4 @@
-import { isOnBoard } from './board'
+import { areaAt, isOnBoard } from './board'
 import { type Coord, isAdjacent, neighbors, sameSquare } from './coords'
 import { planMonster } from './monsterAI'
 import { furnitureSquares, stairsSquares, type QuestDoor } from './quest'
@@ -331,7 +331,26 @@ export function fallingBlockExits(state: GameState): Coord[] {
 function endMovement(state: GameState): ActionResult {
   const error = endMovementError(state)
   if (error) return fail(error)
-  return succeed({ ...state, movement: null, heroTurn: { ...state.heroTurn, moved: true } })
+  return succeed({ ...keepPowersIfShutIn(state), movement: null, heroTurn: { ...state.heroTurn, moved: true } })
+}
+
+/**
+ * A hero who went through a wall into a room with no known door (decided with the user) keeps
+ * Pass Through Rock for the next movement too, until they get out: otherwise they would be shut in.
+ * Secret doors not found yet count as wall.
+ */
+function keepPowersIfShutIn(state: GameState): GameState {
+  const movement = state.movement
+  if (!movement?.through?.walls) return state
+  const hero = state.heroes.find((h) => h.id === movement.heroId)!
+  if (hero.dead) return state
+  const area = areaAt(state.setup.board, hero.position)
+  if (area.kind !== 'room') return state
+  const inArea = (c: Coord) => areaAt(state.setup.board, c).id === area.id
+  const hasDoor = state.setup.quest.doors.some((d) => state.revealedDoors.has(d.id) && (inArea(d.a) || inArea(d.b)))
+  if (hasDoor) return state
+  const powers = { walls: true, monsters: state.nextMovement.get(hero.id)?.monsters ?? false }
+  return { ...state, nextMovement: new Map(state.nextMovement).set(hero.id, powers) }
 }
 
 function openDoor(state: GameState, doorId: string): ActionResult {
@@ -356,7 +375,9 @@ function endTurn(state: GameState): ActionResult {
 }
 
 /** Passes the turn to the next living hero; after the last one, the monsters act. */
-function nextHero(state: GameState): GameState {
+function nextHero(previous: GameState): GameState {
+  // A movement still open here was stopped by a trap.
+  const state = keepPowersIfShutIn(previous)
   const index = state.heroes.findIndex((h) => h.id === state.activeHeroId)
   const next = state.heroes.slice(index + 1).find((h) => !h.dead)
   if (next) return { ...state, activeHeroId: next.id, heroTurn: { moved: false, acted: false }, movement: null }

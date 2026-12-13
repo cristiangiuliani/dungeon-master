@@ -188,3 +188,31 @@
   text-anchor: middle;
   dominant-baseline: central;
 }
+
+/* Quest editor */
+.doorSecret {
+  fill: #8e44ad;
+  stroke: #2b1b0e;
+  stroke-width: 0.04;
+  stroke-dasharray: 0.12 0.06;
+}
+
+.trapEditor {
+  fill: #e67e22;
+  stroke: #6e2c00;
+  stroke-width: 0.05;
+  opacity: 0.9;
+}
+
+.treasure {
+  fill: #d4ac0d;
+  stroke: #7d6608;
+  stroke-width: 0.05;
+}
+
+.furnitureLabel {
+  font-size: 0.26px;
+  fill: #f5e6c8;
+  text-anchor: middle;
+  pointer-events: none;
+}

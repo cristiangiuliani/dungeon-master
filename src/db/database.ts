@@ -1,6 +1,7 @@
 import Dexie, { type EntityTable, type Transaction } from 'dexie'
 import { HERO_CLASSES } from '../data/rules'
 import { type GameAction, type GameSetup, type Phase, replay } from '../engine/game'
+import type { Quest } from '../engine/quest'
 import { acceptOldDeaths, dropWanderingAttacks, upgradeLog } from './migrations'
 
 /** What the game list shows without replaying the log. */
@@ -31,6 +32,14 @@ export interface SavedHero {
   readonly createdAt: number
 }
 
+/** A quest made in the editor. Saved as it is edited: an invalid quest is a draft that cannot be played yet. */
+export interface SavedQuest {
+  readonly id: string
+  readonly quest: Quest
+  readonly createdAt: number
+  readonly updatedAt: number
+}
+
 export const DEFAULT_ROSTER: readonly SavedHero[] = HERO_CLASSES.map((c, i) => ({
   id: `default-${c.id}`,
   name: c.name,
@@ -41,6 +50,7 @@ export const DEFAULT_ROSTER: readonly SavedHero[] = HERO_CLASSES.map((c, i) => (
 export class DungeonDatabase extends Dexie {
   games!: EntityTable<SavedGame, 'id'>
   heroes!: EntityTable<SavedHero, 'id'>
+  quests!: EntityTable<SavedQuest, 'id'>
 
   constructor(name = 'dungeon-master') {
     super(name)
@@ -120,5 +130,7 @@ export class DungeonDatabase extends Dexie {
             }
           }),
       )
+    // Quests made in the editor.
+    this.version(9).stores({ games: 'id, updatedAt', heroes: 'id, createdAt', quests: 'id, updatedAt' })
   }
 }

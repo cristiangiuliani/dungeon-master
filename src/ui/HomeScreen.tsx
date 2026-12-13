@@ -9,7 +9,7 @@ import styles from './Menu.module.css'
 const className = (game: SavedGame, id: string) => game.setup.rules.heroClasses.find((c) => c.id === id)?.name ?? id
 
 /** Opening screen: saved games to continue, and the way to a new game. */
-export function HomeScreen({ onNewGame }: { onNewGame: () => void }) {
+export function HomeScreen({ onNewGame, onQuests }: { onNewGame: () => void; onQuests: () => void }) {
   const openGame = useGameStore((s) => s.openGame)
   const [games, setGames] = useState<SavedGame[] | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -41,9 +41,14 @@ export function HomeScreen({ onNewGame }: { onNewGame: () => void }) {
           <p className={styles.subtitle}>Virtual game master compatible with HeroQuest</p>
         </header>
 
-        <button type="button" className={styles.primary} onClick={onNewGame}>
-          New game
-        </button>
+        <div className={styles.row}>
+          <button type="button" className={`${styles.primary} ${styles.grow}`} onClick={onNewGame}>
+            New game
+          </button>
+          <button type="button" onClick={onQuests}>
+            Quests
+          </button>
+        </div>
 
         {error && <p className={styles.error}>{error}</p>}
 

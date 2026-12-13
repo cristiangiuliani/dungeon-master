@@ -5,6 +5,9 @@ import { DEFAULT_RULES, elementName, HERO_CLASSES, heroClass, SPELL_ELEMENTS, SP
 import { db } from '../db'
 import type { SavedHero } from '../db/database'
 import { addHero, deleteHero, listHeroes } from '../db/heroes'
+import { listQuests } from '../db/quests'
+import type { Quest } from '../engine/quest'
+import { validateQuest } from '../engine/questValidation'
 import { partyError, suggestedSpellElements } from '../engine/party'
 import type { HeroSetup } from '../engine/game'
 import { useGameStore } from '../store/gameStore'
@@ -21,14 +24,23 @@ export function NewGameScreen({ onBack }: { onBack: () => void }) {
   const [elementChoices, setElementChoices] = useState<Record<string, string[]>>({})
   const [error, setError] = useState<string | null>(null)
 
+  const [savedQuests, setSavedQuests] = useState<Quest[]>([])
+
   const reload = useCallback(() => {
     listHeroes(db)
       .then(setRoster)
       .catch(() => setError('Could not read the heroes'))
   }, [])
   useEffect(reload, [reload])
+  // Only quests ready to play: drafts with problems stay in the editor.
+  useEffect(() => {
+    listQuests(db)
+      .then((saved) => setSavedQuests(saved.map((s) => s.quest).filter((q) => validateQuest(STANDARD_BOARD, q).length === 0)))
+      .catch(() => setError('Could not read the quests'))
+  }, [])
 
-  const quest = QUESTS.find((q) => q.id === questId)!
+  const quests = [...savedQuests, ...QUESTS]
+  const quest = quests.find((q) => q.id === questId) ?? QUESTS[0]
   const partyHeroes = party.map((id) => roster.find((h) => h.id === id)!).filter(Boolean)
   const baseSetups = partyHeroes.map(({ id, name, heroClass }) => ({ id, name, heroClass }))
   const suggested = suggestedSpellElements(baseSetups, DEFAULT_RULES)
@@ -85,10 +97,10 @@ export function NewGameScreen({ onBack }: { onBack: () => void }) {
         <section className={styles.section}>
           <h2>Quest</h2>
           <ul className={styles.list}>
-            {QUESTS.map((q) => (
-              <li key={q.id} className={`${styles.item} ${q.id === questId ? styles.itemSelected : ''}`}>
+            {quests.map((q) => (
+              <li key={q.id} className={`${styles.item} ${q.id === quest.id ? styles.itemSelected : ''}`}>
                 <label className={`${styles.check} ${styles.grow}`}>
-                  <input type="radio" name="quest" checked={q.id === questId} onChange={() => setQuestId(q.id)} />
+                  <input type="radio" name="quest" checked={q.id === quest.id} onChange={() => setQuestId(q.id)} />
                   <span className={styles.name}>{q.title}</span>
                 </label>
               </li>

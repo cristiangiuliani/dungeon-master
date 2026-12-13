@@ -29,11 +29,20 @@ The board is physical, but to compute what heroes can see the app must know thei
 ## Functional modules
 
 ### 1. Quest editor
-- 26×19 grid with the fixed board layout (predefined rooms and corridors, as on the physical board).
-- Tools: doors (normal/secret), blocked squares/rubble, furniture (table, throne, chest, cupboard…), monsters, traps (pit, spear, falling block), specific treasure/items in a piece of furniture, stairs (entrance/exit).
-- The quest's **wandering monster** type.
-- Texts: narrative introduction, objective, per-room notes (read when the room is revealed), victory condition.
-- Save, duplicate, validate (e.g. "the exit stairs are missing").
+- Reached from the home screen ("Quests"): the quests made on the device (Edit, Duplicate, Delete confirmed, each marked "Ready to play" or as a draft with its problems) and the built-in quests, which cannot be changed: they can only be duplicated, and the copy edited (decided with the user).
+- 26×19 grid with the fixed board layout (predefined rooms and corridors, as on the physical board); the whole quest is shown, nothing hidden.
+- Touch first: pick a tool, then tap the board.
+  - Door / secret door: tap a wall close to the edge between two squares; tapping it again removes the door, the other tool switches it between normal and secret.
+  - Monster (type picked from the rules pack), rubble: tap a free square. A trap may lie under a monster, never under the stairs, furniture or rubble.
+  - Furniture (type, turned or not): tap its top-left square; it must stand inside one room.
+  - Trap (type): tap a floor square, or a piece of furniture to trap it (sprung by a treasure search there).
+  - Stairs: tap the top-left square of the 2×2 stairs where the heroes start; they cannot cross a wall. A new quest has them in the central room.
+  - Treasure: tap a room to list, add (description, optional gold) or remove its quest treasure.
+  - Erase: removes the top thing on a square (monster, then trap, then furniture, then rubble).
+- Title and the quest's **wandering monster** type. Undo of the last edits while the editor is open.
+- Every change is saved at once; the check panel lists the problems (overlaps, furniture across walls, untitled quest…). A quest with problems is a draft: only quests ready to play appear in the new game screen.
+- Next step: texts (narrative introduction shown at the start, objective always at hand, per-room notes shown when the room is revealed) and victory (see End of quest).
+- Later: export/import of quests as files (roadmap, Extras).
 
 ### 2. Procedural generator
 - Parameters: number of heroes, difficulty, length, theme (undead, orcs, mixed), objective (kill the boss / retrieve the item / escape).
@@ -43,7 +52,7 @@ The board is physical, but to compute what heroes can see the app must know thei
 ### 3. Game engine (session)
 - **Setup**: choose quest and heroes; the app shows what to place at the start (stairs, heroes).
   - The app opens on the list of saved games (quest, heroes, round or "Lost", last played), each with Continue and Delete (confirmed), plus "New game".
-  - New game: pick a quest (only the sample quest until the editor exists), then 1 to 4 heroes (at most one per stairs square) from the **hero roster** saved on the device: each hero has a name and a class, is created once and reused in later games. The roster starts with one hero per base class (Barbarian, Dwarf, Elf, Wizard), also added to rosters saved before they existed; they can be deleted like any other. Deleting a roster hero never changes games already started.
+  - New game: pick a quest (the quests ready to play made in the editor, then the built-in ones), then 1 to 4 heroes (at most one per stairs square) from the **hero roster** saved on the device: each hero has a name and a class, is created once and reused in later games. The roster starts with one hero per base class (Barbarian, Dwarf, Elf, Wizard), also added to rosters saved before they existed; they can be deleted like any other. Deleting a roster hero never changes games already started.
   - By default each hero has a different class, as in the base game (one miniature per class). A "house rule" option allows two heroes of the same class.
   - The chosen heroes are put in turn order (left to right around the table) with up/down arrows.
 - **Reveal**: when a hero enters a room → the whole room is revealed; in corridors → straight line of sight up to walls/closed doors. The app highlights **what to place** on the board (doors, monsters, furniture).
@@ -86,6 +95,7 @@ The board is physical, but to compute what heroes can see the app must know thei
     - Spell list (names, elements, effects) in the default rules pack, from the original game: **to be checked against the First Light cards** (sources disagree on the elements of Courage, Genie and Veil of Mist). Sleep's wake roll is also unverified.
     - **Pass Through Rock and Veil of Mist** (decided with the user): the effect lasts for the target hero's **next movement** only, used or not: cast on oneself before moving, it is this turn's movement; otherwise the next one.
       - Pass Through Rock: the hero moves through walls and closed doors, secret doors not yet found included, and through rubble (rock), but cannot stop on rubble. Furniture (wood) still blocks. Entering a room through a wall reveals it at once, monsters included, as through a door. The official rules are unclear here (one reading lets heroes enter rooms only through doors); the user chose this one.
+      - A hero who ends a movement in a room with no known door (secret doors not found yet count as wall) keeps Pass Through Rock for the next movement too, until they get out, so they are never shut in.
       - Stepping through a wall onto furniture, or a monster, not seen yet: the step does not happen, the app shows only that piece of furniture (or that monster) and the hero keeps every movement point, to go round it through a free square or try another wall. The board never marks such a square as blocked beforehand.
       - Veil of Mist: the hero moves through monsters' squares but cannot stop on them, as with teammates. Traps on the squares crossed spring as usual, except a trap under a monster: the monster knows it and keeps it blocked while standing on it, so it does not spring (it is armed again once the monster moves).
       - The last step of a movement cannot end where the hero may not stop (a step that reveals something cannot be undone).
@@ -110,7 +120,7 @@ The board is physical, but to compute what heroes can see the app must know thei
   - Games started before potions existed keep their old rules pack, without potions.
 - **Hero at 0 body points** (First Light): the hero dies at once unless they can still save themself; then play stops and only they can act: drink a healing potion, or, in their own turn and before acting, cast a healing spell on themself. Other heroes' potions and spells cannot save them. If they are not saved ("the hero dies" button), they die and the app reminds players to remove the miniature.
 - **A fallen hero's gold and items** (and thrown weapons, see above) stay on their square, marked on the map, until a hero picks them up: in their own turn, without using the action, from anywhere in the same room or in the corridor squares they can see. They are never lost, even if no hero is there when the hero dies (decided with the user: heroes can come back for them).
-- **End of quest**: victory when the objective is achieved and all surviving heroes are back on the stairs; defeat if all heroes die.
+- **End of quest**: victory when the objective is achieved and all surviving heroes are back on the stairs; defeat if all heroes die. Victory is not in the app yet: the players will be asked whether the objective is achieved (decided with the user), then the app checks the stairs.
 - **State**: body/mind points of heroes and monsters, killed monsters (to remove from the board), searched rooms, discovered traps.
 - **Mind points**: kept on the hero sheet; used only by effects that involve them (some traps and spells), entered manually.
 - **Undo last action**: to fix input mistakes (e.g. wrong damage), even after the turn has passed, thanks to the game log.

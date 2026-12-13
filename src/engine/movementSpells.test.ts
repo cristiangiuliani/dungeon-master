@@ -59,6 +59,14 @@ describe('Pass Through Rock', () => {
     expect(stepError(state, { x: 2, y: 0 })).not.toBeNull()
   })
 
+  it('a hero shut in a room with no known door keeps the power for the next movement', () => {
+    const inRoom = [cast('rock'), move(3), ...steps([1, 0], [1, 1], [1, 2]), { type: 'endMovement' } as const]
+    const shutIn = play(withParty([mage]), inRoom)
+    expect(shutIn.nextMovement.get('mage')).toEqual({ walls: true, monsters: false })
+    const door = { id: 'd1', a: { x: 3, y: 1 }, b: { x: 3, y: 2 } }
+    expect(play(withParty([mage], { doors: [door] }), inRoom).nextMovement.has('mage')).toBe(false)
+  })
+
   it('furniture still blocks the hero', () => {
     const chest = { id: 'f1', type: 'chest', at: { x: 1, y: 0 }, width: 1, height: 1 }
     const state = play(withParty([mage], { furniture: [chest] }), [cast('rock'), move(3)])
