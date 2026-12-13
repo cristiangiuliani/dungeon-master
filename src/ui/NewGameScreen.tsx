@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { STANDARD_BOARD } from '../data/board'
+import { GENERATED_QUESTS } from '../data/generatedQuests'
 import { QUESTS } from '../data/quests'
 import { DEFAULT_RULES, elementName, HERO_CLASSES, heroClass, SPELL_ELEMENTS, SPELLS } from '../data/rules'
 import { db } from '../db'
@@ -44,7 +45,7 @@ export function NewGameScreen({ onBack }: { onBack: () => void }) {
       .catch(() => setError('Could not read the quests'))
   }, [])
 
-  const quests = [...savedQuests, ...QUESTS]
+  const quests = [...savedQuests, ...GENERATED_QUESTS, ...QUESTS]
   const quest = quests.find((q) => q.id === questId) ?? QUESTS[0]
   const partyHeroes = party.map((id) => roster.find((h) => h.id === id)!).filter(Boolean)
   const baseSetups = partyHeroes.map(({ id, name, heroClass }) => ({ id, name, heroClass }))

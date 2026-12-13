@@ -10,7 +10,8 @@
     "lint": "oxlint",
     "test": "vitest run",
     "test:watch": "vitest",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "quest:compile": "node scripts/compile-draft.mjs"
   },
   "dependencies": {
     "dexie": "^4.4.7",

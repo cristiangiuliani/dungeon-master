@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useState } from 'react'
 import { STANDARD_BOARD } from '../data/board'
+import { GENERATED_QUEST_PROBLEMS, GENERATED_QUESTS } from '../data/generatedQuests'
 import { QUESTS } from '../data/quests'
-import { MONSTER_TYPES } from '../data/rules'
+import { FURNITURE_TYPES, MONSTER_TYPES, TRAP_TYPES } from '../data/rules'
 import { db } from '../db'
 import type { SavedQuest } from '../db/database'
 import { deleteQuest, listQuests, saveQuest } from '../db/quests'
 import { type Quest, upgradeQuest } from '../engine/quest'
 import { copyQuest, newQuest } from '../engine/questEdit'
+import { shuffleQuest } from '../engine/questDraft'
 import { parseQuestFile, questFileName, questToFile } from '../engine/questFile'
 import { uniqueName } from '../engine/names'
 import { validateQuest } from '../engine/questValidation'
@@ -36,7 +38,7 @@ export function QuestsScreen({ onBack, onEdit }: { onBack: () => void; onEdit: (
   useEffect(reload, [reload])
 
   /** Titles in use, the built-in quests' included: a new quest never repeats one. */
-  const takenTitles = async () => [...(await listQuests(db)).map((q) => q.quest.title), ...QUESTS.map((q) => q.title)]
+  const takenTitles = async () => [...(await listQuests(db)).map((q) => q.quest.title), ...QUESTS.map((q) => q.title), ...GENERATED_QUESTS.map((q) => q.title)]
 
   const create = async (quest: Quest) => {
     try {
@@ -70,6 +72,28 @@ export function QuestsScreen({ onBack, onEdit }: { onBack: () => void; onEdit: (
     reload()
   }
 
+  /**
+   * A new quest from the same draft with everything on other squares, to play it again without
+   * knowing where things are: it is saved without opening the editor, which would show the map.
+   */
+  const shuffle = async (quest: Quest) => {
+    const ctx = { board: STANDARD_BOARD, monsters: MONSTER_TYPES, traps: TRAP_TYPES, furniture: FURNITURE_TYPES, id: crypto.randomUUID() }
+    const result = shuffleQuest(quest, ctx, Math.floor(Math.random() * 2 ** 31))
+    if (!result.ok) {
+      setError(`Could not shuffle "${quest.title}": ${result.errors.join('; ')}`)
+      return
+    }
+    try {
+      const title = uniqueName(result.quest.title, await takenTitles())
+      await saveQuest(db, { ...result.quest, title }, Date.now())
+      setError(null)
+      setImported([`Shuffled into "${title}": ready to play, open it in the editor only if you want to see the map`])
+      reload()
+    } catch {
+      setError('Could not save the quest')
+    }
+  }
+
   const remove = async (id: string) => {
     await deleteQuest(db, id)
     setDeleting(null)
@@ -101,6 +125,12 @@ export function QuestsScreen({ onBack, onEdit }: { onBack: () => void; onEdit: (
         <section className={styles.section}>
           <h2>Your quests</h2>
           {quests?.length === 0 && <p className={styles.hint}>No quests yet: create one, or duplicate a built-in quest.</p>}
+          {quests?.some((q) => q.quest.draft) && (
+            <p className={styles.hint}>
+              Shuffle makes a new copy of a generated quest, with the same contents in other rooms and on other squares. It starts from the
+              generated draft: changes made in the editor are not carried over.
+            </p>
+          )}
           <ul className={styles.list}>
             {quests?.map(({ id, quest, updatedAt }) => (
               <li key={id} className={styles.item}>
@@ -127,6 +157,11 @@ export function QuestsScreen({ onBack, onEdit }: { onBack: () => void; onEdit: (
                     <button type="button" onClick={() => duplicate(quest)}>
                       Duplicate
                     </button>
+                    {quest.draft && (
+                      <button type="button" title="A new quest with the same contents in other rooms and squares" onClick={() => shuffle(quest)}>
+                        Shuffle
+                      </button>
+                    )}
                     <button type="button" onClick={() => downloadFile(questFileName(quest), questToFile(quest))}>
                       Export
                     </button>
@@ -139,6 +174,34 @@ export function QuestsScreen({ onBack, onEdit }: { onBack: () => void; onEdit: (
             ))}
           </ul>
         </section>
+
+        {(GENERATED_QUESTS.length > 0 || GENERATED_QUEST_PROBLEMS.length > 0) && (
+          <section className={styles.section}>
+            <h2>Generated quests</h2>
+            <p className={styles.hint}>
+              Quests written by the AI into the generated-quests folder: ready to play, they cannot be changed here. Shuffle
+              makes a copy among your quests with the same contents in other rooms and on other squares.
+            </p>
+            {GENERATED_QUEST_PROBLEMS.map((problem) => (
+              <p key={problem} className={styles.error}>
+                {problem}
+              </p>
+            ))}
+            <ul className={styles.list}>
+              {GENERATED_QUESTS.map((quest) => (
+                <li key={quest.id} className={styles.item}>
+                  <div className={`${styles.grow} ${styles.name}`}>{quest.title}</div>
+                  <button type="button" onClick={() => shuffle(quest)}>
+                    Shuffle
+                  </button>
+                  <button type="button" onClick={() => duplicate(quest)}>
+                    Duplicate
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
 
         <section className={styles.section}>
           <h2>Built-in quests</h2>

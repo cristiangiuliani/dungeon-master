@@ -1,4 +1,5 @@
 import { coord, damaged, FileError, fileSlug, int, isRecord, list, optCoord, optStr, readFile, record, str, withOptional } from './fileRead'
+import { readDraft } from './questDraft'
 import type {
   NoteTrigger,
   ObjectiveGoal,
@@ -139,5 +140,6 @@ export function readQuest(v: unknown): Quest {
     roomNames: readRoomNames(r.roomNames),
     entranceDoor: optCoord(r.entranceDoor, 'The entrance door'),
     exitDoor: optCoord(r.exitDoor, 'The exit door'),
+    draft: r.draft === undefined ? undefined : readDraft(r.draft),
   })
 }

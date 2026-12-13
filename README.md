@@ -15,5 +15,6 @@ Unofficial virtual game master for HeroQuest-compatible board games. See [DESIGN
 | `npm test` | Run the tests once |
 | `npm run test:watch` | Run the tests in watch mode |
 | `npm run preview` | Serve the production build |
+| `npm run quest:compile -- <draft>` | Compile a quest draft (written by an AI model) into a quest file in `generated-quests/`, which the app loads by itself; `--board` lists the rooms and type ids |
 
 Games are saved automatically in the browser (IndexedDB) on the device where they are played.

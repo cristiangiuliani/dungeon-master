@@ -15,7 +15,7 @@ Game rules follow **HeroQuest: First Light** first; where it is silent or unclea
 | Device | A single tablet/PC shared in the middle of the table |
 | Map | Board grid (26×19) with fixed rooms and corridors |
 | Physical vs digital | Real board and miniatures; the app tells players what to place |
-| Generation | Procedural generator (offline, free), no LLM |
+| Generation | Quest drafts written by an AI model outside the app, then a procedural generator (offline, free); the app turns a draft into squares (decided with the user) |
 | Monsters | The app decides their moves and gives instructions; players move the miniatures and enter results |
 | Imported images | Not needed |
 
@@ -64,16 +64,25 @@ The board is physical, but to compute what heroes can see the app must know thei
 - **Unique titles** (decided with the user): a quest created, duplicated or imported whose title is already used (by a quest of the device or a built-in one, case ignored) gets " (copy)", then " (copy 2)", " (copy 3)"… A copy of a copy counts from the original title. Renaming in the editor is free.
 - **Export and import of quests as files**, to keep a copy or move quests between devices: each quest of the device has an "Export" button that saves it as a `.quest.json` file (JSON with a format name and version). "Import quest files" reads one or more such files: each becomes a new quest with an id of its own, never replacing one already there, and opens as a draft if it does not pass validation. Files are checked field by field and unknown fields are dropped; a file that is not a quest, is damaged or comes from a newer version of the app is refused with the reason.
 
-### 2. Procedural generator
-- Parameters: number of heroes, difficulty, length, theme (undead, orcs, mixed), objective (kill the boss / retrieve the item / escape).
-- Picks a path of connected rooms, places doors, distributes monsters within a difficulty "budget", traps in corridors, treasure.
-- The result opens in the editor for manual tweaks.
+### 2. Quest generation: drafts, AI and procedural
+- **Quest drafts** (decided with the user): AI models write good stories but place things badly on a grid, so they never write squares. A draft (`.questdraft.json`, format `dungeon-master-quest-draft`) says what the quest holds by area: title, introduction, general notes, start area (a room letter or "corridor") and optional separate exit, wandering monster, reward, objective (treasure, monster or other), and for each room its name, a note read when it is revealed, monsters (type, count, the boss of a monster objective), furniture (type, optional trap inside), floor traps and a treasure (the treasure of a treasure objective is marked; a single treasure counts as marked). Doors join two areas (room–room or room–corridor), possibly secret. Monsters and traps in the corridor are placed next to a named room. Chat answers wrapped in text or a code block are read too.
+- **The app compiles a draft into a quest**, with a seed so the result is repeatable: stairs on 2×2 free squares of their area, each door on a free wall square pair between its two areas, furniture against a wall when possible, never next to a door and never cutting the room's free squares in two (rotated if needed), then monsters (a large monster on two squares in a line) and floor traps on free squares, a room note as a letter on the room's top-right free square. Every room of the draft and the exit must be reachable from the start through the doors. No rubble. Errors say what to change (e.g. which areas a room touches, which types exist), so the draft can be fixed and tried again; the result must pass the editor's validation.
+- **Shuffle** (decided with the user): a quest made from a draft keeps its draft. In the quest list such a quest has a "Shuffle" button that makes a **new** quest (title with " (copy)"…, as for duplicates) from the same draft with a new random seed, so a quest already played can be played again without knowing where things are. It moves **the rooms too**: each room of the draft (with its name, note and contents) goes to another room of the board, chosen at random so that rooms joined by a door still touch and each room is large enough for what it holds; then everything gets new squares. Same contents, texts and connections between rooms; the path may get longer or shorter. When no other rooms fit the draft, the rooms stay and only the squares change. The layout is always different from the shuffled quest's. It starts from the draft, so changes made in the editor are not carried over; the editor is not opened, so the players do not see the map.
+- **Generated quests folder** (decided with the user): the app loads by itself every `.quest.json` in `generated-quests/` when it starts (the dev server reloads on change), with no import. They are listed in a "Generated quests" section of the quest list, read-only like the built-in quests, with "Shuffle" and "Duplicate" (the copy goes among the device's quests), and can be picked in "New game". A file that does not read or does not pass validation is left out, and the quest list says why. The folder is committed for now; at the end of development only the good quests stay, as examples.
+- **Ways to get a draft** (decided with the user, in this order):
+  1. the `generate-quest` Claude Code skill: asks theme, objective, length, difficulty and language, writes the draft in `generated-quests/`, compiles it with `npm run quest:compile` and fixes it until it compiles, leaving a `.quest.json` next to it;
+  2. later, a "copy AI prompt" button in the app, for players who do not use Claude Code: any chat model from the tablet;
+  3. further on, local models, only as a study on a separate branch. A remote API is not planned.
+- **Procedural generator** (after the AI drafts, reusing the same compiler):
+  - Parameters: number of heroes, difficulty, length, theme (undead, orcs, mixed), objective (kill the boss / retrieve the item / escape).
+  - Picks a path of connected rooms and writes a draft: doors, monsters within a difficulty "budget", traps in corridors, treasure.
+  - The result opens in the editor for manual tweaks.
 
 ### 3. Game engine (session)
 - **Setup**: choose quest and heroes; the app shows what to place at the start (stairs, heroes).
   - The app opens on the list of saved games (quest, heroes, round or "Lost", last played), each with Continue, Export and Delete (confirmed), plus "New game".
   - **Export and import of saved games**: "Export" saves a game as a `.game.json` file (its whole setup, the board as its text layout, and the action log). "Import saved games" reads one or more such files: every field is checked, then the whole log is replayed; a game that cannot be replayed by this version of the app is refused. Each imported game is added as a new one, never replacing a game on the device, and shows as last played.
-  - New game: pick a quest (the quests ready to play made in the editor, then the built-in ones), then 1 to 4 heroes (at most one per stairs square) from the **hero roster** saved on the device: each hero has a name and a class, is created once and reused in later games. The roster starts with one hero per base class (Barbarian, Dwarf, Elf, Wizard), also added to rosters saved before they existed; they can be deleted like any other. Deleting a roster hero never changes games already started.
+  - New game: pick a quest (the quests ready to play made in the editor, then the generated ones, then the built-in ones), then 1 to 4 heroes (at most one per stairs square) from the **hero roster** saved on the device: each hero has a name and a class, is created once and reused in later games. The roster starts with one hero per base class (Barbarian, Dwarf, Elf, Wizard), also added to rosters saved before they existed; they can be deleted like any other. Deleting a roster hero never changes games already started.
   - **Export and import of heroes**: "Export heroes" saves the whole roster (names and classes) as a `.heroes.json` file; "Import heroes" adds the heroes of one or more such files to the roster, a name already there getting " (copy)", " (copy 2)"… as for quests. A file with a class the app does not know is refused.
   - By default each hero has a different class, as in the base game (one miniature per class). A "house rule" option allows two heroes of the same class.
   - The chosen heroes are put in turn order (left to right around the table) with up/down arrows.
@@ -178,7 +187,7 @@ All done: quest texts, victory, the dragon, healing hearth, sly storage, unthrea
 ## Roadmap
 1. **MVP "play one quest"**: basic rules pack, manual editor, engine with room/corridor reveal, searches, traps, hero spells, potions, weapons and ranged attacks, monster turn (nearest hero), undo, game saving.
 2. **Gameplay quality**: **spellcasting monsters** (spell list per monster in the rules pack; the app decides when to use them), special items.
-3. **Procedural generator**.
+3. **Quest generation**: AI drafts compiled by the app, then the procedural generator.
 4. **Campaign**: persistent heroes, resurrection, shop between quests.
 5. **Extras** (future, not in the first version): text read aloud, music and sound effects, offline use installed on the tablet (PWA).
 

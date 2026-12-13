@@ -1,0 +1,32 @@
+{
+  "format": "dungeon-master-quest-draft",
+  "version": 1,
+  "draft": {
+    "title": "The Drowned Chapel",
+    "intro": "When the river burst its banks last spring, the old chapel on the hill sank into the mud. Now the villagers hear a bell ringing under the ground at night, and the dead from the churchyard are missing from their graves. The village elder begs you to go down through the crypt stairs, find the drowned priest who rings the bell, and put him to rest for good.",
+    "generalNotes": "The floor is wet and slippery, but this changes nothing in the rules.",
+    "start": "corridor",
+    "exit": "T",
+    "wanderingMonster": "zombie",
+    "rewardGold": 120,
+    "objective": { "text": "Destroy the drowned priest, then leave by the exit stairs.", "goal": "monster" },
+    "rooms": [
+      { "room": "F", "name": "Vestry", "note": "Rotten robes hang from hooks. Something moves behind them.", "monsters": [{ "type": "skeleton", "count": 2 }], "furniture": ["cupboard"] },
+      { "room": "G", "name": "Flooded nave", "note": "Water reaches your ankles. Two shapes rise slowly from the pews.", "monsters": [{ "type": "zombie", "count": 2 }], "furniture": ["tomb"], "traps": ["pit"] },
+      { "room": "I", "name": "Reliquary", "monsters": [{ "type": "skeleton", "count": 1 }], "furniture": [{ "type": "chest", "trap": "spear" }], "treasure": { "description": "Silver chalice", "gold": 40 } },
+      { "room": "J", "name": "Bell chamber", "note": "A green bell hangs from the ceiling. Under it waits a figure in a priest's robe, dripping wet.", "monsters": [{ "type": "mummy", "count": 1, "boss": true }, { "type": "zombie", "count": 1 }], "furniture": ["throne"] },
+      { "room": "U", "name": "Ossuary", "monsters": [{ "type": "skeleton", "count": 2 }], "furniture": ["bookcase"] },
+      { "room": "T", "name": "Crypt stairs", "monsters": [{ "type": "zombie", "count": 1 }] }
+    ],
+    "doors": [
+      { "between": ["corridor", "F"] },
+      { "between": ["F", "G"] },
+      { "between": ["G", "I"], "secret": true },
+      { "between": ["corridor", "J"] },
+      { "between": ["corridor", "U"] },
+      { "between": ["U", "T"] }
+    ],
+    "corridorMonsters": [{ "type": "skeleton", "near": "J" }],
+    "corridorTraps": [{ "type": "pit", "near": "U" }]
+  }
+}

@@ -1,4 +1,5 @@
 import type { Coord } from './coords'
+import type { QuestDraft } from './questDraft'
 
 export interface QuestDoor {
   readonly id: string
@@ -118,6 +119,8 @@ export interface Quest {
   readonly entranceDoor?: Coord
   /** A door on the edge of the board where the heroes leave: the square just inside it. */
   readonly exitDoor?: Coord
+  /** The draft the quest was made from, kept so it can be shuffled into a new layout. */
+  readonly draft?: QuestDraft
 }
 
 /** The 2×2 entrance stairs, when the heroes start on them. */

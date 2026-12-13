@@ -1,0 +1,59 @@
+{
+  "format": "dungeon-master-quest-draft",
+  "version": 1,
+  "draft": {
+    "title": "The Deep Vein",
+    "intro": "The miners of Greystone dug too deep. Three days ago they broke into an old tunnel, and that same night orcs poured out of it and drove them from the mine. The foreman managed to escape, but he left behind the Heart of the Mountain, a fist-sized gem the miners had just pulled from the rock. Without it the village cannot pay its debts before winter. Go down into the mine, find the gem and bring it back.",
+    "generalNotes": "The foreman lends the group a miner's lamp: it changes nothing in the rules, but the heroes will not go down in the dark.",
+    "start": "corridor",
+    "wanderingMonster": "orc",
+    "rewardGold": 100,
+    "objective": { "text": "Find the Heart of the Mountain, then go back to the stairs.", "goal": "treasure" },
+    "rooms": [
+      {
+        "room": "C",
+        "name": "Collapsed gallery",
+        "note": "Broken beams and loose stones cover the floor. Three goblins look up from a pile of stolen tools.",
+        "monsters": [{ "type": "goblin", "count": 3 }],
+        "furniture": ["table"]
+      },
+      {
+        "room": "D",
+        "name": "Ore store",
+        "monsters": [{ "type": "orc", "count": 2 }, { "type": "goblin", "count": 1 }],
+        "furniture": ["cupboard"],
+        "treasure": { "description": "Pouch of copper nuggets", "gold": 25 }
+      },
+      {
+        "room": "B",
+        "name": "Foreman's quarters",
+        "note": "Someone has turned the foreman's desk into a war table. A warrior in black armour studies a map of the mine.",
+        "monsters": [{ "type": "orc", "count": 1 }, { "type": "chaosWarrior", "count": 1 }],
+        "furniture": ["table"]
+      },
+      {
+        "room": "A",
+        "name": "The deep vein",
+        "note": "The walls glitter with ore. In the middle of the room a creature crouches over an iron chest, guarding it.",
+        "monsters": [{ "type": "fimir", "count": 1 }, { "type": "goblin", "count": 2 }],
+        "furniture": [{ "type": "chest", "trap": "spear" }],
+        "treasure": { "description": "The Heart of the Mountain", "objective": true }
+      }
+    ],
+    "doors": [
+      { "between": ["corridor", "C"] },
+      { "between": ["C", "D"] },
+      { "between": ["corridor", "D"] },
+      { "between": ["D", "B"] },
+      { "between": ["B", "A"] }
+    ],
+    "corridorMonsters": [
+      { "type": "orc", "near": "C" },
+      { "type": "orc", "near": "D" }
+    ],
+    "corridorTraps": [
+      { "type": "pit", "near": "C" },
+      { "type": "fallingBlock", "near": "D" }
+    ]
+  }
+}
