@@ -16,6 +16,7 @@ import { HeroTurn } from './HeroTurn'
 import { dropText, heroName, monsterName, potionDescription, spellTargetName, trapName } from './labels'
 import { MonsterTurn } from './MonsterTurn'
 import { DyingHero, HeroPotions } from './Potions'
+import { QuestEnd, QuestInfo } from './QuestInfo'
 import { TrapEffect } from './TrapEffect'
 
 interface GamePanelProps {
@@ -37,6 +38,8 @@ export function GamePanel({ state, history, lastEvents, lastError, dispatch, onU
         <p className={styles.hint}>Round {state.round}</p>
       </header>
 
+      <QuestInfo state={state} started={history.length > 0} dispatch={dispatch} />
+
       <HeroList state={state} dispatch={dispatch} />
 
       {state.pendingDeath ? (
@@ -50,12 +53,7 @@ export function GamePanel({ state, history, lastEvents, lastError, dispatch, onU
           <HeroTurn key={`${state.round}-${state.activeHeroId}`} state={state} dispatch={dispatch} />
         )
       )}
-      {state.phase === 'defeat' && (
-        <section className={styles.defeat}>
-          <h2>Quest lost</h2>
-          <p>All heroes have fallen.</p>
-        </section>
-      )}
+      <QuestEnd state={state} />
 
       <EventList state={state} events={lastEvents} />
 
@@ -123,7 +121,7 @@ function HeroList({ state, dispatch }: { state: GameState; dispatch: (action: Ga
               <div className={styles.heroLine}>
                 <span>{h.name}</span>
                 <span className={styles.stats}>
-                  {h.dead ? 'Dead' : `Body ${h.body}/${cls.body} · Mind ${h.mind}/${cls.mind} · ${h.gold} gold`}
+                  {h.dead ? 'Dead' : h.left ? `Left the dungeon · ${h.gold} gold` : `Body ${h.body}/${cls.body} · Mind ${h.mind}/${cls.mind} · ${h.gold} gold`}
                 </span>
               </div>
               {h.items.length > 0 && <div className={styles.items}>{h.items.join(', ')}</div>}
@@ -257,6 +255,20 @@ function EventList({ state, events }: { state: GameState; events: readonly GameE
         lines.push({ key: `woke-${monster.id}`, text: `The ${monsterName(monster)} wakes up.`, alert: true })
         break
       }
+      case 'noteShown': {
+        const note = quest.notes?.find((n) => n.id === event.noteId)
+        if (note) lines.push({ key: `note-${note.id}`, text: `Note ${note.letter}: ${note.text}`, alert: true })
+        break
+      }
+      case 'objectiveAchieved':
+        lines.push({ key: 'objective', text: 'The objective is achieved! Now the heroes can leave the dungeon.', alert: true })
+        break
+      case 'heroLeft':
+        lines.push({
+          key: `left-${event.heroId}`,
+          text: `The ${heroName(state, event.heroId)} leaves the dungeon ${event.way === 'exit' ? 'through the exit' : 'back through the entrance'}: remove the miniature.`,
+        })
+        break
       case 'revealed':
         for (const id of event.doorIds) {
           const door = quest.doors.find((d) => d.id === id)!

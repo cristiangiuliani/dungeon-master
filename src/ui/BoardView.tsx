@@ -3,8 +3,9 @@ import { CORRIDOR_COLOR, ROOM_COLORS } from '../data/board'
 import { heroClass, monsterType, trapType } from '../data/rules'
 import { hasBoardWall, isOnBoard } from '../engine/board'
 import { type Coord, edgeKey, fromSquareKey, sameSquare, squareKey } from '../engine/coords'
-import { type GameState, rubbleSquares } from '../engine/game'
-import { type QuestDoor, stairsSquares } from '../engine/quest'
+import { type GameState, isInDungeon, rubbleSquares } from '../engine/game'
+import { exitSquares, type QuestDoor, stairsSquares } from '../engine/quest'
+import { StairsShape } from './editorShapes'
 import styles from './BoardView.module.css'
 import { dropText } from './labels'
 
@@ -151,14 +152,8 @@ export function BoardView({ state, validSteps, highlightIds, onSquare }: BoardVi
         )
       })}
 
-      {stairsSquares(quest).some(revealed) && (
-        <g className={styles.stairs}>
-          <rect x={quest.stairs.x + 0.05} y={quest.stairs.y + 0.05} width={1.9} height={1.9} />
-          {[0.4, 0.8, 1.2, 1.6].map((dy) => (
-            <line key={dy} x1={quest.stairs.x + 0.1} x2={quest.stairs.x + 1.9} y1={quest.stairs.y + dy} y2={quest.stairs.y + dy} />
-          ))}
-        </g>
-      )}
+      {stairsSquares(quest).some(revealed) && <StairsShape at={quest.stairs} label={quest.exit ? 'In' : undefined} />}
+      {quest.exit && exitSquares(quest).some(revealed) && <StairsShape at={quest.exit} label="Out" />}
 
       {rubbleSquares(state).filter(revealed).map((c) => (
         <g key={squareKey(c)} className={styles.rubble}>
@@ -251,11 +246,11 @@ export function BoardView({ state, validSteps, highlightIds, onSquare }: BoardVi
         ))}
 
       {state.heroes
-        .filter((h) => !h.dead)
+        .filter(isInDungeon)
         .sort((a, b) => Number(a.id === state.activeHeroId) - Number(b.id === state.activeHeroId))
         .map((h) => {
           const active = state.phase === 'heroes' && h.id === state.activeHeroId
-          const sharing = state.heroes.some((o) => !o.dead && o.id !== h.id && sameSquare(o.position, h.position))
+          const sharing = state.heroes.some((o) => isInDungeon(o) && o.id !== h.id && sameSquare(o.position, h.position))
           const targeted = plan?.targetHeroId === h.id
           const r = sharing && !active ? 0.25 : 0.38
           return (

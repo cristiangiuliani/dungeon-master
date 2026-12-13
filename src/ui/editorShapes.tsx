@@ -3,13 +3,31 @@ import styles from './BoardView.module.css'
 
 // Pieces drawn by the quest editor, in board squares: on the board and, at the same scale, on the tool buttons.
 
-export function StairsShape({ at }: { at: Coord }) {
+/** 2×2 stairs; `label` tells the entrance from the exit when the quest has both. */
+export function StairsShape({ at, label }: { at: Coord; label?: string }) {
   return (
     <g className={styles.stairs}>
       <rect x={at.x + 0.05} y={at.y + 0.05} width={1.9} height={1.9} />
       {[0.4, 0.8, 1.2, 1.6].map((dy) => (
         <line key={dy} x1={at.x + 0.1} x2={at.x + 1.9} y1={at.y + dy} y2={at.y + dy} />
       ))}
+      {label && (
+        <text className={styles.stairsLabel} x={at.x + 1} y={at.y + 1.15}>
+          {label}
+        </text>
+      )}
+    </g>
+  )
+}
+
+/** A quest note's letter on a square. */
+export function NoteMark({ at, letter, selected = false }: { at: Coord; letter: string; selected?: boolean }) {
+  return (
+    <g className={selected ? styles.noteSelected : styles.note}>
+      <rect x={at.x + 0.12} y={at.y + 0.12} width={0.76} height={0.76} rx={0.12} />
+      <text x={at.x + 0.5} y={at.y + 0.64}>
+        {letter}
+      </text>
     </g>
   )
 }
@@ -40,12 +58,25 @@ export function FurnitureShape({ at, width, height, name }: { at: Coord; width: 
   )
 }
 
-export function TrapShape({ at }: { at: Coord }) {
+/**
+ * A trap, coloured like the quest-map symbols: salmon squares, the falling block dark red. A
+ * small mark tells the type: a pit, a spear, the rubble of a falling block.
+ */
+export function TrapShape({ at, type }: { at: Coord; type: string }) {
+  const { x, y } = at
   return (
-    <path
-      className={styles.trapEditor}
-      d={`M ${at.x + 0.5} ${at.y + 0.15} L ${at.x + 0.85} ${at.y + 0.8} L ${at.x + 0.15} ${at.y + 0.8} Z`}
-    />
+    <g className={type === 'fallingBlock' ? styles.trapBlock : styles.trapEditor}>
+      <rect x={x + 0.08} y={y + 0.08} width={0.84} height={0.84} rx={0.06} />
+      {type === 'pit' && <rect className={styles.trapMark} x={x + 0.3} y={y + 0.3} width={0.4} height={0.4} />}
+      {type === 'spear' && <path className={styles.trapMark} d={`M ${x + 0.28} ${y + 0.72} L ${x + 0.72} ${y + 0.28}`} />}
+      {type === 'fallingBlock' &&
+        [
+          [0.32, 0.35],
+          [0.6, 0.3],
+          [0.45, 0.6],
+          [0.7, 0.68],
+        ].map(([dx, dy]) => <circle key={`${dx}-${dy}`} className={styles.trapDot} cx={x + dx} cy={y + dy} r={0.06} />)}
+    </g>
   )
 }
 

@@ -26,3 +26,4 @@ dist-ssr
 # Local copy of the official rules: personal reference, never committed
 rules/
 .claude/temp/
+temp/

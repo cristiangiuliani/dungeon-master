@@ -7,7 +7,7 @@ const furniture = (id: string, type: string, x: number, y: number) => {
   return { id, type, at: { x, y }, width, height }
 }
 
-/** A small original quest used to try out movement and reveal until the editor exists. */
+/** A small original quest, built in: it shows what a quest holds and can be duplicated in the editor. */
 export const SAMPLE_QUEST: Quest = {
   id: 'sample-cellar',
   title: 'The Forgotten Cellar',
@@ -40,6 +40,24 @@ export const SAMPLE_QUEST: Quest = {
   ],
   treasures: [{ id: 'cellar-gold', room: 'F', description: 'Pouch of old coins', gold: 60 }],
   wanderingMonster: 'orc',
+  intro:
+    'For years nobody has gone down into the cellar under the old inn. Last night the cellar door was found broken ' +
+    'from the inside, and the innkeeper swears he heard bones rattling below. He asks you to go down and bring ' +
+    'back the pouch of coins his grandfather hid there, before whatever is awake finds it first.',
+  generalNotes: 'The innkeeper gives the group one Potion of Healing before they go down.',
+  notes: [
+    {
+      id: 'note-hall',
+      letter: 'A',
+      text: '"Two skeletons stand guard among broken barrels. Their empty eyes turn towards you as one."',
+      anchor: { kind: 'room', room: 'K' },
+    },
+  ],
+  objective: {
+    text: 'Find the pouch of old coins, then leave by the stairs.',
+    goal: { kind: 'treasure', treasureId: 'cellar-gold' },
+  },
+  rewardGold: 100,
 }
 
 export const DEFAULT_HEROES: readonly HeroSetup[] = [

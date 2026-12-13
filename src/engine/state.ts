@@ -35,6 +35,8 @@ export interface HeroState extends HeroSetup {
   readonly body: number
   readonly mind: number
   readonly dead: boolean
+  /** Set once the hero has left the dungeon: through the exit, or back through the entrance. */
+  readonly left?: 'exit' | 'entrance'
   readonly gold: number
   /** Potions and items found, by name. */
   readonly items: readonly string[]
@@ -83,7 +85,8 @@ export interface MonsterPlan {
   readonly asleep?: boolean
 }
 
-export type Phase = 'heroes' | 'monsters' | 'defeat'
+/** The last three end the quest: no hero is left in the dungeon. */
+export type Phase = 'heroes' | 'monsters' | 'defeat' | 'victory' | 'unfinished'
 
 /** A hero at 0 body points who can still be saved: play waits until they heal or die. */
 export interface PendingDeath {
@@ -143,6 +146,9 @@ export interface GameState {
   readonly asleepMonsters: ReadonlySet<string>
   /** Spell powers waiting for each hero's next movement, by hero id. */
   readonly nextMovement: ReadonlyMap<string, MovementPowers>
+  /** Lettered quest notes already shown. */
+  readonly notesRead: ReadonlySet<string>
+  readonly objectiveDone: boolean
 }
 
 // ---------------------------------------------------------------------------
@@ -198,6 +204,10 @@ export type GameAction =
   | { readonly type: 'acceptDeath' }
   /** Jump over the known trap or sprung pit next to the hero; `success` is false on a skull. */
   | { readonly type: 'jump'; readonly over: Coord; readonly success: boolean }
+  /** The players say the objective is achieved (objectives the app cannot see by itself). */
+  | { readonly type: 'confirmObjective' }
+  /** The active hero leaves the dungeon from the exit or entrance stairs. */
+  | { readonly type: 'leaveDungeon' }
 
 export type SpellTarget =
   | { readonly kind: 'hero'; readonly heroId: string }
@@ -239,12 +249,24 @@ export type GameEvent =
   | { readonly type: 'trapDisarmed'; readonly trapId: string }
   | { readonly type: 'spellCast'; readonly heroId: string; readonly spellId: string; readonly target: SpellTarget }
   | { readonly type: 'monsterWoke'; readonly monsterId: string }
+  /** A lettered quest note to read aloud. */
+  | { readonly type: 'noteShown'; readonly noteId: string }
+  | { readonly type: 'objectiveAchieved' }
+  | { readonly type: 'heroLeft'; readonly heroId: string; readonly way: 'exit' | 'entrance' }
+  /** `rewardEach` is the reward gold each surviving hero got, on victory. */
+  | { readonly type: 'questEnded'; readonly outcome: 'victory' | 'unfinished' | 'defeat'; readonly rewardEach: number }
 
 // ---------------------------------------------------------------------------
 // Shared queries
 // ---------------------------------------------------------------------------
 
-export const livingHeroes = (state: GameState): HeroState[] => state.heroes.filter((h) => !h.dead)
+export const isInDungeon = (hero: HeroState): boolean => !hero.dead && !hero.left
+
+/** Heroes alive and still in the dungeon: the ones on the board. */
+export const livingHeroes = (state: GameState): HeroState[] => state.heroes.filter(isInDungeon)
+
+export const isQuestOver = (state: GameState): boolean =>
+  state.phase === 'defeat' || state.phase === 'victory' || state.phase === 'unfinished'
 
 export const livingMonsters = (state: GameState): MonsterState[] => state.monsters.filter((m) => !m.dead)
 

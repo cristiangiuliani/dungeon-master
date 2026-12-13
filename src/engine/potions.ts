@@ -11,6 +11,7 @@ import {
   heroPhaseError,
   type HeroState,
   isEdgeClosed,
+  isInDungeon,
   livingHeroes,
   livingMonsters,
   type PendingDeath,
@@ -37,7 +38,7 @@ const maxBody = (state: GameState, hero: HeroState) => heroClassStats(state.setu
 
 export function drinkPotion(state: GameState, heroId: string, item: string, healed: number | undefined): ActionResult {
   const hero = state.heroes.find((h) => h.id === heroId)
-  if (!hero || hero.dead) return fail('Only a living hero can drink a potion')
+  if (!hero || !isInDungeon(hero)) return fail('Only a living hero in the dungeon can drink a potion')
   if (!hero.items.includes(item)) return fail('The hero does not carry this item')
   const potion = potionNamed(state.setup.rules, item)
   if (!potion) return fail('This item is not a potion')

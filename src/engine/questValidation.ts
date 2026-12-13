@@ -1,6 +1,6 @@
 import { areaIdAt, type Board, hasBoardWall, isOnBoard } from './board'
 import { type Coord, edgeKey, isAdjacent, squareKey, squareLabel } from './coords'
-import { furnitureSquares, type Quest, stairsSquares } from './quest'
+import { furnitureSquares, type Quest, squaresOf2x2, stairsSquares } from './quest'
 
 /** Returns human-readable problems with a quest; an empty list means the quest is playable. */
 export function validateQuest(board: Board, quest: Quest): string[] {
@@ -24,6 +24,13 @@ export function validateQuest(board: Board, quest: Quest): string[] {
   stairs.forEach((c) => place(c, 'the stairs'))
   if (stairs.every((c) => isOnBoard(board, c)) && stairs.some((c) => areaIdAt(board, c) !== areaIdAt(board, quest.stairs))) {
     errors.push('The stairs cross a wall')
+  }
+  if (quest.exit) {
+    const exit = squaresOf2x2(quest.exit)
+    exit.forEach((c) => place(c, 'the exit'))
+    if (exit.every((c) => isOnBoard(board, c)) && exit.some((c) => areaIdAt(board, c) !== areaIdAt(board, quest.exit!))) {
+      errors.push('The exit crosses a wall')
+    }
   }
   quest.monsters.forEach((m) => place(m.at, `the monster on ${squareLabel(m.at)}`))
   for (const f of quest.furniture) {
@@ -81,6 +88,32 @@ export function validateQuest(board: Board, quest: Quest): string[] {
       errors.push(`Two doors on the wall ${squareLabel(door.a)}–${squareLabel(door.b)}`)
     } else {
       doorEdges.add(edgeKey(door.a, door.b))
+    }
+  }
+
+  const objective = quest.objective
+  if (!objective) errors.push('The quest needs an objective')
+  else {
+    if (objective.text.trim() === '') errors.push('Describe the objective')
+    const goal = objective.goal
+    if (goal.kind === 'treasure' && !quest.treasures.some((t) => t.id === goal.treasureId)) {
+      errors.push('The treasure of the objective is no longer in the quest')
+    }
+    if (goal.kind === 'monster' && !quest.monsters.some((m) => m.id === goal.monsterId)) {
+      errors.push('The monster of the objective is no longer in the quest')
+    }
+  }
+  const reward = quest.rewardGold
+  if (reward !== undefined && (!Number.isInteger(reward) || reward < 0)) errors.push('The reward must be zero or a positive whole number')
+
+  for (const note of quest.notes ?? []) {
+    const what = `Note ${note.letter}`
+    if (note.text.trim() === '') errors.push(`${what} has no text`)
+    const { anchor } = note
+    if (anchor.kind === 'room' && board.areas.get(anchor.room)?.kind !== 'room') errors.push(`${what} is not in a room`)
+    if (anchor.kind === 'door' && !quest.doors.some((d) => d.id === anchor.doorId)) errors.push(`${what} is on a door that is no longer there`)
+    if (anchor.kind === 'squares' && (anchor.squares.length === 0 || !anchor.squares.every((c) => isOnBoard(board, c)))) {
+      errors.push(`${what} needs squares on the board`)
     }
   }
 

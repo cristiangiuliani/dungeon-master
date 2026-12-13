@@ -31,7 +31,7 @@ The board is physical, but to compute what heroes can see the app must know thei
 ### 1. Quest editor
 - Reached from the home screen ("Quests"): the quests made on the device (Edit, Duplicate, Delete confirmed, each marked "Ready to play" or as a draft with its problems) and the built-in quests, which cannot be changed: they can only be duplicated, and the copy edited (decided with the user).
 - 26×19 grid with the fixed board layout (predefined rooms and corridors, as on the physical board); the whole quest is shown, nothing hidden.
-- Touch first: pick a piece, then tap the board. The pieces are buttons grouped by category, one category shown at a time through tabs (Doors, Furniture, Monsters, Traps, Map: rubble, stairs, treasure; decided with the user), each drawn with its real footprint in squares at the same scale, so their sizes compare at a glance; a "Turned" switch turns all the furniture by a quarter (decided with the user).
+- Touch first: pick a piece, then tap the board. The pieces are buttons grouped by category, one category shown at a time through tabs (Doors, Furniture, Monsters, Traps, Map: rubble, entrance and exit stairs, treasure; Notes; decided with the user); opening a tab picks its first piece, so a tap never places a piece of another category. Pieces use the colours of the quest-map symbols (monsters green, traps salmon, the falling block dark red), on the editor and the game board alike (decided with the user), each drawn with its real footprint in squares at the same scale, so their sizes compare at a glance; a "Turned" switch turns all the furniture by a quarter (decided with the user).
   - Door / secret door: tap a wall close to the edge between two squares; tapping it again removes the door, the other tool switches it between normal and secret.
   - Monster (type picked from the rules pack), rubble: tap a free square. A trap may lie under a monster, never under the stairs, furniture or rubble.
   - Furniture (type, turned or not): tap its top-left square; it must stand inside one room. The First Light pieces: table, treasure chest, bookcase, cupboard, throne, alchemist's bench, sorcerer's table, tomb, rack, fireplace, weapons rack. Footprints from the original game, **to be checked against the First Light pieces**: 3×2 table, alchemist's bench, sorcerer's table, tomb, rack; 3×1 bookcase, cupboard, fireplace, weapons rack; 1×1 chest, throne.
@@ -42,7 +42,17 @@ The board is physical, but to compute what heroes can see the app must know thei
   - Erase (a tab of its own, next to the categories): removes the top thing on a square (monster, then trap, then furniture, then rubble).
 - Title and the quest's **wandering monster** type. Undo of the last edits while the editor is open.
 - Every change is saved at once; the check panel lists the problems (overlaps, furniture across walls, untitled quest…). A quest with problems is a draft: only quests ready to play appear in the new game screen.
-- Next step: texts (narrative introduction shown at the start, objective always at hand, per-room notes shown when the room is revealed) and victory (see End of quest).
+- Texts (First Light quest book structure; decided with the user):
+  - **Introduction**, read aloud at the start: the app shows it before the first turn and keeps it at hand.
+  - **General notes**: what holds for the whole quest (a gift at the start, a special rule of the quest); shown at the start, always at hand. Their effects are applied by the players.
+  - **Lettered notes** (A, B, C… in the order they are made, shown on the editor map), each on one of:
+    - a room: shown when the room is revealed;
+    - a door: shown when it is opened;
+    - one or more squares: shown when a hero steps on one of them.
+    Each note is shown once, to be read aloud, then stays in the list of notes read. What a note changes on the board (doors opened, blocked squares, monsters placed) is done by the players by hand; automatic effects may come later.
+  - **Objective**: a text plus how it is achieved: finding a given room treasure, killing a given monster (the app sees both by itself), or "other" (the players tell the app). A quest needs an objective to be ready to play.
+  - **Reward gold** (optional): split equally among the surviving heroes on victory, rounded down.
+- **Entrance and exit stairs**: the stairs where the heroes start are the entrance; an exit (2×2 stairs) can be placed elsewhere. Without an exit, it is the entrance (decided with the user). Doors as entrances (heroes lining up outside) may come later.
 - Later: export/import of quests as files (roadmap, Extras).
 
 ### 2. Procedural generator
@@ -121,7 +131,10 @@ The board is physical, but to compute what heroes can see the app must know thei
   - Games started before potions existed keep their old rules pack, without potions.
 - **Hero at 0 body points** (First Light): the hero dies at once unless they can still save themself; then play stops and only they can act: drink a healing potion, or, in their own turn and before acting, cast a healing spell on themself. Other heroes' potions and spells cannot save them. If they are not saved ("the hero dies" button), they die and the app reminds players to remove the miniature.
 - **A fallen hero's gold and items** (and thrown weapons, see above) stay on their square, marked on the map, until a hero picks them up: in their own turn, without using the action, from anywhere in the same room or in the corridor squares they can see. They are never lost, even if no hero is there when the hero dies (decided with the user: heroes can come back for them).
-- **End of quest**: victory when the objective is achieved and all surviving heroes are back on the stairs; defeat if all heroes die. Victory is not in the app yet: the players will be asked whether the objective is achieved (decided with the user), then the app checks the stairs.
+- **End of quest** (First Light: the quest ends when the heroes achieve the goal and reach the exit, when they go back to the entrance before achieving it, or when all of them die). Decided with the user:
+  - Once the objective is achieved (see Quest editor, Objective), a hero standing on the exit stairs, in their turn and not in the middle of a movement, can **leave the dungeon**: the miniature is removed and the hero's turn ends.
+  - A hero standing on the entrance stairs can leave at any time, even before the objective: that is a retreat.
+  - The quest ends when no hero is left in the dungeon: **victory** if the objective was achieved and at least one hero left through the exit (the reward gold is then split among the surviving heroes); **unfinished** if the heroes left without it; **defeat** if all heroes died.
 - **State**: body/mind points of heroes and monsters, killed monsters (to remove from the board), searched rooms, discovered traps.
 - **Mind points**: kept on the hero sheet; used only by effects that involve them (some traps and spells), entered manually.
 - **Undo last action**: to fix input mistakes (e.g. wrong damage), even after the turn has passed, thanks to the game log.
@@ -139,10 +152,18 @@ The board is physical, but to compute what heroes can see the app must know thei
 
 ### 5. Rules pack (editable data)
 - Monsters (movement, attack, defense, body, mind), with the First Light names: goblin, orc, abomination, skeleton, zombie, mummy, dread warrior, gargoyle, dread sorcerer, dragon. The stats come from the original game where the monster exists there; the dread sorcerer's and the dragon's are **provisional**, to be checked against the First Light cards (decided with the user). The dragon (decided with the user; **not in the app yet**, today it takes one square like any other monster, to be done after quest texts and victory):
-  - it takes 2×2 squares, can be placed only inside a room and never leaves it;
-  - heroes attack it from any square next to one of its squares; it attacks one hero per turn, like any monster;
-  - a line of fire reaches it if it reaches one of its squares;
-  - Draconic Flight (described in the quest book) is left out until the quest book can be checked; stats and abilities to be checked against its card. treasure card types (to record what was drawn), traps, spells, potions, weapons (attack dice, ranged and diagonal use), equipment with prices, hero classes. This keeps protected content out of the app and supports expansions and house rules.
+  - it takes 2 squares in a line (its quest-map symbol is two squares wide); the "large monsters" rule of the First Light quest book: a monster on 2 squares can attack any creature on the 10 squares around it, diagonals included, still once per turn;
+  - heroes attack it from any square next to one of its squares; a line of fire reaches it if it reaches one of its squares (decided with the user);
+  - Draconic Flight (quest book): it may move part of its movement, act, then finish moving, through squares with heroes or monsters, never ending on an occupied one. It moves out of its room like any monster: its head follows the path and its tail takes the square the head just left (decided with the user);
+  - stats and abilities to be checked against its card.
+
+## To do next (First Light quest book rules, decided with the user)
+After the quest texts and victory, then the dragon:
+- **Healing hearth**: in a room with a fireplace, a hero who would draw a treasure card may heal 1 body point instead.
+- **Sly storage**: the first hero to draw a treasure card in a room with a cupboard draws two, resolved in order.
+- **Unthreatened movement**: with no monster active on the board, heroes may count each movement die as a 4 instead of rolling.
+- **Monsters without mind points**: spells that affect mind points (Sleep…) cannot target them.
+- **Item exchange**: a hero can pass any item (not only potions) to an adjacent hero, if neither is next to a monster.
 
 ## Roadmap
 1. **MVP "play one quest"**: basic rules pack, manual editor, engine with room/corridor reveal, searches, traps, hero spells, potions, weapons and ranged attacks, monster turn (nearest hero), undo, game saving.

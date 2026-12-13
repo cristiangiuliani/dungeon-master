@@ -118,10 +118,11 @@
   opacity: 0.85;
 }
 
+/* Green like the monster symbols of the quest maps. */
 .monster {
-  fill: #6e2c00;
-  stroke: #1b0f05;
-  stroke-width: 0.05;
+  fill: #4f6b3a;
+  stroke: #e8f0dc;
+  stroke-width: 0.06;
 }
 
 .hero {
@@ -197,11 +198,28 @@
   stroke-dasharray: 0.12 0.06;
 }
 
-.trapEditor {
-  fill: #e67e22;
-  stroke: #6e2c00;
+/* Traps in the editor, coloured like the quest-map symbols. */
+.trapEditor rect:first-child {
+  fill: #e8836b;
+  stroke: #7a2e1e;
   stroke-width: 0.05;
-  opacity: 0.9;
+}
+
+.trapBlock rect {
+  fill: #8e2430;
+  stroke: #4a0f16;
+  stroke-width: 0.05;
+}
+
+.trapMark {
+  fill: none;
+  stroke: #4a1a10;
+  stroke-width: 0.07;
+  stroke-linecap: round;
+}
+
+.trapDot {
+  fill: #f3c1b5;
 }
 
 .treasure {
@@ -215,4 +233,44 @@
   fill: #f5e6c8;
   text-anchor: middle;
   pointer-events: none;
+}
+
+.stairsLabel {
+  font-size: 0.5px;
+  font-weight: 700;
+  fill: #ffffff;
+  stroke: #2b1b0e;
+  stroke-width: 0.05;
+  paint-order: stroke;
+  text-anchor: middle;
+  pointer-events: none;
+}
+
+.note rect,
+.noteSelected rect {
+  fill: #f5e6c8;
+  stroke: #6e4b1f;
+  stroke-width: 0.05;
+}
+
+.noteSelected rect {
+  fill: #f1c40f;
+  stroke: #ffffff;
+  stroke-width: 0.08;
+}
+
+.note text,
+.noteSelected text {
+  font-size: 0.42px;
+  font-weight: 700;
+  fill: #3a2a14;
+  text-anchor: middle;
+  pointer-events: none;
+}
+
+/* Squares of the note being edited. */
+.noteArea {
+  fill: #f1c40f44;
+  stroke: #f1c40f;
+  stroke-width: 0.05;
 }

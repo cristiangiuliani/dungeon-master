@@ -6,6 +6,8 @@ import {
   type GameState,
   heroPotions,
   type HeroState,
+  isInDungeon,
+  isQuestOver,
   potionReceivers,
   reachableDrops,
   selfHealSpells,
@@ -20,7 +22,7 @@ const HEAL_VALUES = [1, 2, 3, 4, 5, 6]
 
 /** Whether the hero may drink this potion now: while a hero is dying, only they can, and only to heal. */
 function canDrink(state: GameState, hero: HeroState, potion: PotionStats): boolean {
-  if (hero.dead || state.phase === 'defeat') return false
+  if (!isInDungeon(hero) || isQuestOver(state)) return false
   const dying = state.pendingDeath
   return !dying || (dying.heroId === hero.id && potion.effect.kind === 'heal')
 }
@@ -70,7 +72,7 @@ function DrinkButton({ state, hero, item, potion, dispatch }: { state: GameState
 /** The hero's potions, each with a drink button and, for the active hero, the heroes it can go to. */
 export function HeroPotions({ state, hero, dispatch }: { state: GameState; hero: HeroState; dispatch: Dispatch }) {
   const potions = heroPotions(state, hero)
-  if (potions.length === 0 || hero.dead) return null
+  if (potions.length === 0 || !isInDungeon(hero)) return null
   const receivers = state.phase === 'heroes' && state.activeHeroId === hero.id ? potionReceivers(state) : []
   return (
     <div className={styles.column}>

@@ -17,11 +17,6 @@
   font-size: 0.8rem;
 }
 
-/* The category of the tool in use, when another category is open. */
-.tabInUse {
-  border-color: #b9873e !important;
-}
-
 .tabOpen {
   background: #6e4b1f !important;
   border-color: #b9873e !important;
@@ -62,4 +57,23 @@
   fill: #d9c9a3;
   stroke: #8a7a5c;
   stroke-width: 0.04;
+}
+
+/* A label above its field. */
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.field textarea,
+.field input,
+.field select {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.noteText {
+  width: 100%;
+  box-sizing: border-box;
 }

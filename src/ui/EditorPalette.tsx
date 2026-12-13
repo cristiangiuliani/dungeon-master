@@ -2,9 +2,31 @@ import { type ReactNode, useState } from 'react'
 import { FURNITURE_TYPES, MONSTER_TYPES, TRAP_TYPES } from '../data/rules'
 import panel from './GamePanel.module.css'
 import styles from './QuestEditor.module.css'
-import { DoorShape, FurnitureShape, MonsterShape, RubbleShape, StairsShape, TrapShape, TreasureShape } from './editorShapes'
+import {
+  DoorShape,
+  FurnitureShape,
+  MonsterShape,
+  NoteMark,
+  RubbleShape,
+  StairsShape,
+  TrapShape,
+  TreasureShape,
+} from './editorShapes'
 
-export type Tool = 'door' | 'secretDoor' | 'monster' | 'furniture' | 'trap' | 'rubble' | 'stairs' | 'treasure' | 'erase'
+export type Tool =
+  | 'door'
+  | 'secretDoor'
+  | 'monster'
+  | 'furniture'
+  | 'trap'
+  | 'rubble'
+  | 'stairs'
+  | 'exit'
+  | 'treasure'
+  | 'noteRoom'
+  | 'noteDoor'
+  | 'noteSquares'
+  | 'erase'
 
 /** The tool in use and, for monsters, furniture and traps, the type it places. */
 export interface Selection {
@@ -86,17 +108,40 @@ export function EditorPalette({ selection, turned, onTurned, onSelect }: Palette
       id: 'traps',
       title: 'Traps',
       tools: ['trap'],
-      pieces: TRAP_TYPES.map((t) => item(t.id, { tool: 'trap', type: t.id }, t.name, 1, 1, <TrapShape at={ORIGIN} />)),
+      pieces: TRAP_TYPES.map((t) => item(t.id, { tool: 'trap', type: t.id }, t.name, 1, 1, <TrapShape at={ORIGIN} type={t.id} />)),
     },
     {
       id: 'map',
       title: 'Map',
-      tools: ['rubble', 'stairs', 'treasure'],
+      tools: ['rubble', 'stairs', 'exit', 'treasure'],
       pieces: (
         <>
           {item('rubble', { tool: 'rubble' }, 'Rubble', 1, 1, <RubbleShape at={ORIGIN} />)}
-          {item('stairs', { tool: 'stairs' }, 'Stairs', 2, 2, <StairsShape at={ORIGIN} />)}
+          {item('stairs', { tool: 'stairs' }, 'Entrance', 2, 2, <StairsShape at={ORIGIN} label="In" />)}
+          {item('exit', { tool: 'exit' }, 'Exit', 2, 2, <StairsShape at={ORIGIN} label="Out" />)}
           {item('treasure', { tool: 'treasure' }, 'Treasure', 1, 1, <TreasureShape at={{ x: 0.2, y: 0.2 }} />)}
+        </>
+      ),
+    },
+    {
+      id: 'notes',
+      title: 'Notes',
+      tools: ['noteRoom', 'noteDoor', 'noteSquares'],
+      pieces: (
+        <>
+          {item('noteRoom', { tool: 'noteRoom' }, 'On a room', 2, 2, <NoteMark at={{ x: 0.5, y: 0.5 }} letter="A" />)}
+          {item(
+            'noteDoor',
+            { tool: 'noteDoor' },
+            'On a door',
+            2,
+            1,
+            <>
+              <DoorShape x={1} y={0} vertical secret={false} />
+              <NoteMark at={{ x: 0, y: 0 }} letter="B" />
+            </>,
+          )}
+          {item('noteSquares', { tool: 'noteSquares' }, 'On squares', 2, 1, <NoteMark at={{ x: 0, y: 0 }} letter="C" />)}
         </>
       ),
     },
@@ -115,11 +160,11 @@ export function EditorPalette({ selection, turned, onTurned, onSelect }: Palette
             type="button"
             role="tab"
             aria-selected={c.id === current?.id}
-            className={`${styles.tab} ${c.id === current?.id ? styles.tabOpen : ''} ${c.tools.includes(selection.tool) ? styles.tabInUse : ''}`}
+            className={`${styles.tab} ${c.id === current?.id ? styles.tabOpen : ''}`}
             onClick={() => {
               setOpen(c.id)
-              // Leaving Erase goes back to the first piece of the category opened.
-              if (erasing) onSelect(firstChoice[c.id])
+              // Opening a category picks its first piece, so a tap never places a piece of another one.
+              if (!c.tools.includes(selection.tool)) onSelect(firstChoice[c.id])
             }}
           >
             {c.title}
@@ -151,6 +196,7 @@ const firstChoice: Record<string, Selection> = {
   monsters: { tool: 'monster', type: MONSTER_TYPES[0].id },
   traps: { tool: 'trap', type: TRAP_TYPES[0].id },
   map: { tool: 'rubble' },
+  notes: { tool: 'noteRoom' },
 }
 
 const isSelected = (current: Selection, choice: Selection) => current.tool === choice.tool && current.type === choice.type

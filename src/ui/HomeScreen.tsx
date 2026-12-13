@@ -9,6 +9,8 @@ import styles from './Menu.module.css'
 const className = (game: SavedGame, id: string) => game.setup.rules.heroClasses.find((c) => c.id === id)?.name ?? id
 
 /** Opening screen: saved games to continue, and the way to a new game. */
+const ENDED: Partial<Record<string, string>> = { defeat: 'Lost', victory: 'Won', unfinished: 'Unfinished' }
+
 export function HomeScreen({ onNewGame, onQuests }: { onNewGame: () => void; onQuests: () => void }) {
   const openGame = useGameStore((s) => s.openGame)
   const [games, setGames] = useState<SavedGame[] | null>(null)
@@ -64,7 +66,7 @@ export function HomeScreen({ onNewGame, onQuests }: { onNewGame: () => void; onQ
                     {g.setup.heroes.map((h) => `${h.name} (${className(g, h.heroClass)})`).join(', ')}
                   </div>
                   <div className={styles.meta}>
-                    {g.summary.phase === 'defeat' ? 'Lost' : `Round ${g.summary.round}`} · {new Date(g.updatedAt).toLocaleString()}
+                    {ENDED[g.summary.phase] ?? `Round ${g.summary.round}`} · {new Date(g.updatedAt).toLocaleString()}
                   </div>
                 </div>
                 {deleting === g.id ? (

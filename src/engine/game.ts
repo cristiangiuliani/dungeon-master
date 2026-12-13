@@ -1,7 +1,8 @@
 import { areaAt, isOnBoard } from './board'
 import { type Coord, isAdjacent, neighbors, sameSquare } from './coords'
 import { planMonster } from './monsterAI'
-import { furnitureSquares, stairsSquares, type QuestDoor } from './quest'
+import { exitSquares, furnitureSquares, stairsSquares, type QuestDoor } from './quest'
+import { endQuestIfEmpty, followQuest } from './questFlow'
 import { type ActionResult, fail, succeed } from './result'
 import { updateReveal } from './reveal'
 import { heroClassStats, monsterStats, trapStats } from './rules'
@@ -19,6 +20,8 @@ import {
   heroPhaseError,
   isArmed,
   isEdgeClosed,
+  isInDungeon,
+  isQuestOver,
   isStaticallyBlocked,
   rubbleSquares,
   livingHeroes,
@@ -99,10 +102,14 @@ export function createGame(setup: GameSetup): { state: GameState; events: GameEv
     stunnedMonsters: new Set(),
     asleepMonsters: new Set(),
     nextMovement: new Map(),
+    notesRead: new Set(),
+    objectiveDone: false,
   }
 
-  const { state, event } = updateReveal(initial)
-  return { state, events: event ? [event] : [] }
+  const { state: revealed, event } = updateReveal(initial)
+  const events: GameEvent[] = event ? [event] : []
+  const [state, questEvents] = followQuest(revealed, events)
+  return { state, events: [...events, ...questEvents] }
 }
 
 /** Rebuilds the state from the action log. Invalid actions in the log are an error. */
@@ -123,24 +130,26 @@ export function replay(setup: GameSetup, actions: readonly GameAction[]): { stat
 // ---------------------------------------------------------------------------
 
 export function applyAction(state: GameState, action: GameAction): ActionResult {
-  if (state.phase === 'defeat') return fail('The quest is over')
+  if (isQuestOver(state)) return fail('The quest is over')
   const dying = state.pendingDeath
   if (dying && !DYING_ACTIONS.has(action.type)) return fail('A hero at 0 body points must be saved first, or die')
   const result = reduce(state, action)
   if (!result.ok) return result
+  let next = result.state
   // The dying hero was saved or died: play goes on from where the wound stopped it.
-  if (dying && !result.state.pendingDeath) return { ...result, state: resumeAfterDeath(result.state, dying.resume) }
+  if (dying && !next.pendingDeath) next = resumeAfterDeath(next, dying.resume)
   // Whatever sprang a trap (a step, a search, a failed disarm), its effect is entered next.
   const sprung = result.events.find((e) => e.type === 'trapSprung')
-  if (!sprung) return result
-  return { ...result, state: { ...result.state, pendingTrap: { trapId: sprung.trapId, heroId: sprung.heroId } } }
+  if (sprung) next = { ...next, pendingTrap: { trapId: sprung.trapId, heroId: sprung.heroId } }
+  const [followed, questEvents] = followQuest(next, result.events)
+  return { ...result, state: followed, events: [...result.events, ...questEvents] }
 }
 
 /** What can be done while a hero lies at 0 body points: heal (potion or own spell), or die. */
 const DYING_ACTIONS: ReadonlySet<GameAction['type']> = new Set(['drinkPotion', 'castSpell', 'acceptDeath'])
 
 function resumeAfterDeath(state: GameState, resume: 'nextHero' | 'nextMonster'): GameState {
-  if (livingHeroes(state).length === 0) return { ...state, phase: 'defeat', movement: null, monsterQueue: [], monsterPlan: null }
+  if (livingHeroes(state).length === 0) return endQuestIfEmpty(state)
   return resume === 'nextHero' ? nextHero(state) : nextMonster(state)
 }
 
@@ -180,6 +189,10 @@ function reduce(state: GameState, action: GameAction): ActionResult {
       return givePotion(state, action.toHeroId, action.item)
     case 'pickUp':
       return pickUp(state, action.fromHeroId)
+    case 'confirmObjective':
+      return confirmObjective(state)
+    case 'leaveDungeon':
+      return leaveDungeon(state)
     case 'acceptDeath':
       return acceptDeath(state)
   }
@@ -367,6 +380,44 @@ function openDoor(state: GameState, doorId: string): ActionResult {
   return succeed({ ...state, openDoors: new Set(state.openDoors).add(doorId) })
 }
 
+function confirmObjective(state: GameState): ActionResult {
+  const error = heroPhaseError(state)
+  if (error) return fail(error)
+  if (state.objectiveDone) return fail('The objective is already achieved')
+  const goal = state.setup.quest.objective?.goal
+  if (goal && goal.kind !== 'other') return fail('The app sees when this objective is achieved')
+  return succeed({ ...state, objectiveDone: true }, [{ type: 'objectiveAchieved' }])
+}
+
+/**
+ * The active hero leaves the dungeon: through the exit once the objective is achieved, or back
+ * through the entrance at any time (a retreat). Leaving ends the hero's turn.
+ */
+function leaveDungeon(state: GameState): ActionResult {
+  const error = leaveError(state)
+  if (error) return fail(error)
+  const hero = activeHero(state)
+  const way = state.objectiveDone && onExit(state, hero.position) ? 'exit' : 'entrance'
+  const left: GameState = { ...state, heroes: state.heroes.map((h) => (h.id === hero.id ? { ...h, left: way } : h)) }
+  const events: GameEvent[] = [{ type: 'heroLeft', heroId: hero.id, way }]
+  if (livingHeroes(left).length === 0) return succeed(endQuestIfEmpty(left), events)
+  return succeed(nextHero(left), events)
+}
+
+const onExit = (state: GameState, c: Coord) => exitSquares(state.setup.quest).some((s) => sameSquare(s, c))
+const onEntrance = (state: GameState, c: Coord) => stairsSquares(state.setup.quest).some((s) => sameSquare(s, c))
+
+/** Why the active hero cannot leave the dungeon now, or null. */
+export function leaveError(state: GameState): string | null {
+  const error = heroPhaseError(state)
+  if (error) return error
+  if (state.movement) return 'Finish the movement first'
+  const { position } = activeHero(state)
+  if (onEntrance(state, position)) return null
+  if (onExit(state, position)) return state.objectiveDone ? null : 'Achieve the objective before leaving through the exit'
+  return 'The hero must stand on the exit or entrance stairs'
+}
+
 function endTurn(state: GameState): ActionResult {
   const error = heroPhaseError(state)
   if (error) return fail(error)
@@ -379,7 +430,7 @@ function nextHero(previous: GameState): GameState {
   // A movement still open here was stopped by a trap.
   const state = keepPowersIfShutIn(previous)
   const index = state.heroes.findIndex((h) => h.id === state.activeHeroId)
-  const next = state.heroes.slice(index + 1).find((h) => !h.dead)
+  const next = state.heroes.slice(index + 1).find(isInDungeon)
   if (next) return { ...state, activeHeroId: next.id, heroTurn: { moved: false, acted: false }, movement: null }
 
   // All heroes have played: the revealed, living monsters act in quest order.
@@ -399,7 +450,7 @@ function resolveMonster(state: GameState, damage: number): ActionResult {
     ? woundHero({ ...state, monsters, monsterPlan: null }, plan.targetHeroId, damage, 'nextMonster')
     : [{ ...state, monsters, monsterPlan: null }, []]
   if (moved.pendingDeath) return succeed(moved, events)
-  if (livingHeroes(moved).length === 0) return succeed({ ...moved, phase: 'defeat', monsterQueue: [] }, events)
+  if (livingHeroes(moved).length === 0) return succeed(endQuestIfEmpty(moved), events)
   return succeed(nextMonster(moved), events)
 }
 
@@ -425,7 +476,7 @@ function resolveTrap(state: GameState, damage: number, moveTo: Coord | undefined
   }
   const [resolved, events] = woundHero(moved, pending.heroId, damage, 'nextHero')
   if (resolved.pendingDeath) return succeed(resolved, events)
-  if (livingHeroes(resolved).length === 0) return succeed({ ...resolved, phase: 'defeat', movement: null }, events)
+  if (livingHeroes(resolved).length === 0) return succeed(endQuestIfEmpty(resolved), events)
   return succeed(nextHero(resolved), events)
 }
 
@@ -480,7 +531,7 @@ function nextMonster(state: GameState): GameState {
     current = planned.state
   }
 
-  const first = current.heroes.find((h) => !h.dead)!
+  const first = current.heroes.find(isInDungeon)!
   return {
     ...current,
     round: current.round + 1,

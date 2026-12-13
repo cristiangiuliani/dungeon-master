@@ -3,6 +3,7 @@ import { STANDARD_BOARD } from '../data/board'
 import type { Coord } from './coords'
 import type { Quest } from './quest'
 import {
+  addNote,
   addTreasure,
   copyQuest,
   type EditResult,
@@ -12,8 +13,13 @@ import {
   placeFurniture,
   placeMonster,
   placeRubble,
+  placeExit,
   placeTrap,
+  removeNote,
+  setObjective,
   toggleDoor,
+  toggleNoteSquare,
+  updateNote,
 } from './questEdit'
 import { validateQuest } from './questValidation'
 
@@ -23,11 +29,15 @@ const ok = (result: EditResult): Quest => {
   if (!result.ok) throw new Error(result.reason)
   return result.quest
 }
-const blank = () => newQuest('q1', 'Test quest', 'orc')
+const OBJECTIVE = { text: 'Survive', goal: { kind: 'other' as const } }
+/** A new quest with an objective: ready to play. */
+const blank = () => setObjective(newQuest('q1', 'Test quest', 'orc'), OBJECTIVE)
 
 describe('quest editor', () => {
-  it('a new quest is playable, with the stairs in the central room', () => {
-    expect(validateQuest(board, blank())).toEqual([])
+  it('a new quest needs only an objective to be playable, with the stairs in the central room', () => {
+    const fresh = newQuest('q1', 'Test quest', 'orc')
+    expect(validateQuest(board, fresh)).toEqual(['The quest needs an objective'])
+    expect(validateQuest(board, setObjective(fresh, OBJECTIVE))).toEqual([])
     expect(board.areaIds[8][12]).toBe('K')
   })
 
@@ -127,5 +137,45 @@ describe('quest validation', () => {
       ],
     }
     expect(validateQuest(board, quest)).toEqual(['The furniture on D2 is not inside one room', 'Two doors on the wall B2–B1'])
+  })
+})
+
+describe('quest texts, notes and exit', () => {
+  it('notes get letters in order; a squares note gains and loses squares', () => {
+    const roomNote = ok(addNote(board, blank(), { kind: 'room', room: 'A' }))
+    const squaresNote = ok(addNote(board, roomNote, { kind: 'squares', squares: [at(0, 0)] }))
+    expect(squaresNote.notes!.map((n) => n.letter)).toEqual(['A', 'B'])
+    const id = squaresNote.notes![1].id
+    const two = ok(toggleNoteSquare(board, squaresNote, id, at(1, 0)))
+    expect(two.notes![1].anchor).toEqual({ kind: 'squares', squares: [at(0, 0), at(1, 0)] })
+    expect(toggleNoteSquare(board, ok(toggleNoteSquare(board, two, id, at(1, 0))), id, at(0, 0)).ok).toBe(false)
+    expect(addNote(board, blank(), { kind: 'door', doorId: 'missing' }).ok).toBe(false)
+  })
+
+  it('a note needs text, and a door note a door', () => {
+    const withDoor = ok(toggleDoor(board, blank(), at(1, 0), at(1, 1), false))
+    const noted = ok(addNote(board, withDoor, { kind: 'door', doorId: 'door-1' }))
+    expect(validateQuest(board, noted)).toEqual(['Note A has no text'])
+    const written = updateNote(noted, noted.notes![0].id, { text: 'The door creaks.' })
+    expect(validateQuest(board, written)).toEqual([])
+    const doorGone = ok(toggleDoor(board, written, at(1, 0), at(1, 1), false))
+    expect(validateQuest(board, doorGone)).toEqual(['Note A is on a door that is no longer there'])
+    expect(removeNote(written, written.notes![0].id).notes).toEqual([])
+  })
+
+  it('the objective must point to a treasure or monster still in the quest', () => {
+    const quest = setObjective(blank(), { text: 'Find it', goal: { kind: 'treasure', treasureId: 'treasure-1' } })
+    expect(validateQuest(board, quest)).toEqual(['The treasure of the objective is no longer in the quest'])
+    expect(validateQuest(board, ok(addTreasure(board, quest, 'A', 'Idol', undefined)))).toEqual([])
+  })
+
+  it('the exit is 2×2 stairs apart from the entrance; tapping the entrance or erasing removes it', () => {
+    const quest = ok(placeExit(board, blank(), at(1, 1)))
+    expect(quest.exit).toEqual(at(1, 1))
+    expect(validateQuest(board, quest)).toEqual([])
+    expect(placeExit(board, blank(), at(11, 7)).ok).toBe(false)
+    expect(placeMonster(board, quest, 'orc', at(2, 2)).ok).toBe(false)
+    expect(ok(placeExit(board, quest, at(12, 8))).exit).toBeUndefined()
+    expect(ok(eraseAt(quest, at(2, 2))).exit).toBeUndefined()
   })
 })

@@ -12,6 +12,7 @@ import {
   endMovementError,
   type GameAction,
   jumpOptions,
+  leaveError,
   pitDice,
   spellNeedsDamage,
   type SpellTarget,
@@ -64,6 +65,12 @@ export function HeroTurn({ state, dispatch }: { state: GameState; dispatch: Disp
             ))}
           </div>
         </section>
+      )}
+
+      {leaveError(state) === null && (
+        <button type="button" onClick={() => dispatch({ type: 'leaveDungeon' })}>
+          {hero.name} leaves the dungeon
+        </button>
       )}
 
       <button

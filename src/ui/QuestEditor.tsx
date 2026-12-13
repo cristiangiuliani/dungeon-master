@@ -4,24 +4,28 @@ import { furnitureType, MONSTER_TYPES } from '../data/rules'
 import { db } from '../db'
 import { saveQuest } from '../db/quests'
 import { areaAt } from '../engine/board'
-import { squareLabel } from '../engine/coords'
-import type { Quest } from '../engine/quest'
+import { edgeKey, sameSquare, squareLabel } from '../engine/coords'
+import type { NoteAnchor, Quest } from '../engine/quest'
 import {
+  addNote,
   addTreasure,
   type EditResult,
   eraseAt,
   moveStairs,
   placeFurniture,
   placeMonster,
+  placeExit,
   placeRubble,
   placeTrap,
   removeTreasure,
   toggleDoor,
+  toggleNoteSquare,
 } from '../engine/questEdit'
 import { validateQuest } from '../engine/questValidation'
 import { type EditorTap, EditorBoard } from './EditorBoard'
 import { EditorPalette, type Selection, type Tool } from './EditorPalette'
 import panel from './GamePanel.module.css'
+import { QuestNotes, QuestTexts } from './QuestTexts'
 import screen from './GameScreen.module.css'
 
 const board = STANDARD_BOARD
@@ -33,9 +37,14 @@ const HINTS: Record<Tool, string> = {
   furniture: 'Tap the top-left square: furniture stands inside one room.',
   trap: 'Tap a floor square, or a piece of furniture to trap it (sprung by a treasure search).',
   rubble: 'Tap a free square.',
-  stairs: 'Tap the top-left square of the 2×2 stairs, where the heroes start.',
+  stairs: 'Tap the top-left square of the 2×2 entrance stairs, where the heroes start.',
+  exit: 'Tap the top-left square of the 2×2 exit stairs. Without them the heroes leave by the entrance. Tap the entrance to remove the exit.',
+  noteRoom: 'Tap a room: its note is shown when the room is revealed.',
+  noteDoor: 'Tap a door, close to its wall: its note is shown when the door is opened.',
+  noteSquares:
+    'Tap a square to start a note, then more squares to add them (tap again to take one away). Its note is shown when a hero steps on one of them. "Done" ends the note.',
   treasure: 'Tap a room to see and add its treasure, found by the first hero who searches it.',
-  erase: 'Tap a square to remove what is on it: a monster, a trap, furniture, rubble.',
+  erase: 'Tap a square to remove what is on it: a monster, a trap, furniture, rubble, the exit.',
 }
 
 const persist = (quest: Quest) =>
@@ -48,6 +57,7 @@ export function QuestEditor({ initial, onBack }: { initial: Quest; onBack: () =>
   const [selection, setSelection] = useState<Selection>({ tool: 'monster', type: MONSTER_TYPES[0].id })
   const [turned, setTurned] = useState(false)
   const [room, setRoom] = useState<string | null>(null)
+  const [selectedNote, setSelectedNote] = useState<string | null>(null)
   const [message, setMessage] = useState<string | null>(null)
 
   const change = (next: Quest, undoable = true) => {
@@ -70,6 +80,15 @@ export function QuestEditor({ initial, onBack }: { initial: Quest; onBack: () =>
   }
 
   const { tool, type = '' } = selection
+  const notes = quest.notes ?? []
+
+  /** Picks the note already on this spot, or makes a new one there. */
+  const noteAt = (anchor: NoteAnchor, existing: string | undefined) => {
+    if (existing) return setSelectedNote(existing)
+    const result = addNote(board, quest, anchor)
+    apply(result)
+    if (result.ok) setSelectedNote(result.quest.notes!.at(-1)!.id)
+  }
 
   const onTap = ({ square, edge }: EditorTap) => {
     switch (tool) {
@@ -90,6 +109,26 @@ export function QuestEditor({ initial, onBack }: { initial: Quest; onBack: () =>
         return apply(placeRubble(board, quest, square))
       case 'stairs':
         return apply(moveStairs(board, quest, square))
+      case 'exit':
+        return apply(placeExit(board, quest, square))
+      case 'noteRoom': {
+        const area = areaAt(board, square)
+        if (area.kind !== 'room') return setMessage('Tap a room')
+        const existing = notes.find((n) => n.anchor.kind === 'room' && n.anchor.room === area.id)
+        return noteAt({ kind: 'room', room: area.id }, existing?.id)
+      }
+      case 'noteDoor': {
+        const door = edge && quest.doors.find((d) => edgeKey(d.a, d.b) === edgeKey(edge[0], edge[1]))
+        if (!door) return setMessage('Tap a door, close to its wall (place the door first)')
+        const existing = notes.find((n) => n.anchor.kind === 'door' && n.anchor.doorId === door.id)
+        return noteAt({ kind: 'door', doorId: door.id }, existing?.id)
+      }
+      case 'noteSquares': {
+        const editing = notes.find((n) => n.id === selectedNote && n.anchor.kind === 'squares')
+        if (editing) return apply(toggleNoteSquare(board, quest, editing.id, square))
+        const existing = notes.find((n) => n.anchor.kind === 'squares' && n.anchor.squares.some((c) => sameSquare(c, square)))
+        return noteAt({ kind: 'squares', squares: [square] }, existing?.id)
+      }
       case 'erase':
         return apply(eraseAt(quest, square))
       case 'treasure': {
@@ -105,7 +144,13 @@ export function QuestEditor({ initial, onBack }: { initial: Quest; onBack: () =>
   return (
     <div className={screen.screen}>
       <main className={screen.boardArea}>
-        <EditorBoard board={board} quest={quest} selectedRoom={tool === 'treasure' ? room : null} onTap={onTap} />
+        <EditorBoard
+          board={board}
+          quest={quest}
+          selectedRoom={tool === 'treasure' ? room : null}
+          selectedNote={selectedNote}
+          onTap={onTap}
+        />
       </main>
       <aside className={panel.panel}>
         <div className={panel.row}>
@@ -146,6 +191,11 @@ export function QuestEditor({ initial, onBack }: { initial: Quest; onBack: () =>
         </section>
 
         <section>
+          <h2>Texts</h2>
+          <QuestTexts quest={quest} onChange={change} />
+        </section>
+
+        <section>
           <h2>Tools</h2>
           <p className={panel.hint}>{HINTS[tool]}</p>
           {message && <p className={panel.error}>{message}</p>}
@@ -170,6 +220,11 @@ export function QuestEditor({ initial, onBack }: { initial: Quest; onBack: () =>
               setMessage(null)
             }}
           />
+        </section>
+
+        <section>
+          <h2>Notes</h2>
+          <QuestNotes board={board} quest={quest} selected={selectedNote} onSelect={setSelectedNote} onChange={change} />
         </section>
 
         <section>
