@@ -5,6 +5,7 @@ import { type Board, hasBoardWall, isOnBoard } from '../engine/board'
 import { type Coord, edgeKey, squareKey } from '../engine/coords'
 import type { Quest, QuestDoor } from '../engine/quest'
 import styles from './BoardView.module.css'
+import { DoorShape, FurnitureShape, MonsterShape, RubbleShape, StairsShape, TrapShape, TreasureShape } from './editorShapes'
 
 /** A tap on the editor board: the square, and the wall next to it when the tap is close to an edge. */
 export interface EditorTap {
@@ -69,13 +70,6 @@ export function EditorBoard({ board, quest, selectedRoom, onTap }: EditorBoardPr
     if (c.y === 0) walls.push({ key: `${squareKey(c)}u`, x1: c.x, y1: 0, x2: c.x + 1, y2: 0 })
   }
 
-  const trapMark = (at: Coord, key: string) => (
-    <path
-      key={key}
-      className={styles.trapEditor}
-      d={`M ${at.x + 0.5} ${at.y + 0.15} L ${at.x + 0.85} ${at.y + 0.8} L ${at.x + 0.15} ${at.y + 0.8} Z`}
-    />
-  )
   const treasureRooms = [...new Set(quest.treasures.map((t) => t.room))]
   const selectedSquares = selectedRoom ? (board.areas.get(selectedRoom)?.squares ?? []) : []
 
@@ -113,64 +107,37 @@ export function EditorBoard({ board, quest, selectedRoom, onTap }: EditorBoardPr
         <rect key={`sel-${squareKey(c)}`} className={styles.validStep} x={c.x + 0.04} y={c.y + 0.04} width={0.92} height={0.92} />
       ))}
 
-      <g className={styles.stairs}>
-        <rect x={quest.stairs.x + 0.05} y={quest.stairs.y + 0.05} width={1.9} height={1.9} />
-        {[0.4, 0.8, 1.2, 1.6].map((dy) => (
-          <line key={dy} x1={quest.stairs.x + 0.1} x2={quest.stairs.x + 1.9} y1={quest.stairs.y + dy} y2={quest.stairs.y + dy} />
-        ))}
-      </g>
+      <StairsShape at={quest.stairs} />
 
       {quest.blocked.map((c) => (
-        <g key={squareKey(c)} className={styles.rubble}>
-          <rect x={c.x + 0.08} y={c.y + 0.08} width={0.84} height={0.84} />
-        </g>
+        <RubbleShape key={squareKey(c)} at={c} />
       ))}
 
       {quest.furniture.map((f) => (
-        <g key={f.id}>
-          <rect className={styles.furniture} x={f.at.x + 0.1} y={f.at.y + 0.1} width={f.width - 0.2} height={f.height - 0.2} rx={0.1} />
-          <text
-            className={styles.furnitureLabel}
-            x={f.at.x + f.width / 2}
-            y={f.at.y + f.height / 2 + 0.1}
-            transform={f.height > f.width ? `rotate(90 ${f.at.x + f.width / 2} ${f.at.y + f.height / 2})` : undefined}
-          >
-            {furnitureLabel(furnitureType(f.type).name, Math.max(f.width, f.height))}
-          </text>
-        </g>
+        <FurnitureShape key={f.id} at={f.at} width={f.width} height={f.height} name={furnitureType(f.type).name} />
       ))}
 
       {quest.traps.map((t) => {
         const at = t.at ?? quest.furniture.find((f) => f.id === t.furnitureId)?.at
-        return at ? trapMark(at, t.id) : null
+        return at ? <TrapShape key={t.id} at={at} /> : null
       })}
 
       {treasureRooms.map((room) => {
         const first = board.areas.get(room)?.squares[0]
         if (!first) return null
-        return <circle key={`treasure-${room}`} className={styles.treasure} cx={first.x + 0.3} cy={first.y + 0.3} r={0.18} />
+        return <TreasureShape key={`treasure-${room}`} at={first} />
       })}
 
       {walls.map((w) => (
         <line key={w.key} className={styles.wall} x1={w.x1} y1={w.y1} x2={w.x2} y2={w.y2} />
       ))}
 
-      {doors.map(({ door, vertical, x, y }) => {
-        const className = door.secret ? styles.doorSecret : styles.doorClosed
-        return vertical ? (
-          <rect key={door.id} className={className} x={x - 0.12} y={y + 0.1} width={0.24} height={0.8} />
-        ) : (
-          <rect key={door.id} className={className} x={x + 0.1} y={y - 0.12} width={0.8} height={0.24} />
-        )
-      })}
+      {doors.map(({ door, vertical, x, y }) => (
+        <DoorShape key={door.id} x={x} y={y} vertical={vertical} secret={door.secret ?? false} />
+      ))}
 
       {quest.monsters.map((m) => (
-        <g key={m.id}>
-          <circle className={styles.monster} cx={m.at.x + 0.5} cy={m.at.y + 0.5} r={0.38} />
-          <text className={styles.tokenLabel} x={m.at.x + 0.5} y={m.at.y + 0.62}>
-            {monsterType(m.type).abbreviation}
-          </text>
-        </g>
+        <MonsterShape key={m.id} at={m.at} label={monsterType(m.type).abbreviation} />
       ))}
 
       <g className={styles.titleStrip}>
@@ -186,7 +153,3 @@ export function EditorBoard({ board, quest, selectedRoom, onTap }: EditorBoardPr
     </svg>
   )
 }
-
-/** The furniture's name where it fits, its initials on a single square. */
-const furnitureLabel = (name: string, length: number) =>
-  length >= 3 ? name : name.split(' ').map((w) => w[0]).join('')

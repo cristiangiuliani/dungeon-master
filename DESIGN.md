@@ -31,10 +31,11 @@ The board is physical, but to compute what heroes can see the app must know thei
 ### 1. Quest editor
 - Reached from the home screen ("Quests"): the quests made on the device (Edit, Duplicate, Delete confirmed, each marked "Ready to play" or as a draft with its problems) and the built-in quests, which cannot be changed: they can only be duplicated, and the copy edited (decided with the user).
 - 26×19 grid with the fixed board layout (predefined rooms and corridors, as on the physical board); the whole quest is shown, nothing hidden.
-- Touch first: pick a tool, then tap the board.
+- Touch first: pick a piece, then tap the board. The pieces are buttons grouped by category (Doors, Furniture, Monsters, Traps, Map: rubble, stairs, treasure, erase), each drawn with its real footprint in squares at the same scale, so their sizes compare at a glance; a "Turned" switch turns all the furniture by a quarter (decided with the user).
   - Door / secret door: tap a wall close to the edge between two squares; tapping it again removes the door, the other tool switches it between normal and secret.
   - Monster (type picked from the rules pack), rubble: tap a free square. A trap may lie under a monster, never under the stairs, furniture or rubble.
-  - Furniture (type, turned or not): tap its top-left square; it must stand inside one room.
+  - Furniture (type, turned or not): tap its top-left square; it must stand inside one room. The First Light pieces: table, treasure chest, bookcase, cupboard, throne, alchemist's bench, sorcerer's table, tomb, rack, fireplace, weapons rack. Footprints from the original game, **to be checked against the First Light pieces**: 3×2 table, alchemist's bench, sorcerer's table, tomb, rack; 3×1 bookcase, cupboard, fireplace, weapons rack; 1×1 chest, throne.
+  - The First Light blocked-square tiles are placed as rubble: they work the same (decided with the user). The rat tiles and the Mark of Zargon / Eye of Mentor tile are left out for now.
   - Trap (type): tap a floor square, or a piece of furniture to trap it (sprung by a treasure search there).
   - Stairs: tap the top-left square of the 2×2 stairs where the heroes start; they cannot cross a wall. A new quest has them in the central room.
   - Treasure: tap a room to list, add (description, optional gold) or remove its quest treasure.
@@ -137,7 +138,7 @@ The board is physical, but to compute what heroes can see the app must know thei
 - **Shop** between quests: buy equipment from the rules pack list with the hero's gold.
 
 ### 5. Rules pack (editable data)
-- Monsters (movement, attack, defense, body, mind), treasure card types (to record what was drawn), traps, spells, potions, weapons (attack dice, ranged and diagonal use), equipment with prices, hero classes. This keeps protected content out of the app and supports expansions and house rules.
+- Monsters (movement, attack, defense, body, mind), with the First Light names: goblin, orc, abomination, skeleton, zombie, mummy, dread warrior, gargoyle, dread sorcerer, dragon. The stats come from the original game where the monster exists there; the dread sorcerer's and the dragon's are **provisional**, to be checked against the First Light cards (decided with the user). The dragon miniature takes 2×2 squares on the board (decided with the user); the app does not handle it yet: today it takes one square like any other monster. treasure card types (to record what was drawn), traps, spells, potions, weapons (attack dice, ranged and diagonal use), equipment with prices, hero classes. This keeps protected content out of the app and supports expansions and house rules.
 
 ## Roadmap
 1. **MVP "play one quest"**: basic rules pack, manual editor, engine with room/corridor reveal, searches, traps, hero spells, potions, weapons and ranged attacks, monster turn (nearest hero), undo, game saving.

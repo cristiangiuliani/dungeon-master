@@ -56,12 +56,17 @@ export const HERO_CLASSES: readonly HeroClass[] = [
 export const MONSTER_TYPES: readonly MonsterType[] = [
   { id: 'goblin', name: 'Goblin', abbreviation: 'Gb', move: 10, attack: 2, defend: 1, body: 1, mind: 1 },
   { id: 'orc', name: 'Orc', abbreviation: 'Or', move: 8, attack: 3, defend: 2, body: 1, mind: 2 },
-  { id: 'fimir', name: 'Fimir', abbreviation: 'Fi', move: 6, attack: 3, defend: 3, body: 2, mind: 3 },
+  // The ids fimir and chaosWarrior stay as they were so saved games and quests still load;
+  // First Light calls these monsters Abomination and Dread Warrior.
+  { id: 'fimir', name: 'Abomination', abbreviation: 'Ab', move: 6, attack: 3, defend: 3, body: 2, mind: 3 },
   { id: 'skeleton', name: 'Skeleton', abbreviation: 'Sk', move: 6, attack: 2, defend: 2, body: 1, mind: 0 },
   { id: 'zombie', name: 'Zombie', abbreviation: 'Zb', move: 5, attack: 2, defend: 3, body: 1, mind: 0 },
   { id: 'mummy', name: 'Mummy', abbreviation: 'Mu', move: 4, attack: 3, defend: 4, body: 2, mind: 0 },
-  { id: 'chaosWarrior', name: 'Chaos Warrior', abbreviation: 'CW', move: 7, attack: 3, defend: 4, body: 3, mind: 3 },
+  { id: 'chaosWarrior', name: 'Dread Warrior', abbreviation: 'DW', move: 7, attack: 3, defend: 4, body: 3, mind: 3 },
   { id: 'gargoyle', name: 'Gargoyle', abbreviation: 'Ga', move: 6, attack: 4, defend: 5, body: 3, mind: 4 },
+  // Provisional stats, to be checked against the First Light cards (DESIGN.md, module 5).
+  { id: 'dreadSorcerer', name: 'Dread Sorcerer', abbreviation: 'DS', move: 8, attack: 3, defend: 3, body: 3, mind: 5 },
+  { id: 'dragon', name: 'Dragon', abbreviation: 'Dr', move: 6, attack: 5, defend: 5, body: 6, mind: 5 },
 ]
 
 export const TRAP_TYPES: readonly TrapType[] = [
@@ -196,12 +201,19 @@ export const WEAPONS: readonly WeaponStats[] = [
   { id: 'spear', name: 'Spear', attack: 2, diagonal: true },
 ]
 
+// Footprints from the original game, to be checked against the First Light pieces.
 export const FURNITURE_TYPES: readonly FurnitureType[] = [
   { id: 'table', name: 'Table', width: 3, height: 2 },
   { id: 'chest', name: 'Treasure chest', width: 1, height: 1 },
   { id: 'bookcase', name: 'Bookcase', width: 3, height: 1 },
   { id: 'cupboard', name: 'Cupboard', width: 3, height: 1 },
   { id: 'throne', name: 'Throne', width: 1, height: 1 },
+  { id: 'alchemistBench', name: "Alchemist's bench", width: 3, height: 2 },
+  { id: 'sorcererTable', name: "Sorcerer's table", width: 3, height: 2 },
+  { id: 'tomb', name: 'Tomb', width: 3, height: 2 },
+  { id: 'rack', name: 'Rack', width: 3, height: 2 },
+  { id: 'fireplace', name: 'Fireplace', width: 3, height: 1 },
+  { id: 'weaponsRack', name: 'Weapons rack', width: 3, height: 1 },
 ]
 
 export const DEFAULT_RULES: RulesPack = {

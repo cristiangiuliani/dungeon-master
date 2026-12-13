@@ -1,9 +1,57 @@
-.tools {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0.4rem;
+.palette {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
 }
 
-.tools button {
-  padding: 0.4rem 0.3rem;
+.categoryHeader {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.categoryHeader h3 {
+  margin: 0 0 0.3rem;
+  font-size: 0.85rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #b3a58a;
+}
+
+.pieces {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.piece {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.2rem;
+  min-width: 4.2rem;
+  max-width: 6rem;
+  padding: 0.35rem 0.3rem;
+  font-size: 0.72rem;
+  line-height: 1.1;
+  text-align: center;
+}
+
+.footprint {
+  display: block;
+}
+
+.footprintSquare {
+  fill: #d9c9a3;
+  stroke: #8a7a5c;
+  stroke-width: 0.04;
+}
+
+.eraseMark {
+  fill: none;
+  stroke: #c0392b;
+  stroke-width: 0.12;
+  stroke-linecap: round;
 }
