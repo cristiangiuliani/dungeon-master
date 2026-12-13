@@ -1,7 +1,7 @@
 import { areaAt, isOnBoard } from './board'
 import { type Coord, isAdjacent, neighbors, sameSquare } from './coords'
 import { planMonster } from './monsterAI'
-import { exitSquares, furnitureSquares, stairsSquares, type QuestDoor } from './quest'
+import { edgeSide, entranceSquares, exitSquares, furnitureSquares, squaresOf2x2, stairsSquares, type QuestDoor, upgradeQuest } from './quest'
 import { endQuestIfEmpty, followQuest } from './questFlow'
 import { type ActionResult, fail, succeed } from './result'
 import { updateReveal } from './reveal'
@@ -20,7 +20,8 @@ import {
   heroPhaseError,
   isArmed,
   isEdgeClosed,
-  isInDungeon,
+  isInPlay,
+  nobodyInPlay,
   isQuestOver,
   isStaticallyBlocked,
   rubbleSquares,
@@ -55,11 +56,15 @@ export interface HistoryEntry {
 // Game creation and replay
 // ---------------------------------------------------------------------------
 
-export function createGame(setup: GameSetup): { state: GameState; events: GameEvent[] } {
-  const { quest, heroes, rules } = setup
-  const stairs = stairsSquares(quest)
+export function createGame(original: GameSetup): { state: GameState; events: GameEvent[] } {
+  // Games keep the quest as it was saved: one from an older version is read in today's shape.
+  const quest = upgradeQuest(original.quest, (room) => original.board.areas.get(room)?.squares ?? [])
+  const setup = quest === original.quest ? original : { ...original, quest }
+  const { heroes, rules } = setup
+  const door = quest.entranceDoor
+  const starts = door ? squaresOf2x2(quest.stairs).map(() => door) : stairsSquares(quest)
   if (heroes.length === 0) throw new Error('A game needs at least one hero')
-  if (heroes.length > stairs.length) throw new Error(`At most ${stairs.length} heroes can start on the stairs`)
+  if (heroes.length > starts.length) throw new Error(`At most ${starts.length} heroes can start on the stairs`)
 
   const initial: GameState = {
     setup,
@@ -68,7 +73,7 @@ export function createGame(setup: GameSetup): { state: GameState; events: GameEv
     heroes: heroes.map((hero, i) => {
       const stats = heroClassStats(rules, hero.heroClass)
       const items = startingItems({ setup }, hero.heroClass)
-      return { ...hero, position: stairs[i], body: stats.body, mind: stats.mind, dead: false, gold: 0, items }
+      return { ...hero, position: starts[i], ...(door && { outside: true }), body: stats.body, mind: stats.mind, dead: false, gold: 0, items }
     }),
     monsters: quest.monsters.map((m) => ({
       id: m.id,
@@ -133,6 +138,9 @@ export function applyAction(state: GameState, action: GameAction): ActionResult 
   if (isQuestOver(state)) return fail('The quest is over')
   const dying = state.pendingDeath
   if (dying && !DYING_ACTIONS.has(action.type)) return fail('A hero at 0 body points must be saved first, or die')
+  if (state.phase === 'heroes' && activeHero(state).outside && !OUTSIDE_ACTIONS.has(action.type)) {
+    return fail('The hero must enter the dungeon first')
+  }
   const result = reduce(state, action)
   if (!result.ok) return result
   let next = result.state
@@ -145,11 +153,14 @@ export function applyAction(state: GameState, action: GameAction): ActionResult 
   return { ...result, state: followed, events: [...result.events, ...questEvents] }
 }
 
+/** What a hero still outside the entrance door can do: come in, or wait. */
+const OUTSIDE_ACTIONS: ReadonlySet<GameAction['type']> = new Set(['startMovement', 'endTurn', 'confirmObjective', 'readNote'])
+
 /** What can be done while a hero lies at 0 body points: heal (potion or own spell), or die. */
 const DYING_ACTIONS: ReadonlySet<GameAction['type']> = new Set(['drinkPotion', 'castSpell', 'acceptDeath'])
 
 function resumeAfterDeath(state: GameState, resume: 'nextHero' | 'nextMonster'): GameState {
-  if (livingHeroes(state).length === 0) return endQuestIfEmpty(state)
+  if (nobodyInPlay(state)) return endQuestIfEmpty(state)
   return resume === 'nextHero' ? nextHero(state) : nextMonster(state)
 }
 
@@ -193,6 +204,8 @@ function reduce(state: GameState, action: GameAction): ActionResult {
       return confirmObjective(state)
     case 'leaveDungeon':
       return leaveDungeon(state)
+    case 'readNote':
+      return readNote(state, action.noteId)
     case 'acceptDeath':
       return acceptDeath(state)
   }
@@ -211,11 +224,34 @@ function startMovement(state: GameState, points: number): ActionResult {
   const through = state.nextMovement.get(hero.id)
   const nextMovement = new Map(state.nextMovement)
   nextMovement.delete(hero.id)
-  return succeed({
+  const movement = { heroId: hero.id, points, path: [hero.position], stoppedByTrap: false, ...(through && { through }) }
+  if (!hero.outside) return succeed({ ...state, nextMovement, movement })
+
+  // Coming in through the entrance door: the first step lands on the square inside it.
+  const door = hero.position
+  const entered: GameState = {
     ...state,
     nextMovement,
-    movement: { heroId: hero.id, points, path: [hero.position], stoppedByTrap: false, ...(through && { through }) },
-  })
+    heroes: state.heroes.map((h) => (h.id === hero.id ? { ...h, outside: false } : h)),
+    movement: { ...movement, path: [outsideOf(state, door), door] },
+  }
+  const [landed, events] = landOn(entered, door, hero.id)
+  return succeed(landed, [{ type: 'heroEntered', heroId: hero.id, at: door }, ...events])
+}
+
+/** The square just outside the board beyond the entrance door, where the hero's path starts. */
+function outsideOf(state: GameState, door: Coord): Coord {
+  const { width, height } = state.setup.board
+  switch (edgeSide(width, height, door)) {
+    case 'left':
+      return { x: -1, y: door.y }
+    case 'right':
+      return { x: width, y: door.y }
+    case 'top':
+      return { x: door.x, y: -1 }
+    default:
+      return { x: door.x, y: height }
+  }
 }
 
 function step(state: GameState, to: Coord): ActionResult {
@@ -380,6 +416,12 @@ function openDoor(state: GameState, doorId: string): ActionResult {
   return succeed({ ...state, openDoors: new Set(state.openDoors).add(doorId) })
 }
 
+function readNote(state: GameState, noteId: string): ActionResult {
+  if (!state.setup.quest.notes?.some((n) => n.id === noteId)) return fail('Unknown note')
+  if (state.notesRead.has(noteId)) return fail('This note has already been read')
+  return succeed({ ...state, notesRead: new Set(state.notesRead).add(noteId) }, [{ type: 'noteShown', noteId }])
+}
+
 function confirmObjective(state: GameState): ActionResult {
   const error = heroPhaseError(state)
   if (error) return fail(error)
@@ -400,22 +442,23 @@ function leaveDungeon(state: GameState): ActionResult {
   const way = state.objectiveDone && onExit(state, hero.position) ? 'exit' : 'entrance'
   const left: GameState = { ...state, heroes: state.heroes.map((h) => (h.id === hero.id ? { ...h, left: way } : h)) }
   const events: GameEvent[] = [{ type: 'heroLeft', heroId: hero.id, way }]
-  if (livingHeroes(left).length === 0) return succeed(endQuestIfEmpty(left), events)
+  if (nobodyInPlay(left)) return succeed(endQuestIfEmpty(left), events)
   return succeed(nextHero(left), events)
 }
 
 const onExit = (state: GameState, c: Coord) => exitSquares(state.setup.quest).some((s) => sameSquare(s, c))
-const onEntrance = (state: GameState, c: Coord) => stairsSquares(state.setup.quest).some((s) => sameSquare(s, c))
+const onEntrance = (state: GameState, c: Coord) => entranceSquares(state.setup.quest).some((s) => sameSquare(s, c))
 
 /** Why the active hero cannot leave the dungeon now, or null. */
 export function leaveError(state: GameState): string | null {
   const error = heroPhaseError(state)
   if (error) return error
   if (state.movement) return 'Finish the movement first'
-  const { position } = activeHero(state)
+  const { position, outside } = activeHero(state)
+  if (outside) return 'The hero has not entered the dungeon yet'
   if (onEntrance(state, position)) return null
   if (onExit(state, position)) return state.objectiveDone ? null : 'Achieve the objective before leaving through the exit'
-  return 'The hero must stand on the exit or entrance stairs'
+  return 'The hero must stand on the exit or the entrance'
 }
 
 function endTurn(state: GameState): ActionResult {
@@ -430,7 +473,7 @@ function nextHero(previous: GameState): GameState {
   // A movement still open here was stopped by a trap.
   const state = keepPowersIfShutIn(previous)
   const index = state.heroes.findIndex((h) => h.id === state.activeHeroId)
-  const next = state.heroes.slice(index + 1).find(isInDungeon)
+  const next = state.heroes.slice(index + 1).find(isInPlay)
   if (next) return { ...state, activeHeroId: next.id, heroTurn: { moved: false, acted: false }, movement: null }
 
   // All heroes have played: the revealed, living monsters act in quest order.
@@ -450,7 +493,7 @@ function resolveMonster(state: GameState, damage: number): ActionResult {
     ? woundHero({ ...state, monsters, monsterPlan: null }, plan.targetHeroId, damage, 'nextMonster')
     : [{ ...state, monsters, monsterPlan: null }, []]
   if (moved.pendingDeath) return succeed(moved, events)
-  if (livingHeroes(moved).length === 0) return succeed(endQuestIfEmpty(moved), events)
+  if (nobodyInPlay(moved)) return succeed(endQuestIfEmpty(moved), events)
   return succeed(nextMonster(moved), events)
 }
 
@@ -476,7 +519,7 @@ function resolveTrap(state: GameState, damage: number, moveTo: Coord | undefined
   }
   const [resolved, events] = woundHero(moved, pending.heroId, damage, 'nextHero')
   if (resolved.pendingDeath) return succeed(resolved, events)
-  if (livingHeroes(resolved).length === 0) return succeed(endQuestIfEmpty(resolved), events)
+  if (nobodyInPlay(resolved)) return succeed(endQuestIfEmpty(resolved), events)
   return succeed(nextHero(resolved), events)
 }
 
@@ -531,7 +574,7 @@ function nextMonster(state: GameState): GameState {
     current = planned.state
   }
 
-  const first = current.heroes.find(isInDungeon)!
+  const first = current.heroes.find(isInPlay)!
   return {
     ...current,
     round: current.round + 1,

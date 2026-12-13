@@ -121,7 +121,7 @@ function HeroList({ state, dispatch }: { state: GameState; dispatch: (action: Ga
               <div className={styles.heroLine}>
                 <span>{h.name}</span>
                 <span className={styles.stats}>
-                  {h.dead ? 'Dead' : h.left ? `Left the dungeon · ${h.gold} gold` : `Body ${h.body}/${cls.body} · Mind ${h.mind}/${cls.mind} · ${h.gold} gold`}
+                  {h.dead ? 'Dead' : h.left ? `Left the dungeon · ${h.gold} gold` : h.outside ? 'Waiting outside the entrance door' : `Body ${h.body}/${cls.body} · Mind ${h.mind}/${cls.mind} · ${h.gold} gold`}
                 </span>
               </div>
               {h.items.length > 0 && <div className={styles.items}>{h.items.join(', ')}</div>}
@@ -262,6 +262,12 @@ function EventList({ state, events }: { state: GameState; events: readonly GameE
       }
       case 'objectiveAchieved':
         lines.push({ key: 'objective', text: 'The objective is achieved! Now the heroes can leave the dungeon.', alert: true })
+        break
+      case 'heroEntered':
+        lines.push({
+          key: `entered-${event.heroId}`,
+          text: `The ${heroName(state, event.heroId)} comes in through the entrance door: place the miniature on ${squareLabel(event.at)}.`,
+        })
         break
       case 'heroLeft':
         lines.push({

@@ -1,6 +1,6 @@
 import { areaIdAt, type Board, hasBoardWall, isOnBoard } from './board'
 import { type Coord, edgeKey, isAdjacent, squareKey, squareLabel } from './coords'
-import { furnitureSquares, type Quest, squaresOf2x2, stairsSquares } from './quest'
+import { edgeSide, furnitureSquares, type Quest, squaresOf2x2, stairsSquares } from './quest'
 
 /** Returns human-readable problems with a quest; an empty list means the quest is playable. */
 export function validateQuest(board: Board, quest: Quest): string[] {
@@ -31,6 +31,14 @@ export function validateQuest(board: Board, quest: Quest): string[] {
     if (exit.every((c) => isOnBoard(board, c)) && exit.some((c) => areaIdAt(board, c) !== areaIdAt(board, quest.exit!))) {
       errors.push('The exit crosses a wall')
     }
+  }
+  for (const [door, what] of [
+    [quest.entranceDoor, 'the entrance door'],
+    [quest.exitDoor, 'the exit door'],
+  ] as const) {
+    if (!door) continue
+    place(door, what)
+    if (!edgeSide(board.width, board.height, door)) errors.push(`${capitalize(what)} must be on the edge of the board`)
   }
   quest.monsters.forEach((m) => place(m.at, `the monster on ${squareLabel(m.at)}`))
   for (const f of quest.furniture) {
@@ -109,12 +117,7 @@ export function validateQuest(board: Board, quest: Quest): string[] {
   for (const note of quest.notes ?? []) {
     const what = `Note ${note.letter}`
     if (note.text.trim() === '') errors.push(`${what} has no text`)
-    const { anchor } = note
-    if (anchor.kind === 'room' && board.areas.get(anchor.room)?.kind !== 'room') errors.push(`${what} is not in a room`)
-    if (anchor.kind === 'door' && !quest.doors.some((d) => d.id === anchor.doorId)) errors.push(`${what} is on a door that is no longer there`)
-    if (anchor.kind === 'squares' && (anchor.squares.length === 0 || !anchor.squares.every((c) => isOnBoard(board, c)))) {
-      errors.push(`${what} needs squares on the board`)
-    }
+    if (note.squares.length === 0 || !note.squares.every((c) => isOnBoard(board, c))) errors.push(`${what} needs squares on the board`)
   }
 
   return errors

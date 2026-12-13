@@ -1,6 +1,6 @@
-import { sameSquare, squareKey } from './coords'
+import { type Coord, sameSquare, squareKey } from './coords'
 import type { QuestNote } from './quest'
-import { type GameEvent, type GameState, isQuestOver, livingHeroes } from './state'
+import { type GameEvent, type GameState, isQuestOver, livingHeroes, nobodyInPlay } from './state'
 
 /**
  * Quest notes, objective and end of quest (DESIGN.md, Quest editor texts and End of quest).
@@ -41,16 +41,16 @@ function objectiveMet(state: GameState, events: readonly GameEvent[]): boolean {
 }
 
 function isTriggered(state: GameState, note: QuestNote): boolean {
-  const { anchor } = note
-  switch (anchor.kind) {
-    case 'room': {
-      const squares = state.setup.board.areas.get(anchor.room)?.squares ?? []
-      return squares.some((c) => state.revealedSquares.has(squareKey(c)))
-    }
-    case 'door':
-      return state.openDoors.has(anchor.doorId)
-    case 'squares':
-      return livingHeroes(state).some((h) => anchor.squares.some((c) => sameSquare(c, h.position)))
+  const on = (c: Coord) => note.squares.some((s) => sameSquare(s, c))
+  switch (note.shownWhen) {
+    case 'seen':
+      return note.squares.some((c) => state.revealedSquares.has(squareKey(c)))
+    case 'stepped':
+      return livingHeroes(state).some((h) => on(h.position))
+    case 'doorOpened':
+      return state.setup.quest.doors.some((d) => state.openDoors.has(d.id) && (on(d.a) || on(d.b)))
+    case 'manual':
+      return false
   }
 }
 
@@ -65,7 +65,7 @@ export const rewardEach = (state: GameState): number =>
 
 /** With no hero left in the dungeon the quest ends: victory, unfinished or defeat. */
 export function endQuestIfEmpty(state: GameState): GameState {
-  if (isQuestOver(state) || livingHeroes(state).length > 0) return state
+  if (isQuestOver(state) || !nobodyInPlay(state)) return state
   const ended = { ...state, movement: null, monsterQueue: [], monsterPlan: null }
   if (survivors(state).length === 0) return { ...ended, phase: 'defeat' }
   if (!isVictory(state)) return { ...ended, phase: 'unfinished' }

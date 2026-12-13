@@ -50,7 +50,8 @@ export const SAMPLE_QUEST: Quest = {
       id: 'note-hall',
       letter: 'A',
       text: '"Two skeletons stand guard among broken barrels. Their empty eyes turn towards you as one."',
-      anchor: { kind: 'room', room: 'K' },
+      squares: [{ x: 15, y: 7 }],
+      shownWhen: 'seen',
     },
   ],
   objective: {

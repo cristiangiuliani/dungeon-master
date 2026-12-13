@@ -1,4 +1,6 @@
+import type { Board } from '../engine/board'
 import type { Coord } from '../engine/coords'
+import { edgeSide } from '../engine/quest'
 import styles from './BoardView.module.css'
 
 // Pieces drawn by the quest editor, in board squares: on the board and, at the same scale, on the tool buttons.
@@ -16,6 +18,29 @@ export function StairsShape({ at, label }: { at: Coord; label?: string }) {
           {label}
         </text>
       )}
+    </g>
+  )
+}
+
+/**
+ * A door on the edge of the board where the heroes come in or leave: drawn open on the board's
+ * outer wall, with "In" or "Out" on the square inside it.
+ */
+export function EdgeDoorShape({ board, at, label }: { board: Board; at: Coord; label: string }) {
+  const side = edgeSide(board.width, board.height, at)
+  const vertical = side === 'left' || side === 'right'
+  const x = side === 'right' ? at.x + 1 : at.x
+  const y = side === 'bottom' ? at.y + 1 : at.y
+  return (
+    <g>
+      {vertical ? (
+        <rect className={styles.edgeDoor} x={x - 0.12} y={y + 0.1} width={0.24} height={0.8} />
+      ) : (
+        <rect className={styles.edgeDoor} x={x + 0.1} y={y - 0.12} width={0.8} height={0.24} />
+      )}
+      <text className={styles.edgeDoorLabel} x={at.x + 0.5} y={at.y + 0.62}>
+        {label}
+      </text>
     </g>
   )
 }
@@ -108,3 +133,17 @@ export function DoorShape({ x, y, vertical, secret }: { x: number; y: number; ve
 /** The furniture's name where it fits, its initials on a single square. */
 const furnitureLabel = (name: string, length: number) =>
   length >= 3 ? name : name.split(' ').map((w) => w[0]).join('')
+
+/** A room's name, written across its top row as on the quest maps. */
+export function RoomName({ board, room, name }: { board: Board; room: string; name: string }) {
+  const squares = board.areas.get(room)?.squares ?? []
+  if (squares.length === 0) return null
+  const left = Math.min(...squares.map((c) => c.x))
+  const right = Math.max(...squares.map((c) => c.x)) + 1
+  const top = Math.min(...squares.map((c) => c.y))
+  return (
+    <text className={styles.roomName} x={(left + right) / 2} y={top + 0.62}>
+      {name}
+    </text>
+  )
+}

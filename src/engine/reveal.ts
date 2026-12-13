@@ -2,7 +2,7 @@ import { areaAt } from './board'
 import { type Coord, squareKey } from './coords'
 import { hasLineOfSight, type SightBlockers } from './lineOfSight'
 import { furnitureSquares } from './quest'
-import { type GameEvent, type GameState, isEdgeClosed, livingHeroes, rubbleSquares } from './state'
+import { type GameEvent, type GameState, isEdgeClosed, isInPlay, livingHeroes, rubbleSquares } from './state'
 
 /** Walls, closed doors and rubble block sight; figures and furniture do not. */
 export function sightBlockers(state: GameState): SightBlockers {
@@ -30,12 +30,15 @@ export function updateReveal(state: GameState): { state: GameState; event: GameE
     newSquares.push(c)
   }
 
-  for (const hero of livingHeroes(state)) {
+  // Heroes waiting outside the open entrance door look in from the square inside it.
+  const waiting = quest.entranceDoor && state.heroes.some((h) => h.outside && isInPlay(h))
+  const eyes = [...livingHeroes(state).map((h) => h.position), ...(waiting ? [quest.entranceDoor!] : [])]
+  for (const eye of eyes) {
     for (let y = 0; y < board.height; y++) {
       for (let x = 0; x < board.width; x++) {
         const target = { x, y }
         if (revealedSquares.has(squareKey(target))) continue
-        if (!hasLineOfSight(hero.position, target, blockers)) continue
+        if (!hasLineOfSight(eye, target, blockers)) continue
         const area = areaAt(board, target)
         if (area.kind === 'room') area.squares.forEach(reveal)
         else reveal(target)

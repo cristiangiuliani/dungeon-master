@@ -47,10 +47,12 @@ export function HeroTurn({ state, dispatch }: { state: GameState; dispatch: Disp
         <Movement state={state} dispatch={dispatch} />
       </section>
 
-      <section>
-        <h3>Action</h3>
-        <Action state={state} dispatch={dispatch} />
-      </section>
+      {!hero.outside && (
+        <section>
+          <h3>Action</h3>
+          <Action state={state} dispatch={dispatch} />
+        </section>
+      )}
 
       <DroppedItemsPicker state={state} dispatch={dispatch} />
 
@@ -125,7 +127,11 @@ function Movement({ state, dispatch }: { state: GameState; dispatch: Dispatch })
         <p className={styles.done}>Movement done</p>
       ) : (
         <>
-          <p className={styles.hint}>Roll the movement dice and tap the result.</p>
+          <p className={styles.hint}>
+            {activeHero(state).outside
+              ? 'The hero waits outside the entrance door. Roll the movement dice and tap the result: the first step brings the hero in.'
+              : 'Roll the movement dice and tap the result.'}
+          </p>
           {nextPowers && <p className={styles.hint}>{powersText(nextPowers)}</p>}
           <div className={styles.numbers}>
             {MOVEMENT_VALUES.map((n) => (

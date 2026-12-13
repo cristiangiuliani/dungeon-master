@@ -5,7 +5,7 @@ import { hasBoardWall, isOnBoard } from '../engine/board'
 import { type Coord, edgeKey, fromSquareKey, sameSquare, squareKey } from '../engine/coords'
 import { type GameState, isInDungeon, rubbleSquares } from '../engine/game'
 import { exitSquares, type QuestDoor, stairsSquares } from '../engine/quest'
-import { StairsShape } from './editorShapes'
+import { EdgeDoorShape, RoomName, StairsShape } from './editorShapes'
 import styles from './BoardView.module.css'
 import { dropText } from './labels'
 
@@ -152,8 +152,18 @@ export function BoardView({ state, validSteps, highlightIds, onSquare }: BoardVi
         )
       })}
 
-      {stairsSquares(quest).some(revealed) && <StairsShape at={quest.stairs} label={quest.exit ? 'In' : undefined} />}
+      {Object.entries(quest.roomNames ?? {})
+        .filter(([room]) => board.areas.get(room)?.squares.some(revealed))
+        .map(([room, name]) => (
+          <RoomName key={`name-${room}`} board={board} room={room} name={name} />
+        ))}
+
+      {stairsSquares(quest).some(revealed) && (
+        <StairsShape at={quest.stairs} label={quest.exit || quest.exitDoor ? 'In' : undefined} />
+      )}
+      {quest.entranceDoor && <EdgeDoorShape board={board} at={quest.entranceDoor} label="In" />}
       {quest.exit && exitSquares(quest).some(revealed) && <StairsShape at={quest.exit} label="Out" />}
+      {quest.exitDoor && revealed(quest.exitDoor) && <EdgeDoorShape board={board} at={quest.exitDoor} label="Out" />}
 
       {rubbleSquares(state).filter(revealed).map((c) => (
         <g key={squareKey(c)} className={styles.rubble}>

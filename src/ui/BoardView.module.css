@@ -274,3 +274,28 @@
   stroke: #f1c40f;
   stroke-width: 0.05;
 }
+
+.roomName {
+  font-size: 0.42px;
+  font-weight: 700;
+  letter-spacing: 0.03px;
+  text-transform: uppercase;
+  fill: #2b1b0e;
+  opacity: 0.75;
+  text-anchor: middle;
+  pointer-events: none;
+}
+
+.edgeDoor {
+  fill: #c7a04a;
+  stroke: #3b2410;
+  stroke-width: 0.05;
+}
+
+.edgeDoorLabel {
+  font-size: 0.36px;
+  font-weight: 700;
+  fill: #3b2410;
+  text-anchor: middle;
+  pointer-events: none;
+}

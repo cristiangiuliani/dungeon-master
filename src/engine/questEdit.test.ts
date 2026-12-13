@@ -13,10 +13,13 @@ import {
   placeFurniture,
   placeMonster,
   placeRubble,
+  placeEntranceDoor,
   placeExit,
+  placeExitDoor,
   placeTrap,
   removeNote,
   setObjective,
+  setRoomName,
   toggleDoor,
   toggleNoteSquare,
   updateNote,
@@ -141,26 +144,31 @@ describe('quest validation', () => {
 })
 
 describe('quest texts, notes and exit', () => {
-  it('notes get letters in order; a squares note gains and loses squares', () => {
-    const roomNote = ok(addNote(board, blank(), { kind: 'room', room: 'A' }))
-    const squaresNote = ok(addNote(board, roomNote, { kind: 'squares', squares: [at(0, 0)] }))
-    expect(squaresNote.notes!.map((n) => n.letter)).toEqual(['A', 'B'])
-    const id = squaresNote.notes![1].id
-    const two = ok(toggleNoteSquare(board, squaresNote, id, at(1, 0)))
-    expect(two.notes![1].anchor).toEqual({ kind: 'squares', squares: [at(0, 0), at(1, 0)] })
-    expect(toggleNoteSquare(board, ok(toggleNoteSquare(board, two, id, at(1, 0))), id, at(0, 0)).ok).toBe(false)
-    expect(addNote(board, blank(), { kind: 'door', doorId: 'missing' }).ok).toBe(false)
+  it('notes get letters in order; a note gains and loses squares', () => {
+    const first = ok(addNote(board, blank(), at(2, 2)))
+    const second = ok(addNote(board, first, at(0, 0)))
+    expect(second.notes!.map((n) => [n.letter, n.shownWhen])).toEqual([
+      ['A', 'seen'],
+      ['B', 'seen'],
+    ])
+    const id = second.notes![1].id
+    const two = ok(toggleNoteSquare(board, second, id, at(20, 3)))
+    expect(two.notes![1].squares).toEqual([at(0, 0), at(20, 3)])
+    expect(toggleNoteSquare(board, ok(toggleNoteSquare(board, two, id, at(20, 3))), id, at(0, 0)).ok).toBe(false)
   })
 
-  it('a note needs text, and a door note a door', () => {
-    const withDoor = ok(toggleDoor(board, blank(), at(1, 0), at(1, 1), false))
-    const noted = ok(addNote(board, withDoor, { kind: 'door', doorId: 'door-1' }))
+  it('a note needs text', () => {
+    const noted = ok(addNote(board, blank(), at(2, 2)))
     expect(validateQuest(board, noted)).toEqual(['Note A has no text'])
-    const written = updateNote(noted, noted.notes![0].id, { text: 'The door creaks.' })
+    const written = updateNote(noted, noted.notes![0].id, { text: 'The door creaks.', shownWhen: 'doorOpened' })
     expect(validateQuest(board, written)).toEqual([])
-    const doorGone = ok(toggleDoor(board, written, at(1, 0), at(1, 1), false))
-    expect(validateQuest(board, doorGone)).toEqual(['Note A is on a door that is no longer there'])
     expect(removeNote(written, written.notes![0].id).notes).toEqual([])
+  })
+
+  it('a room can be named; an empty name removes it', () => {
+    const named = setRoomName(blank(), 'A', 'Library')
+    expect(named.roomNames).toEqual({ A: 'Library' })
+    expect(setRoomName(named, 'A', ' ').roomNames).toEqual({})
   })
 
   it('the objective must point to a treasure or monster still in the quest', () => {
@@ -177,5 +185,25 @@ describe('quest texts, notes and exit', () => {
     expect(placeMonster(board, quest, 'orc', at(2, 2)).ok).toBe(false)
     expect(ok(placeExit(board, quest, at(12, 8))).exit).toBeUndefined()
     expect(ok(eraseAt(quest, at(2, 2))).exit).toBeUndefined()
+  })
+})
+
+describe('entrance and exit doors', () => {
+  it('an entrance door goes on the edge of the board, not on a corner, and replaces the stairs', () => {
+    expect(placeEntranceDoor(board, blank(), at(5, 5)).ok).toBe(false)
+    expect(placeEntranceDoor(board, blank(), at(0, 0)).ok).toBe(false)
+    const quest = ok(placeEntranceDoor(board, blank(), at(0, 9)))
+    expect(quest.entranceDoor).toEqual(at(0, 9))
+    expect(validateQuest(board, quest)).toEqual([])
+    expect(ok(placeEntranceDoor(board, quest, at(0, 9))).entranceDoor).toBeUndefined()
+    expect(ok(moveStairs(board, quest, at(1, 1))).entranceDoor).toBeUndefined()
+  })
+
+  it('an exit door replaces the exit stairs and nothing can be placed on it', () => {
+    const stairs = ok(placeExit(board, blank(), at(1, 1)))
+    const quest = ok(placeExitDoor(board, stairs, at(25, 9)))
+    expect([quest.exit, quest.exitDoor]).toEqual([undefined, at(25, 9)])
+    expect(placeMonster(board, quest, 'goblin', at(25, 9)).ok).toBe(false)
+    expect(ok(eraseAt(quest, at(25, 9))).exitDoor).toBeUndefined()
   })
 })

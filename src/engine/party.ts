@@ -1,4 +1,4 @@
-import { type Quest, stairsSquares } from './quest'
+import { entranceSquares, type Quest, squaresOf2x2 } from './quest'
 import { heroClassStats, type RulesPack } from './rules'
 import type { HeroSetup } from './state'
 
@@ -10,7 +10,8 @@ export interface PartyOptions {
 /** Why this party cannot start the quest, or null if it can. The order of `heroes` is the turn order. */
 export function partyError(quest: Quest, heroes: readonly HeroSetup[], rules: RulesPack, options: PartyOptions): string | null {
   if (heroes.length === 0) return 'Choose at least one hero'
-  const places = stairsSquares(quest).length
+  // Heroes outside an entrance door just line up: as many as the stairs would hold.
+  const places = quest.entranceDoor ? squaresOf2x2(quest.stairs).length : entranceSquares(quest).length
   if (heroes.length > places) return `At most ${places} heroes can start this quest`
   if (new Set(heroes.map((h) => h.id)).size !== heroes.length) return 'A hero can be chosen only once'
   const unknown = heroes.find((h) => !rules.heroClasses.some((c) => c.id === h.heroClass))

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { applyAction, createGame, type GameAction, type GameState, leaveError } from './game'
-import type { QuestNote } from './quest'
+import { applyAction, createGame, type GameAction, type GameState, leaveError, stepsLeft } from './game'
+import type { Quest, QuestNote } from './quest'
 import { play, setupWith, steps } from './testUtils'
 
 const roomDoor = { id: 'door-a', a: { x: 2, y: 1 }, b: { x: 2, y: 2 } }
@@ -13,11 +13,17 @@ function apply(state: GameState, action: GameAction) {
   return result
 }
 
-const note = (id: string, anchor: QuestNote['anchor']): QuestNote => ({ id, letter: id.toUpperCase(), text: `Note ${id}`, anchor })
+const note = (id: string, shownWhen: QuestNote['shownWhen'], ...squares: [number, number][]): QuestNote => ({
+  id,
+  letter: id.toUpperCase(),
+  text: `Note ${id}`,
+  squares: squares.map(([x, y]) => ({ x, y })),
+  shownWhen,
+})
 
 describe('quest notes', () => {
-  it('a room note is shown when the room is revealed', () => {
-    const quest = { doors: [roomDoor], notes: [note('a', { kind: 'room', room: 'A' })] }
+  it('a note is shown when one of its squares is seen: a letter in a room, when the room is revealed', () => {
+    const quest = { doors: [roomDoor], notes: [note('a', 'seen', [3, 3])] }
     const atDoor = play(setupWith(quest), toDoor)
     expect(atDoor.notesRead.size).toBe(0)
     const { state, events } = apply(atDoor, { type: 'openDoor', doorId: 'door-a' })
@@ -25,14 +31,22 @@ describe('quest notes', () => {
     expect(state.notesRead.has('a')).toBe(true)
   })
 
-  it('a door note is shown when the door is opened', () => {
-    const quest = { doors: [roomDoor], notes: [note('c', { kind: 'door', doorId: 'door-a' })] }
+  it('the same letter may stand in several places: the first one seen shows it', () => {
+    const quest = { doors: [roomDoor], notes: [note('b', 'seen', [6, 3], [3, 3])] }
     const { events } = apply(play(setupWith(quest), toDoor), { type: 'openDoor', doorId: 'door-a' })
+    expect(events).toContainEqual({ type: 'noteShown', noteId: 'b' })
+  })
+
+  it('a door note is shown when a door next to one of its squares is opened, not when its square is seen', () => {
+    const quest = { doors: [roomDoor], notes: [note('c', 'doorOpened', [2, 1])] }
+    const atDoor = play(setupWith(quest), toDoor)
+    expect(atDoor.notesRead.size).toBe(0)
+    const { events } = apply(atDoor, { type: 'openDoor', doorId: 'door-a' })
     expect(events).toContainEqual({ type: 'noteShown', noteId: 'c' })
   })
 
-  it('a square note is shown when a hero steps on one of its squares, once', () => {
-    const quest = { notes: [note('b', { kind: 'squares', squares: [{ x: 3, y: 0 }, { x: 4, y: 0 }] })] }
+  it('a stepped note is shown when a hero steps on one of its squares, once', () => {
+    const quest = { notes: [note('b', 'stepped', [3, 0], [4, 0])] }
     const before = play(setupWith(quest), [{ type: 'startMovement', points: 5 }, ...steps([1, 0], [2, 0])])
     const first = apply(before, { type: 'step', to: { x: 3, y: 0 } })
     expect(first.events).toContainEqual({ type: 'noteShown', noteId: 'b' })
@@ -40,11 +54,33 @@ describe('quest notes', () => {
     expect(second.events.some((e) => e.type === 'noteShown')).toBe(false)
   })
 
-  it('a note on the room where the heroes start is shown at once', () => {
-    const quest = { notes: [note('a', { kind: 'squares', squares: [{ x: 0, y: 0 }] })] }
-    const { state, events } = createGame(setupWith(quest))
+  it('a note seen from where the heroes start is shown at once', () => {
+    const { state, events } = createGame(setupWith({ notes: [note('a', 'seen', [5, 0])] }))
     expect(events).toContainEqual({ type: 'noteShown', noteId: 'a' })
     expect(state.notesRead.has('a')).toBe(true)
+  })
+
+  it('a manual note is shown only when the players open it, once', () => {
+    const start = createGame(setupWith({ notes: [note('d', 'manual', [0, 0])] })).state
+    expect(start.notesRead.size).toBe(0)
+    const { state, events } = apply(start, { type: 'readNote', noteId: 'd' })
+    expect(events).toEqual([{ type: 'noteShown', noteId: 'd' }])
+    expect(applyAction(state, { type: 'readNote', noteId: 'd' }).ok).toBe(false)
+  })
+
+  it('a quest saved with notes on a room, a door or squares is read in the current shape', () => {
+    const old = {
+      notes: [
+        { id: 'a', letter: 'A', text: 'Room', anchor: { kind: 'room', room: 'A' } },
+        { id: 'c', letter: 'C', text: 'Door', anchor: { kind: 'door', doorId: 'door-a' } },
+      ],
+      doors: [roomDoor],
+    } as unknown as Partial<Quest>
+    const { state } = createGame(setupWith(old))
+    expect(state.setup.quest.notes).toEqual([
+      { id: 'a', letter: 'A', text: 'Room', squares: [{ x: 3, y: 2 }], shownWhen: 'seen' },
+      { id: 'c', letter: 'C', text: 'Door', squares: [{ x: 2, y: 1 }], shownWhen: 'doorOpened' },
+    ])
   })
 })
 
@@ -115,7 +151,7 @@ describe('end of quest', () => {
     const moving = play(setupWith(other), [{ type: 'startMovement', points: 3 }, ...steps([1, 0], [2, 0])])
     expect(leaveError(moving)).toBe('Finish the movement first')
     const away = apply(moving, { type: 'endMovement' }).state
-    expect(leaveError(away)).toBe('The hero must stand on the exit or entrance stairs')
+    expect(leaveError(away)).toBe('The hero must stand on the exit or the entrance')
   })
 
   it('a hero who left is off the board and nothing more can be done once the quest is over', () => {
@@ -123,5 +159,56 @@ describe('end of quest', () => {
     expect(left.heroes[0].left).toBe('entrance')
     const over = apply(left, { type: 'leaveDungeon' }).state
     expect(applyAction(over, { type: 'endTurn' }).ok).toBe(false)
+  })
+})
+
+describe('entrance and exit doors', () => {
+  const door = { entranceDoor: { x: 0, y: 1 } }
+
+  it('heroes start outside the entrance door, which is open: the corridor beyond it is seen', () => {
+    const { state } = createGame(setupWith(door, 2))
+    expect(state.heroes.every((h) => h.outside)).toBe(true)
+    expect(state.revealedSquares.has('7,1')).toBe(true)
+    expect(state.revealedSquares.has('0,0')).toBe(true)
+  })
+
+  it('coming in through the entrance door costs one step', () => {
+    const { state, events } = apply(createGame(setupWith(door)).state, { type: 'startMovement', points: 3 })
+    expect(events[0]).toEqual({ type: 'heroEntered', heroId: 'h1', at: { x: 0, y: 1 } })
+    expect(state.heroes[0]).toMatchObject({ position: { x: 0, y: 1 }, outside: false })
+    expect(stepsLeft(state.movement!)).toBe(2)
+    expect(applyAction(state, { type: 'step', to: { x: 1, y: 1 } }).ok).toBe(true)
+  })
+
+  it('a hero outside can only come in or wait', () => {
+    const start = createGame(setupWith(door)).state
+    expect(applyAction(start, { type: 'searchTreasure' })).toEqual({ ok: false, reason: 'The hero must enter the dungeon first' })
+    expect(leaveError(start)).toBe('The hero has not entered the dungeon yet')
+    expect(applyAction(start, { type: 'endTurn' }).ok).toBe(true)
+  })
+
+  it('the quest goes on while a hero still waits outside; a hero inside the door can retreat', () => {
+    const inside = play(setupWith(door, 2), [{ type: 'startMovement', points: 1 }, { type: 'endMovement' }])
+    const { state } = apply(inside, { type: 'leaveDungeon' })
+    expect(state.heroes[0].left).toBe('entrance')
+    expect(state.phase).toBe('heroes')
+    expect(state.activeHeroId).toBe('h2')
+  })
+
+  it('after the objective, a hero on the exit door leaves through the exit', () => {
+    const quest = {
+      ...door,
+      exitDoor: { x: 7, y: 1 },
+      objective: { text: 'Cross the hall', goal: { kind: 'other' as const } },
+    }
+    const done = play(setupWith(quest), [
+      { type: 'confirmObjective' },
+      { type: 'startMovement', points: 8 },
+      ...steps([1, 1], [2, 1], [3, 1], [4, 1], [5, 1], [6, 1], [7, 1]),
+      { type: 'endMovement' },
+    ])
+    const { state, events } = apply(done, { type: 'leaveDungeon' })
+    expect(events).toContainEqual({ type: 'heroLeft', heroId: 'h1', way: 'exit' })
+    expect(state.phase).toBe('victory')
   })
 })

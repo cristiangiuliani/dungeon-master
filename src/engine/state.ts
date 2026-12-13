@@ -37,6 +37,8 @@ export interface HeroState extends HeroSetup {
   readonly dead: boolean
   /** Set once the hero has left the dungeon: through the exit, or back through the entrance. */
   readonly left?: 'exit' | 'entrance'
+  /** Still outside the entrance door: not on the board yet; the hero's first move brings them in. */
+  readonly outside?: boolean
   readonly gold: number
   /** Potions and items found, by name. */
   readonly items: readonly string[]
@@ -208,6 +210,8 @@ export type GameAction =
   | { readonly type: 'confirmObjective' }
   /** The active hero leaves the dungeon from the exit or entrance stairs. */
   | { readonly type: 'leaveDungeon' }
+  /** The players open a note not shown yet: those shown only by hand, or any the app missed. */
+  | { readonly type: 'readNote'; readonly noteId: string }
 
 export type SpellTarget =
   | { readonly kind: 'hero'; readonly heroId: string }
@@ -253,6 +257,8 @@ export type GameEvent =
   | { readonly type: 'noteShown'; readonly noteId: string }
   | { readonly type: 'objectiveAchieved' }
   | { readonly type: 'heroLeft'; readonly heroId: string; readonly way: 'exit' | 'entrance' }
+  /** A hero came in through the entrance door, onto the square inside it. */
+  | { readonly type: 'heroEntered'; readonly heroId: string; readonly at: Coord }
   /** `rewardEach` is the reward gold each surviving hero got, on victory. */
   | { readonly type: 'questEnded'; readonly outcome: 'victory' | 'unfinished' | 'defeat'; readonly rewardEach: number }
 
@@ -260,7 +266,13 @@ export type GameEvent =
 // Shared queries
 // ---------------------------------------------------------------------------
 
-export const isInDungeon = (hero: HeroState): boolean => !hero.dead && !hero.left
+export const isInDungeon = (hero: HeroState): boolean => !hero.dead && !hero.left && !hero.outside
+
+/** Heroes alive and not gone: in the dungeon or still waiting outside the entrance door. They take turns. */
+export const isInPlay = (hero: HeroState): boolean => !hero.dead && !hero.left
+
+/** No hero is left to play: all dead or gone. */
+export const nobodyInPlay = (state: GameState): boolean => !state.heroes.some(isInPlay)
 
 /** Heroes alive and still in the dungeon: the ones on the board. */
 export const livingHeroes = (state: GameState): HeroState[] => state.heroes.filter(isInDungeon)

@@ -46,21 +46,28 @@ export interface QuestFurniture {
   readonly height: number
 }
 
-/** Where a lettered note sits, which decides when it is shown. */
-export type NoteAnchor =
-  /** Shown when the room is revealed. */
-  | { readonly kind: 'room'; readonly room: string }
-  /** Shown when the door is opened. */
-  | { readonly kind: 'door'; readonly doorId: string }
-  /** Shown when a hero steps on one of the squares. */
-  | { readonly kind: 'squares'; readonly squares: readonly Coord[] }
+/** When the app shows a lettered note. */
+export type NoteTrigger =
+  /** One of its squares is seen: a letter in a room shows when the room is revealed. */
+  | 'seen'
+  /** A hero steps on one of its squares. */
+  | 'stepped'
+  /** A door next to one of its squares is opened. */
+  | 'doorOpened'
+  /** Only when the players open it from the list of notes. */
+  | 'manual'
 
-/** A note of the quest, marked with a letter on the map, read aloud once when it is triggered. */
+/**
+ * A note of the quest, as on the quest maps: a letter written on one or more squares (the same
+ * letter may stand in several places), read aloud once when it is triggered.
+ */
 export interface QuestNote {
   readonly id: string
   readonly letter: string
   readonly text: string
-  readonly anchor: NoteAnchor
+  /** Squares where the letter is written. */
+  readonly squares: readonly Coord[]
+  readonly shownWhen: NoteTrigger
 }
 
 /** How the app knows the objective is achieved. */
@@ -78,7 +85,7 @@ export interface QuestObjective {
 export interface Quest {
   readonly id: string
   readonly title: string
-  /** Top-left square of the 2×2 stairs where heroes start. */
+  /** Top-left square of the 2×2 stairs where heroes start; unused when there is an entrance door. */
   readonly stairs: Coord
   readonly doors: readonly QuestDoor[]
   readonly monsters: readonly QuestMonster[]
@@ -100,11 +107,42 @@ export interface Quest {
   readonly rewardGold?: number
   /** Top-left square of the 2×2 exit stairs; without it, the exit is the entrance stairs. */
   readonly exit?: Coord
+  /** Names written in rooms on the map (e.g. "Library"), by room id. */
+  readonly roomNames?: Readonly<Record<string, string>>
+  /**
+   * A door on the edge of the board where the heroes enter instead of the stairs: the square just
+   * inside it. The heroes line up outside and the door is open from the start.
+   */
+  readonly entranceDoor?: Coord
+  /** A door on the edge of the board where the heroes leave: the square just inside it. */
+  readonly exitDoor?: Coord
 }
 
-export const stairsSquares = (quest: Quest): Coord[] => squaresOf2x2(quest.stairs)
+/** The 2×2 entrance stairs, when the heroes start on them. */
+export const stairsSquares = (quest: Quest): Coord[] => (quest.entranceDoor ? [] : squaresOf2x2(quest.stairs))
 
-export const exitSquares = (quest: Quest): Coord[] => squaresOf2x2(quest.exit ?? quest.stairs)
+/** Where the heroes come in and may retreat: the entrance stairs or the square inside the entrance door. */
+export const entranceSquares = (quest: Quest): Coord[] =>
+  quest.entranceDoor ? [quest.entranceDoor] : squaresOf2x2(quest.stairs)
+
+/** Where the heroes leave after the objective: the exit door or stairs; without them, the entrance. */
+export const exitSquares = (quest: Quest): Coord[] => {
+  if (quest.exitDoor) return [quest.exitDoor]
+  if (quest.exit) return squaresOf2x2(quest.exit)
+  return entranceSquares(quest)
+}
+
+/** The side of the board a square on its edge faces; null inside the board and on the corners. */
+export type BoardSide = 'left' | 'right' | 'top' | 'bottom'
+
+export function edgeSide(width: number, height: number, { x, y }: Coord): BoardSide | null {
+  const sides: BoardSide[] = []
+  if (x === 0) sides.push('left')
+  if (x === width - 1) sides.push('right')
+  if (y === 0) sides.push('top')
+  if (y === height - 1) sides.push('bottom')
+  return sides.length === 1 ? sides[0] : null
+}
 
 export const squaresOf2x2 = ({ x, y }: Coord): Coord[] => {
   return [
@@ -132,4 +170,40 @@ export const furnitureSquares = (item: QuestFurniture): Coord[] => {
     }
   }
   return squares
+}
+
+/** Notes saved on 2026-12-13 were tied to a room, a door or squares. */
+type OldNoteAnchor =
+  | { readonly kind: 'room'; readonly room: string }
+  | { readonly kind: 'door'; readonly doorId: string }
+  | { readonly kind: 'squares'; readonly squares: readonly Coord[] }
+
+/**
+ * Brings a quest saved by an older version to the current shape: notes tied to a room become a
+ * letter in the room's top-right square shown when seen, notes on a door a letter by the door
+ * shown when it opens, notes on squares letters shown when a hero steps there.
+ */
+export function upgradeQuest(quest: Quest, roomSquares: (room: string) => readonly Coord[]): Quest {
+  const notes = quest.notes as readonly (QuestNote & { anchor?: OldNoteAnchor })[] | undefined
+  if (!notes?.some((n) => n.anchor)) return quest
+  return {
+    ...quest,
+    notes: notes.map(({ anchor, ...note }): QuestNote => {
+      if (!anchor) return note
+      switch (anchor.kind) {
+        case 'room': {
+          const squares = roomSquares(anchor.room)
+          const top = Math.min(...squares.map((c) => c.y))
+          const right = Math.max(...squares.filter((c) => c.y === top).map((c) => c.x))
+          return { ...note, squares: squares.length > 0 ? [{ x: right, y: top }] : [], shownWhen: 'seen' }
+        }
+        case 'door': {
+          const door = quest.doors.find((d) => d.id === anchor.doorId)
+          return { ...note, squares: door ? [door.a] : [], shownWhen: 'doorOpened' }
+        }
+        case 'squares':
+          return { ...note, squares: anchor.squares, shownWhen: 'stepped' }
+      }
+    }),
+  }
 }

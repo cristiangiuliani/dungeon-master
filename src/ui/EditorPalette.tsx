@@ -1,5 +1,6 @@
 import { type ReactNode, useState } from 'react'
 import { FURNITURE_TYPES, MONSTER_TYPES, TRAP_TYPES } from '../data/rules'
+import boardStyles from './BoardView.module.css'
 import panel from './GamePanel.module.css'
 import styles from './QuestEditor.module.css'
 import {
@@ -22,10 +23,10 @@ export type Tool =
   | 'rubble'
   | 'stairs'
   | 'exit'
-  | 'treasure'
-  | 'noteRoom'
-  | 'noteDoor'
-  | 'noteSquares'
+  | 'entranceDoor'
+  | 'exitDoor'
+  | 'room'
+  | 'note'
   | 'erase'
 
 /** The tool in use and, for monsters, furniture and traps, the type it places. */
@@ -113,37 +114,23 @@ export function EditorPalette({ selection, turned, onTurned, onSelect }: Palette
     {
       id: 'map',
       title: 'Map',
-      tools: ['rubble', 'stairs', 'exit', 'treasure'],
+      tools: ['rubble', 'stairs', 'exit', 'entranceDoor', 'exitDoor', 'room'],
       pieces: (
         <>
           {item('rubble', { tool: 'rubble' }, 'Rubble', 1, 1, <RubbleShape at={ORIGIN} />)}
           {item('stairs', { tool: 'stairs' }, 'Entrance', 2, 2, <StairsShape at={ORIGIN} label="In" />)}
           {item('exit', { tool: 'exit' }, 'Exit', 2, 2, <StairsShape at={ORIGIN} label="Out" />)}
-          {item('treasure', { tool: 'treasure' }, 'Treasure', 1, 1, <TreasureShape at={{ x: 0.2, y: 0.2 }} />)}
+          {item('entranceDoor', { tool: 'entranceDoor' }, 'Entrance door', 1, 1, <EdgeDoorPiece label="In" />)}
+          {item('exitDoor', { tool: 'exitDoor' }, 'Exit door', 1, 1, <EdgeDoorPiece label="Out" />)}
+          {item('room', { tool: 'room' }, 'Room name and treasure', 1, 1, <TreasureShape at={{ x: 0.2, y: 0.2 }} />)}
         </>
       ),
     },
     {
       id: 'notes',
       title: 'Notes',
-      tools: ['noteRoom', 'noteDoor', 'noteSquares'],
-      pieces: (
-        <>
-          {item('noteRoom', { tool: 'noteRoom' }, 'On a room', 2, 2, <NoteMark at={{ x: 0.5, y: 0.5 }} letter="A" />)}
-          {item(
-            'noteDoor',
-            { tool: 'noteDoor' },
-            'On a door',
-            2,
-            1,
-            <>
-              <DoorShape x={1} y={0} vertical secret={false} />
-              <NoteMark at={{ x: 0, y: 0 }} letter="B" />
-            </>,
-          )}
-          {item('noteSquares', { tool: 'noteSquares' }, 'On squares', 2, 1, <NoteMark at={{ x: 0, y: 0 }} letter="C" />)}
-        </>
-      ),
+      tools: ['note'],
+      pieces: item('note', { tool: 'note' }, 'Note letter', 1, 1, <NoteMark at={ORIGIN} letter="A" />),
     },
   ]
   const [open, setOpen] = useState(() => categories.find((c) => c.tools.includes(selection.tool))?.id ?? categories[0].id)
@@ -196,7 +183,7 @@ const firstChoice: Record<string, Selection> = {
   monsters: { tool: 'monster', type: MONSTER_TYPES[0].id },
   traps: { tool: 'trap', type: TRAP_TYPES[0].id },
   map: { tool: 'rubble' },
-  notes: { tool: 'noteRoom' },
+  notes: { tool: 'note' },
 }
 
 const isSelected = (current: Selection, choice: Selection) => current.tool === choice.tool && current.type === choice.type
@@ -217,5 +204,17 @@ function Footprint({ width, height, children }: { width: number; height: number;
       ))}
       {children}
     </svg>
+  )
+}
+
+/** The palette's picture of a door on the edge of the board: the door on the square's left wall. */
+function EdgeDoorPiece({ label }: { label: string }) {
+  return (
+    <>
+      <DoorShape x={0.12} y={0} vertical secret={false} />
+      <text className={boardStyles.edgeDoorLabel} x={0.56} y={0.62}>
+        {label}
+      </text>
+    </>
   )
 }

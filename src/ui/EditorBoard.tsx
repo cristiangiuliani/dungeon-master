@@ -3,15 +3,17 @@ import { CORRIDOR_COLOR, ROOM_COLORS } from '../data/board'
 import { furnitureType, monsterType } from '../data/rules'
 import { type Board, hasBoardWall, isOnBoard } from '../engine/board'
 import { type Coord, edgeKey, squareKey } from '../engine/coords'
-import type { Quest, QuestDoor, QuestNote } from '../engine/quest'
+import type { Quest, QuestDoor } from '../engine/quest'
 import styles from './BoardView.module.css'
 import {
   DoorShape,
   FurnitureShape,
   MonsterShape,
   NoteMark,
+  RoomName,
   RubbleShape,
   StairsShape,
+  EdgeDoorShape,
   TrapShape,
   TreasureShape,
 } from './editorShapes'
@@ -118,8 +120,17 @@ export function EditorBoard({ board, quest, selectedRoom, selectedNote, onTap }:
         <rect key={`sel-${squareKey(c)}`} className={styles.validStep} x={c.x + 0.04} y={c.y + 0.04} width={0.92} height={0.92} />
       ))}
 
-      <StairsShape at={quest.stairs} label={quest.exit ? 'In' : undefined} />
+      {Object.entries(quest.roomNames ?? {}).map(([room, name]) => (
+        <RoomName key={`name-${room}`} board={board} room={room} name={name} />
+      ))}
+
+      {quest.entranceDoor ? (
+        <EdgeDoorShape board={board} at={quest.entranceDoor} label="In" />
+      ) : (
+        <StairsShape at={quest.stairs} label={quest.exit || quest.exitDoor ? 'In' : undefined} />
+      )}
       {quest.exit && <StairsShape at={quest.exit} label="Out" />}
+      {quest.exitDoor && <EdgeDoorShape board={board} at={quest.exitDoor} label="Out" />}
 
       {quest.blocked.map((c) => (
         <RubbleShape key={squareKey(c)} at={c} />
@@ -152,14 +163,11 @@ export function EditorBoard({ board, quest, selectedRoom, selectedNote, onTap }:
         <MonsterShape key={m.id} at={m.at} label={monsterType(m.type).abbreviation} />
       ))}
 
-      {noteMarks(board, quest).map(({ note, at, key }) => (
-        <g key={key}>
-          {note.id === selectedNote && note.anchor.kind === 'squares' && (
-            <rect className={styles.noteArea} x={at.x} y={at.y} width={1} height={1} />
-          )}
-          <NoteMark at={at} letter={note.letter} selected={note.id === selectedNote} />
-        </g>
-      ))}
+      {(quest.notes ?? []).flatMap((note) =>
+        note.squares.map((at) => (
+          <NoteMark key={`${note.id}-${squareKey(at)}`} at={at} letter={note.letter} selected={note.id === selectedNote} />
+        )),
+      )}
 
       <g className={styles.titleStrip}>
         <rect x={board.width + 0.3} y={0} width={TITLE_STRIP - 0.3} height={board.height} rx={0.15} />
@@ -173,32 +181,4 @@ export function EditorBoard({ board, quest, selectedRoom, selectedNote, onTap }:
       </g>
     </svg>
   )
-}
-
-/**
- * Where each note's letter is drawn: on every square of a squares note, by the door for a door
- * note, along the top row of the room for room notes (from its top-right corner).
- */
-function noteMarks(board: Board, quest: Quest): { note: QuestNote; at: Coord; key: string }[] {
-  const perRoom = new Map<string, number>()
-  return (quest.notes ?? []).flatMap((note) => {
-    const { anchor } = note
-    switch (anchor.kind) {
-      case 'squares':
-        return anchor.squares.map((at) => ({ note, at, key: `${note.id}-${squareKey(at)}` }))
-      case 'door': {
-        const door = quest.doors.find((d) => d.id === anchor.doorId)
-        return door ? [{ note, at: door.a, key: note.id }] : []
-      }
-      case 'room': {
-        const squares = board.areas.get(anchor.room)?.squares ?? []
-        if (squares.length === 0) return []
-        const top = Math.min(...squares.map((c) => c.y))
-        const right = Math.max(...squares.filter((c) => c.y === top).map((c) => c.x))
-        const index = perRoom.get(anchor.room) ?? 0
-        perRoom.set(anchor.room, index + 1)
-        return [{ note, at: { x: right - index, y: top }, key: note.id }]
-      }
-    }
-  })
 }

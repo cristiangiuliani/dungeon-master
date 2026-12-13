@@ -1,9 +1,11 @@
-import type { Quest } from '../engine/quest'
+import { STANDARD_BOARD } from '../data/board'
+import { type Quest, upgradeQuest } from '../engine/quest'
 import type { DungeonDatabase, SavedQuest } from './database'
 
 /** Quests made in the editor, the most recently edited first. */
 export async function listQuests(db: DungeonDatabase): Promise<SavedQuest[]> {
-  return db.quests.orderBy('updatedAt').reverse().toArray()
+  const saved = await db.quests.orderBy('updatedAt').reverse().toArray()
+  return saved.map((s) => ({ ...s, quest: upgradeQuest(s.quest, (room) => STANDARD_BOARD.areas.get(room)?.squares ?? []) }))
 }
 
 /** Creates or updates a quest; its id is the quest's own. */

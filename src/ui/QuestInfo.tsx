@@ -1,5 +1,5 @@
 import { squareLabel } from '../engine/coords'
-import { type GameAction, type GameState, heroPhaseError } from '../engine/game'
+import { type GameAction, type GameState, heroPhaseError, isQuestOver } from '../engine/game'
 import { exitSquares } from '../engine/quest'
 import styles from './GamePanel.module.css'
 
@@ -10,6 +10,7 @@ import styles from './GamePanel.module.css'
 export function QuestInfo({ state, started, dispatch }: { state: GameState; started: boolean; dispatch: (a: GameAction) => void }) {
   const { quest } = state.setup
   const notesRead = (quest.notes ?? []).filter((n) => state.notesRead.has(n.id))
+  const notesLeft = (quest.notes ?? []).filter((n) => !state.notesRead.has(n.id))
   const canConfirm =
     !state.objectiveDone && (!quest.objective || quest.objective.goal.kind === 'other') && heroPhaseError(state) === null
   const exit = exitSquares(quest)[0]
@@ -34,7 +35,7 @@ export function QuestInfo({ state, started, dispatch }: { state: GameState; star
         <strong>Objective: </strong>
         {quest.objective?.text || 'not set'}{' '}
         {state.objectiveDone ? (
-          <span className={styles.done}>Achieved. Leave by the {quest.exit ? `exit stairs (${squareLabel(exit)})` : 'stairs'}.</span>
+          <span className={styles.done}>Achieved. Leave by the {quest.exitDoor ? `exit door (${squareLabel(exit)})` : quest.exit ? `exit stairs (${squareLabel(exit)})` : quest.entranceDoor ? `entrance door (${squareLabel(exit)})` : 'stairs'}.</span>
         ) : (
           <span className={styles.hint}>Not achieved yet.</span>
         )}
@@ -62,6 +63,20 @@ export function QuestInfo({ state, started, dispatch }: { state: GameState; star
               </li>
             ))}
           </ul>
+        </details>
+      )}
+
+      {notesLeft.length > 0 && !isQuestOver(state) && (
+        <details>
+          <summary className={styles.meta}>Read a note by hand</summary>
+          <p className={styles.hint}>For notes the quest says to read at a given moment the app cannot see.</p>
+          <div className={styles.row}>
+            {notesLeft.map((n) => (
+              <button key={n.id} type="button" onClick={() => dispatch({ type: 'readNote', noteId: n.id })}>
+                Note {n.letter}
+              </button>
+            ))}
+          </div>
         </details>
       )}
     </section>

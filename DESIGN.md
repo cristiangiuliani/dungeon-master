@@ -31,7 +31,7 @@ The board is physical, but to compute what heroes can see the app must know thei
 ### 1. Quest editor
 - Reached from the home screen ("Quests"): the quests made on the device (Edit, Duplicate, Delete confirmed, each marked "Ready to play" or as a draft with its problems) and the built-in quests, which cannot be changed: they can only be duplicated, and the copy edited (decided with the user).
 - 26×19 grid with the fixed board layout (predefined rooms and corridors, as on the physical board); the whole quest is shown, nothing hidden.
-- Touch first: pick a piece, then tap the board. The pieces are buttons grouped by category, one category shown at a time through tabs (Doors, Furniture, Monsters, Traps, Map: rubble, entrance and exit stairs, treasure; Notes; decided with the user); opening a tab picks its first piece, so a tap never places a piece of another category. Pieces use the colours of the quest-map symbols (monsters green, traps salmon, the falling block dark red), on the editor and the game board alike (decided with the user), each drawn with its real footprint in squares at the same scale, so their sizes compare at a glance; a "Turned" switch turns all the furniture by a quarter (decided with the user).
+- Touch first: pick a piece, then tap the board. The pieces are buttons grouped by category, one category shown at a time through tabs (Doors, Furniture, Monsters, Traps, Map: rubble, entrance and exit stairs or doors, room name and treasure; Notes; decided with the user); opening a tab picks its first piece, so a tap never places a piece of another category. Pieces use the colours of the quest-map symbols (monsters green, traps salmon, the falling block dark red), on the editor and the game board alike (decided with the user), each drawn with its real footprint in squares at the same scale, so their sizes compare at a glance; a "Turned" switch turns all the furniture by a quarter (decided with the user).
   - Door / secret door: tap a wall close to the edge between two squares; tapping it again removes the door, the other tool switches it between normal and secret.
   - Monster (type picked from the rules pack), rubble: tap a free square. A trap may lie under a monster, never under the stairs, furniture or rubble.
   - Furniture (type, turned or not): tap its top-left square; it must stand inside one room. The First Light pieces: table, treasure chest, bookcase, cupboard, throne, alchemist's bench, sorcerer's table, tomb, rack, fireplace, weapons rack. Footprints from the original game, **to be checked against the First Light pieces**: 3×2 table, alchemist's bench, sorcerer's table, tomb, rack; 3×1 bookcase, cupboard, fireplace, weapons rack; 1×1 chest, throne.
@@ -45,14 +45,22 @@ The board is physical, but to compute what heroes can see the app must know thei
 - Texts (First Light quest book structure; decided with the user):
   - **Introduction**, read aloud at the start: the app shows it before the first turn and keeps it at hand.
   - **General notes**: what holds for the whole quest (a gift at the start, a special rule of the quest); shown at the start, always at hand. Their effects are applied by the players.
-  - **Lettered notes** (A, B, C… in the order they are made, shown on the editor map), each on one of:
-    - a room: shown when the room is revealed;
-    - a door: shown when it is opened;
-    - one or more squares: shown when a hero steps on one of them.
+  - **Lettered notes** (A, B, C… in the order they are made): as on the quest maps, a letter written on one or more squares, even far apart (the same letter may stand in two rooms). Each note says when the app shows it (decided with the user):
+    - when one of its squares is seen (the default: a letter in a room shows when the room is revealed);
+    - when a hero steps on one of its squares;
+    - when a door next to one of its squares is opened;
+    - only by hand, for moments the app cannot see ("when the last hero has passed").
+    In play, any note not read yet can also be opened by hand from the quest panel. Notes saved before this change (tied to a room, a door or squares) are read as a letter in the room's top-right square shown when seen, a letter by the door shown when it opens, and letters on squares shown when stepped on.
     Each note is shown once, to be read aloud, then stays in the list of notes read. What a note changes on the board (doors opened, blocked squares, monsters placed) is done by the players by hand; automatic effects may come later.
   - **Objective**: a text plus how it is achieved: finding a given room treasure, killing a given monster (the app sees both by itself), or "other" (the players tell the app). A quest needs an objective to be ready to play.
   - **Reward gold** (optional): split equally among the surviving heroes on victory, rounded down.
-- **Entrance and exit stairs**: the stairs where the heroes start are the entrance; an exit (2×2 stairs) can be placed elsewhere. Without an exit, it is the entrance (decided with the user). Doors as entrances (heroes lining up outside) may come later.
+  - **Room names** (optional, decided with the user): a name written on a room (e.g. "Library"), shown on the map when the room is revealed. Set with the room tool, together with the room's treasure.
+- **Entrance and exit**: the stairs where the heroes start are the entrance; an exit (2×2 stairs) can be placed elsewhere. Without an exit, it is the entrance (decided with the user).
+- **Entrance and exit doors** (First Light: arrows marked Enter and Exit on the quest map; heroes starting at a door line up outside it and ask for it to be opened; decided with the user): instead of stairs, the entrance or the exit can be a door on the edge of the board, placed on a square of the edge (not a corner). With an entrance door:
+  - the heroes start outside the board; the door is open from the start, so what can be seen from the square inside it is revealed;
+  - on their turn, a hero outside can only come in or pass: the first movement step brings them onto the square inside the door (it costs one step);
+  - heroes outside take their turns but are not on the board (monsters ignore them); the quest does not end while someone still waits outside;
+  - a hero on the square inside the entrance door can retreat, as from the entrance stairs; with an exit door, a hero on the square inside it leaves through the exit.
 - Later: export/import of quests as files (roadmap, Extras).
 
 ### 2. Procedural generator
@@ -132,8 +140,8 @@ The board is physical, but to compute what heroes can see the app must know thei
 - **Hero at 0 body points** (First Light): the hero dies at once unless they can still save themself; then play stops and only they can act: drink a healing potion, or, in their own turn and before acting, cast a healing spell on themself. Other heroes' potions and spells cannot save them. If they are not saved ("the hero dies" button), they die and the app reminds players to remove the miniature.
 - **A fallen hero's gold and items** (and thrown weapons, see above) stay on their square, marked on the map, until a hero picks them up: in their own turn, without using the action, from anywhere in the same room or in the corridor squares they can see. They are never lost, even if no hero is there when the hero dies (decided with the user: heroes can come back for them).
 - **End of quest** (First Light: the quest ends when the heroes achieve the goal and reach the exit, when they go back to the entrance before achieving it, or when all of them die). Decided with the user:
-  - Once the objective is achieved (see Quest editor, Objective), a hero standing on the exit stairs, in their turn and not in the middle of a movement, can **leave the dungeon**: the miniature is removed and the hero's turn ends.
-  - A hero standing on the entrance stairs can leave at any time, even before the objective: that is a retreat.
+  - Once the objective is achieved (see Quest editor, Objective), a hero standing on the exit (stairs or the square inside the exit door), in their turn and not in the middle of a movement, can **leave the dungeon**: the miniature is removed and the hero's turn ends.
+  - A hero standing on the entrance (stairs or the square inside the entrance door) can leave at any time, even before the objective: that is a retreat.
   - The quest ends when no hero is left in the dungeon: **victory** if the objective was achieved and at least one hero left through the exit (the reward gold is then split among the surviving heroes); **unfinished** if the heroes left without it; **defeat** if all heroes died.
 - **State**: body/mind points of heroes and monsters, killed monsters (to remove from the board), searched rooms, discovered traps.
 - **Mind points**: kept on the hero sheet; used only by effects that involve them (some traps and spells), entered manually.

@@ -34,4 +34,10 @@ describe('party rules', () => {
   it('hero classes must exist in the rules pack', () => {
     expect(partyError(quest, [hero('a', 'paladin')], TEST_RULES, strict)).toMatch(/Unknown hero class/)
   })
+
+  it('up to four heroes line up outside an entrance door', () => {
+    const atDoor = { ...quest, entranceDoor: { x: 0, y: 1 } }
+    expect(partyError(atDoor, ['a', 'b', 'c', 'd'].map((id) => hero(id)), TEST_RULES, relaxed)).toBeNull()
+    expect(partyError(atDoor, ['a', 'b', 'c', 'd', 'e'].map((id) => hero(id)), TEST_RULES, relaxed)).toMatch(/At most 4/)
+  })
 })

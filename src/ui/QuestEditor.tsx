@@ -4,8 +4,8 @@ import { furnitureType, MONSTER_TYPES } from '../data/rules'
 import { db } from '../db'
 import { saveQuest } from '../db/quests'
 import { areaAt } from '../engine/board'
-import { edgeKey, sameSquare, squareLabel } from '../engine/coords'
-import type { NoteAnchor, Quest } from '../engine/quest'
+import { sameSquare, squareLabel } from '../engine/coords'
+import type { Quest } from '../engine/quest'
 import {
   addNote,
   addTreasure,
@@ -14,10 +14,13 @@ import {
   moveStairs,
   placeFurniture,
   placeMonster,
+  placeEntranceDoor,
   placeExit,
+  placeExitDoor,
   placeRubble,
   placeTrap,
   removeTreasure,
+  setRoomName,
   toggleDoor,
   toggleNoteSquare,
 } from '../engine/questEdit'
@@ -39,11 +42,12 @@ const HINTS: Record<Tool, string> = {
   rubble: 'Tap a free square.',
   stairs: 'Tap the top-left square of the 2×2 entrance stairs, where the heroes start.',
   exit: 'Tap the top-left square of the 2×2 exit stairs. Without them the heroes leave by the entrance. Tap the entrance to remove the exit.',
-  noteRoom: 'Tap a room: its note is shown when the room is revealed.',
-  noteDoor: 'Tap a door, close to its wall: its note is shown when the door is opened.',
-  noteSquares:
-    'Tap a square to start a note, then more squares to add them (tap again to take one away). Its note is shown when a hero steps on one of them. "Done" ends the note.',
-  treasure: 'Tap a room to see and add its treasure, found by the first hero who searches it.',
+  entranceDoor:
+    'Tap a square on the edge of the board: the heroes line up outside that door, open from the start, and come in there instead of the stairs. Tap it again to go back to the stairs.',
+  exitDoor: 'Tap a square on the edge of the board: the heroes leave through that door after the objective. Tap it again to remove it.',
+  note:
+    'Tap a square to write a new letter there; with a note picked, taps add or take away its squares (the same letter can stand in several places). "Done" ends the note.',
+  room: 'Tap a room to name it (written on the map) and to add its treasure, found by the first hero who searches it.',
   erase: 'Tap a square to remove what is on it: a monster, a trap, furniture, rubble, the exit.',
 }
 
@@ -82,14 +86,6 @@ export function QuestEditor({ initial, onBack }: { initial: Quest; onBack: () =>
   const { tool, type = '' } = selection
   const notes = quest.notes ?? []
 
-  /** Picks the note already on this spot, or makes a new one there. */
-  const noteAt = (anchor: NoteAnchor, existing: string | undefined) => {
-    if (existing) return setSelectedNote(existing)
-    const result = addNote(board, quest, anchor)
-    apply(result)
-    if (result.ok) setSelectedNote(result.quest.notes!.at(-1)!.id)
-  }
-
   const onTap = ({ square, edge }: EditorTap) => {
     switch (tool) {
       case 'door':
@@ -111,29 +107,25 @@ export function QuestEditor({ initial, onBack }: { initial: Quest; onBack: () =>
         return apply(moveStairs(board, quest, square))
       case 'exit':
         return apply(placeExit(board, quest, square))
-      case 'noteRoom': {
-        const area = areaAt(board, square)
-        if (area.kind !== 'room') return setMessage('Tap a room')
-        const existing = notes.find((n) => n.anchor.kind === 'room' && n.anchor.room === area.id)
-        return noteAt({ kind: 'room', room: area.id }, existing?.id)
-      }
-      case 'noteDoor': {
-        const door = edge && quest.doors.find((d) => edgeKey(d.a, d.b) === edgeKey(edge[0], edge[1]))
-        if (!door) return setMessage('Tap a door, close to its wall (place the door first)')
-        const existing = notes.find((n) => n.anchor.kind === 'door' && n.anchor.doorId === door.id)
-        return noteAt({ kind: 'door', doorId: door.id }, existing?.id)
-      }
-      case 'noteSquares': {
-        const editing = notes.find((n) => n.id === selectedNote && n.anchor.kind === 'squares')
+      case 'entranceDoor':
+        return apply(placeEntranceDoor(board, quest, square))
+      case 'exitDoor':
+        return apply(placeExitDoor(board, quest, square))
+      case 'note': {
+        const editing = notes.find((n) => n.id === selectedNote)
         if (editing) return apply(toggleNoteSquare(board, quest, editing.id, square))
-        const existing = notes.find((n) => n.anchor.kind === 'squares' && n.anchor.squares.some((c) => sameSquare(c, square)))
-        return noteAt({ kind: 'squares', squares: [square] }, existing?.id)
+        const existing = notes.find((n) => n.squares.some((c) => sameSquare(c, square)))
+        if (existing) return setSelectedNote(existing.id)
+        const result = addNote(board, quest, square)
+        apply(result)
+        if (result.ok) setSelectedNote(result.quest.notes!.at(-1)!.id)
+        return
       }
       case 'erase':
         return apply(eraseAt(quest, square))
-      case 'treasure': {
+      case 'room': {
         const area = areaAt(board, square)
-        setMessage(area.kind === 'room' ? null : 'Treasure goes in a room')
+        setMessage(area.kind === 'room' ? null : 'Tap a room')
         return setRoom(area.kind === 'room' ? area.id : null)
       }
     }
@@ -147,7 +139,7 @@ export function QuestEditor({ initial, onBack }: { initial: Quest; onBack: () =>
         <EditorBoard
           board={board}
           quest={quest}
-          selectedRoom={tool === 'treasure' ? room : null}
+          selectedRoom={tool === 'room' ? room : null}
           selectedNote={selectedNote}
           onTap={onTap}
         />
@@ -199,10 +191,11 @@ export function QuestEditor({ initial, onBack }: { initial: Quest; onBack: () =>
           <h2>Tools</h2>
           <p className={panel.hint}>{HINTS[tool]}</p>
           {message && <p className={panel.error}>{message}</p>}
-          {tool === 'treasure' && room && (
+          {tool === 'room' && room && (
             <RoomTreasure
               quest={quest}
               room={room}
+              onRename={(name) => change(setRoomName(quest, room, name), false)}
               onAdd={(description, gold) => {
                 const result = addTreasure(board, quest, room, description, gold)
                 apply(result)
@@ -224,7 +217,7 @@ export function QuestEditor({ initial, onBack }: { initial: Quest; onBack: () =>
 
         <section>
           <h2>Notes</h2>
-          <QuestNotes board={board} quest={quest} selected={selectedNote} onSelect={setSelectedNote} onChange={change} />
+          <QuestNotes quest={quest} selected={selectedNote} onSelect={setSelectedNote} onChange={change} />
         </section>
 
         <section>
@@ -247,11 +240,13 @@ export function QuestEditor({ initial, onBack }: { initial: Quest; onBack: () =>
 function RoomTreasure({
   quest,
   room,
+  onRename,
   onAdd,
   onRemove,
 }: {
   quest: Quest
   room: string
+  onRename: (name: string) => void
   /** Returns whether the treasure was added. */
   onAdd: (description: string, gold: number | undefined) => boolean
   onRemove: (id: string) => void
@@ -262,7 +257,16 @@ function RoomTreasure({
   const first = board.areas.get(room)!.squares[0]
   return (
     <div className={panel.subgroup}>
-      <h3>Treasure in the room at {squareLabel(first)}</h3>
+      <h3>Room at {squareLabel(first)}</h3>
+      <input
+        className={panel.input}
+        type="text"
+        aria-label="Room name"
+        placeholder="Name on the map (optional)"
+        value={quest.roomNames?.[room] ?? ''}
+        onChange={(e) => onRename(e.target.value)}
+      />
+      <h3>Treasure</h3>
       {treasures.length === 0 && <p className={panel.hint}>None: a search draws from the treasure deck.</p>}
       {treasures.map((t) => (
         <div key={t.id} className={panel.row}>

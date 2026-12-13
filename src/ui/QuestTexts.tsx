@@ -1,7 +1,6 @@
 import { monsterType } from '../data/rules'
-import type { Board } from '../engine/board'
 import { squareLabel } from '../engine/coords'
-import type { ObjectiveGoal, Quest, QuestNote } from '../engine/quest'
+import type { NoteTrigger, ObjectiveGoal, Quest } from '../engine/quest'
 import { removeNote, setObjective, updateNote } from '../engine/questEdit'
 import panel from './GamePanel.module.css'
 import styles from './QuestEditor.module.css'
@@ -88,38 +87,27 @@ export function QuestTexts({ quest, onChange }: { quest: Quest; onChange: OnChan
   )
 }
 
-function noteAnchorLabel(board: Board, quest: Quest, note: QuestNote): string {
-  const { anchor } = note
-  switch (anchor.kind) {
-    case 'room': {
-      const first = board.areas.get(anchor.room)?.squares[0]
-      return first ? `Room at ${squareLabel(first)}` : 'Room'
-    }
-    case 'door': {
-      const door = quest.doors.find((d) => d.id === anchor.doorId)
-      return door ? `Door ${squareLabel(door.a)}–${squareLabel(door.b)}` : 'Door (removed)'
-    }
-    case 'squares':
-      return `Squares ${anchor.squares.map(squareLabel).join(', ')}`
-  }
-}
+const TRIGGERS: readonly { id: NoteTrigger; label: string }[] = [
+  { id: 'seen', label: 'one of its squares is seen (a room: when revealed)' },
+  { id: 'stepped', label: 'a hero steps on one of its squares' },
+  { id: 'doorOpened', label: 'a door next to one of its squares is opened' },
+  { id: 'manual', label: 'the players open it from the list' },
+]
 
 /** The lettered notes: the selected one is edited here, the others can be picked. */
 export function QuestNotes({
-  board,
   quest,
   selected,
   onSelect,
   onChange,
 }: {
-  board: Board
   quest: Quest
   selected: string | null
   onSelect: (id: string | null) => void
   onChange: OnChange
 }) {
   const notes = quest.notes ?? []
-  if (notes.length === 0) return <p className={panel.hint}>No notes yet: pick a note tool and tap the board.</p>
+  if (notes.length === 0) return <p className={panel.hint}>No notes yet: pick the note tool and tap the board.</p>
   return (
     <div className={panel.column}>
       {notes.map((note) => {
@@ -128,10 +116,24 @@ export function QuestNotes({
           <div key={note.id} className={panel.subgroup}>
             <div className={panel.row}>
               <strong>{note.letter}</strong>
-              <span className={panel.meta}>{noteAnchorLabel(board, quest, note)}</span>
+              <span className={panel.meta}>{note.squares.map(squareLabel).join(', ')}</span>
             </div>
             {isSelected ? (
               <>
+                <label className={`${panel.meta} ${styles.field}`}>
+                  Shown when
+                  <select
+                    className={panel.input}
+                    value={note.shownWhen}
+                    onChange={(e) => onChange(updateNote(quest, note.id, { shownWhen: e.target.value as NoteTrigger }), true)}
+                  >
+                    {TRIGGERS.map((t) => (
+                      <option key={t.id} value={t.id}>
+                        {t.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
                 <textarea
                   className={`${panel.input} ${styles.noteText}`}
                   rows={3}
