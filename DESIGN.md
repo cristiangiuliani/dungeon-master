@@ -80,6 +80,7 @@ The board is physical, but to compute what heroes can see the app must know thei
 - **Hero turn**: movement + one action (attack, search, spell, disarm) in any order; the app tracks what has already been done. Actions are driven by buttons:
   - **Step-by-step movement**:
     - The hero enters the movement dice result → the app knows the available steps.
+    - **Unthreatened movement** (First Light quest book): with no monster on the board, that is no living monster revealed (decided with the user), the app also offers to move 8 squares without rolling (each of the two dice counted as a 4).
     - The path is traced **square by square** (successive taps or dragging a finger); only adjacent, reachable squares are accepted (no walls, closed doors or monsters, unless a spell allows it; no diagonals), and the app shows the remaining steps.
     - **Other heroes**: a hero may move through another hero's square but may not stop there; "end movement" is disabled while standing on a teammate.
     - **Monsters**: can never be crossed, except with Veil of Mist (see Spells). Since monsters always appear during a reveal (see below), the square the hero stands on at that moment is always a valid place to stop, even if adjacent to the monster.
@@ -94,7 +95,9 @@ The board is physical, but to compute what heroes can see the app must know thei
     - if the quest defines specific treasure in the room, the first hero who searches finds it;
     - otherwise the app says "draw a treasure card" (**physical deck**) and asks what was drawn: gold (amount → hero sheet), potion/item (→ equipment; the potions of the rules pack have a button each, other items are typed in), hazard, wandering monster;
     - wandering monster → the app shows the square adjacent to the hero where the quest's wandering monster must be placed; as in First Light it **does not attack when it appears** (decided with the user, the rulebook text being ambiguous): it acts in the monsters' turn like any other monster;
-    - trapped furniture (e.g. a chest) → springs on the hero searching for treasure, who finds nothing that time, unless it was found and disarmed beforehand.
+    - trapped furniture (e.g. a chest) → springs on the hero searching for treasure, who finds nothing that time, unless it was found and disarmed beforehand;
+    - **healing hearth** (First Light quest book): in a room with a fireplace, a hero who would draw a card may heal 1 body point instead. Offered only to a wounded hero, and only when a card would be drawn: not when a quest treasure or a trapped piece of furniture is there (decided with the user);
+    - **sly storage** (First Light quest book): the first hero to draw a card in a room with a cupboard draws two, entered and resolved in order. A hero who heals by the hearth draws nothing, so the two cards go to the next hero who draws (decided with the user).
   - **Search for traps and secret doors** (once per hero per area): reveals all of them in the area, with instructions on what to place.
     - A secret door found is placed **closed**; heroes open it like any other door, and it stays open.
     - As at the table, where the game master just points at it, a trap found by searching flashes on the map until the next action and then disappears: players must remember it.
@@ -112,6 +115,7 @@ The board is physical, but to compute what heroes can see the app must know thei
     - Targets: the caster, another hero or a monster in **line of fire** (see above); the Genie can also target a closed door.
     - What the app does, per spell kind in the rules pack: healing gives body points back (up to the maximum); a damage spell, or the Genie on a monster, asks for the damage after the physical roll (the monster's defense roll, where the spell allows one, is made by the players); the Genie on a door opens it and reveals what is behind; Tempest makes a monster miss its next turn; Sleep makes it miss its turns until a wake roll entered in the monsters' turn succeeds (one die per mind point, a 6 wakes it; a monster that wakes acts at once); Pass Through Rock and Veil of Mist change the target hero's movement (below); every other spell (Courage, Rock Skin, Swift Wind) is only a reminder of its effect, applied by the players.
     - Spell list (names, elements, effects) in the default rules pack, from the original game: **to be checked against the First Light cards** (sources disagree on the elements of Courage, Genie and Veil of Mist). Sleep's wake roll is also unverified.
+    - **Monsters without mind points** (First Light quest book): a spell marked in the rules pack as working on mind points (by default Sleep) cannot target a monster with 0 mind points (skeleton, zombie, mummy) (decided with the user).
     - **Pass Through Rock and Veil of Mist** (decided with the user): the effect lasts for the target hero's **next movement** only, used or not: cast on oneself before moving, it is this turn's movement; otherwise the next one.
       - Pass Through Rock: the hero moves through walls and closed doors, secret doors not yet found included, and through rubble (rock), but cannot stop on rubble. Furniture (wood) still blocks. Entering a room through a wall reveals it at once, monsters included, as through a door. The official rules are unclear here (one reading lets heroes enter rooms only through doors); the user chose this one.
       - A hero who ends a movement in a room with no known door (secret doors not found yet count as wall) keeps Pass Through Rock for the next movement too, until they get out, so they are never shut in.
@@ -135,7 +139,7 @@ The board is physical, but to compute what heroes can see the app must know thei
 - **Potions** (First Light):
   - The rules pack lists the potions by name and effect; an item whose name matches one (case ignored) is that potion. Default list, paraphrased from the treasure deck and **to be checked against the cards**: Potion of Healing (roll 1 die, that many body points back), Potion of Strength (2 extra combat dice in the next attack), Potion of Defense (2 extra combat dice in the next defense), Heroic Brew (two attacks this turn).
   - **Drinking is not an action**: every living hero has a "Drink" button for each potion on their sheet, always available, in the monsters' turn too. For a healing potion the players roll and enter the body points healed (up to the starting total); the other potions are reminders applied by the players.
-  - **Handing over**: in their own turn, not as an action, a hero can give a potion to an adjacent hero (no wall in between) if neither of them is next to a monster.
+  - **Handing over** (First Light): in their own turn, not as an action, a hero can give any item (a potion, a weapon, anything carried; not gold) to an adjacent hero (no wall in between) if neither of them is next to a monster.
   - Games started before potions existed keep their old rules pack, without potions.
 - **Hero at 0 body points** (First Light): the hero dies at once unless they can still save themself; then play stops and only they can act: drink a healing potion, or, in their own turn and before acting, cast a healing spell on themself. Other heroes' potions and spells cannot save them. If they are not saved ("the hero dies" button), they die and the app reminds players to remove the miniature.
 - **A fallen hero's gold and items** (and thrown weapons, see above) stay on their square, marked on the map, until a hero picks them up: in their own turn, without using the action, from anywhere in the same room or in the corridor squares they can see. They are never lost, even if no hero is there when the hero dies (decided with the user: heroes can come back for them).
@@ -166,12 +170,7 @@ The board is physical, but to compute what heroes can see the app must know thei
   - stats and abilities to be checked against its card.
 
 ## To do next (First Light quest book rules, decided with the user)
-Next (quest texts, victory and the dragon are done):
-- **Healing hearth**: in a room with a fireplace, a hero who would draw a treasure card may heal 1 body point instead.
-- **Sly storage**: the first hero to draw a treasure card in a room with a cupboard draws two, resolved in order.
-- **Unthreatened movement**: with no monster active on the board, heroes may count each movement die as a 4 instead of rolling.
-- **Monsters without mind points**: spells that affect mind points (Sleep…) cannot target them.
-- **Item exchange**: a hero can pass any item (not only potions) to an adjacent hero, if neither is next to a monster.
+All done: quest texts, victory, the dragon, healing hearth, sly storage, unthreatened movement, monsters without mind points, item exchange.
 
 ## Roadmap
 1. **MVP "play one quest"**: basic rules pack, manual editor, engine with room/corridor reveal, searches, traps, hero spells, potions, weapons and ranged attacks, monster turn (nearest hero), undo, game saving.

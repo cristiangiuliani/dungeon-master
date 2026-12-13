@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { applyAction, attackableMonsters, type GameAction, type GameState } from './game'
+import { applyAction, attackableMonsters, type GameAction, type GameState, unthreatenedPoints } from './game'
 import { pickOne } from './random'
 import { play, setupWith, steps } from './testUtils'
 
@@ -39,6 +39,20 @@ describe('turn order', () => {
     const setup = setupWith({ monsters: [ogre('ogre', 2, 0)] })
     const state = play(setup, [{ type: 'startMovement', points: 2 }, ...steps([1, 0])])
     expect(applyAction(state, { type: 'attack', monsterId: 'ogre', damage: 1 }).ok).toBe(false)
+  })
+})
+
+describe('unthreatened movement', () => {
+  it('with no monster on the board each movement die may count as a 4', () => {
+    expect(unthreatenedPoints(play(setupWith(), []))).toBe(8)
+    const hidden = play(setupWith({ monsters: [{ id: 'm', type: 'orc', at: { x: 6, y: 2 } }] }), [])
+    expect(hidden.revealedMonsters.has('m')).toBe(false)
+    expect(unthreatenedPoints(hidden)).toBe(8)
+  })
+
+  it('a monster on the board means rolling the dice', () => {
+    const state = play(setupWith({ monsters: [{ id: 'm', type: 'orc', at: { x: 4, y: 0 } }] }), [])
+    expect(unthreatenedPoints(state)).toBeNull()
   })
 })
 

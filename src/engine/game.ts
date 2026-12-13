@@ -7,7 +7,7 @@ import { type ActionResult, fail, succeed } from './result'
 import { updateReveal } from './reveal'
 import { heroClassStats, monsterStats, trapStats } from './rules'
 import { disarmTrap, searchTraps, searchTreasure } from './search'
-import { acceptDeath, drinkPotion, givePotion, pickUp, woundHero } from './potions'
+import { acceptDeath, drinkPotion, giveItem, pickUp, woundHero } from './potions'
 import { castSpell } from './spells'
 import { attack, attackOptions, startingItems } from './weapons'
 import {
@@ -38,12 +38,14 @@ export {
   disarmMethod,
   monstersInSight,
   questTreasureHere,
+  hearthAvailable,
+  treasureSearchDrawsTwo,
   treasureSearchNeedsCard,
   searchArea,
   trapSearchError,
   treasureSearchError,
 } from './search'
-export { heroPotions, potionReceivers, reachableDrops, selfHealSpells } from './potions'
+export { heroPotions, itemReceivers, reachableDrops, selfHealSpells } from './potions'
 export { attackOptions, heroWeapons, type AttackOption } from './weapons'
 export { castableSpells, heroSpells, inLineOfFire, isSpellCast, spellNeedsDamage, spellTargets } from './spells'
 
@@ -102,6 +104,7 @@ export function createGame(original: GameSetup): { state: GameState; events: Gam
     disarmedTraps: new Set(),
     foundTreasures: new Set(),
     treasureSearches: new Set(),
+    cupboardsDrawn: new Set(),
     trapSearches: new Set(),
     wanderingCount: 0,
     castSpells: new Set(),
@@ -186,7 +189,7 @@ function reduce(state: GameState, action: GameAction): ActionResult {
     case 'jump':
       return jump(state, action.over, action.success)
     case 'searchTreasure':
-      return searchTreasure(state, action.draw)
+      return searchTreasure(state, action)
     case 'searchTraps':
       return searchTraps(state)
     case 'disarmTrap':
@@ -197,8 +200,9 @@ function reduce(state: GameState, action: GameAction): ActionResult {
       return wakeRoll(state, action.wakes)
     case 'drinkPotion':
       return drinkPotion(state, action.heroId, action.item, action.body)
+    case 'giveItem':
     case 'givePotion':
-      return givePotion(state, action.toHeroId, action.item)
+      return giveItem(state, action.toHeroId, action.item)
     case 'pickUp':
       return pickUp(state, action.fromHeroId)
     case 'confirmObjective':
@@ -213,6 +217,19 @@ function reduce(state: GameState, action: GameAction): ActionResult {
 }
 
 const isDamage = (n: number) => Number.isInteger(n) && n >= 0
+
+/** Heroes roll two movement dice. */
+const MOVEMENT_DICE = 2
+
+/**
+ * Unthreatened movement (First Light quest book): with no monster on the board (no living monster
+ * revealed, decided with the user), each movement die may count as a 4 instead of being rolled.
+ * Returns the points to offer, or null while a monster is on the board.
+ */
+export function unthreatenedPoints(state: GameState): number | null {
+  const threatened = state.monsters.some((m) => !m.dead && state.revealedMonsters.has(m.id))
+  return threatened ? null : MOVEMENT_DICE * 4
+}
 
 function startMovement(state: GameState, points: number): ActionResult {
   const error = heroPhaseError(state)

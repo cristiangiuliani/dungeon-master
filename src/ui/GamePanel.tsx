@@ -15,7 +15,7 @@ import styles from './GamePanel.module.css'
 import { HeroTurn } from './HeroTurn'
 import { dropText, heroName, monsterName, potionDescription, spellTargetName, trapName } from './labels'
 import { MonsterTurn } from './MonsterTurn'
-import { DyingHero, HeroPotions } from './Potions'
+import { DyingHero, GiveItems, HeroPotions } from './Potions'
 import { QuestEnd, QuestInfo } from './QuestInfo'
 import { TrapEffect } from './TrapEffect'
 
@@ -137,6 +137,7 @@ function HeroList({ state, dispatch }: { state: GameState; dispatch: (action: Ga
                 </div>
               )}
               <HeroPotions state={state} hero={h} dispatch={dispatch} />
+              <GiveItems state={state} hero={h} dispatch={dispatch} />
             </li>
           )
         })}
@@ -186,7 +187,10 @@ function EventList({ state, events }: { state: GameState; events: readonly GameE
         lines.push({ key: `drunk-${event.heroId}`, text: `The ${heroName(state, event.heroId)} drinks ${event.item}: ${effect}` })
         break
       }
-      case 'potionGiven':
+      case 'hearthHealed':
+        lines.push({ key: `hearth-${event.heroId}`, text: `The ${heroName(state, event.heroId)} heals 1 body point by the hearth.` })
+        break
+      case 'itemGiven':
         lines.push({
           key: `given-${event.toHeroId}`,
           text: `The ${heroName(state, event.fromHeroId)} gives ${event.item} to the ${heroName(state, event.toHeroId)}.`,

@@ -41,6 +41,7 @@ export const TEST_RULES: RulesPack = {
     { id: 'orc', name: 'Orc', move: 3, attack: 3, defend: 2, body: 1, mind: 2 },
     { id: 'ogre', name: 'Ogre', move: 3, attack: 4, defend: 3, body: 3, mind: 1 },
     { id: 'dragon', name: 'Dragon', move: 6, attack: 5, defend: 5, body: 6, mind: 5, size: 2 },
+    { id: 'skeleton', name: 'Skeleton', move: 3, attack: 2, defend: 2, body: 1, mind: 0 },
   ],
   traps: [
     { id: 'pit', name: 'Pit', whenSprung: 'stays' },
@@ -55,7 +56,7 @@ export const TEST_RULES: RulesPack = {
     { id: 'flame', name: 'Flame', element: 'fire', effect: { kind: 'damage' } },
     { id: 'genie', name: 'Genie', element: 'fire', effect: { kind: 'genie' } },
     { id: 'gust', name: 'Gust', element: 'air', effect: { kind: 'skipTurn' } },
-    { id: 'sleep', name: 'Sleep', element: 'air', effect: { kind: 'sleep' } },
+    { id: 'sleep', name: 'Sleep', element: 'air', effect: { kind: 'sleep' }, affectsMind: true },
   ],
   potions: [
     { id: 'healing', name: 'Healing potion', effect: { kind: 'heal' } },

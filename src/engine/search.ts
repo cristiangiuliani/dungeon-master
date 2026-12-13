@@ -104,16 +104,57 @@ export function treasureSearchNeedsCard(state: GameState): boolean {
   return !trappedFurnitureIn(state, area) && !questTreasureHere(state)
 }
 
-export function searchTreasure(state: GameState, draw: TreasureDraw | undefined): ActionResult {
+/** Furniture of the given type standing (at least partly) in the area. */
+function furnitureIn(state: GameState, area: SearchArea, typeId: string): boolean {
+  return state.setup.quest.furniture.some(
+    (f) => f.type === typeId && furnitureSquares(f).some((c) => area.squares.some((s) => sameSquare(s, c))),
+  )
+}
+
+/**
+ * Healing hearth (First Light quest book): in a room with a fireplace, a hero who would draw a
+ * treasure card may heal 1 body point instead. Offered only to a wounded hero, and only when a card
+ * would be drawn (decided with the user).
+ */
+export function hearthAvailable(state: GameState): boolean {
+  if (treasureSearchError(state) || !treasureSearchNeedsCard(state)) return false
+  const hero = activeHero(state)
+  return furnitureIn(state, searchArea(state, hero), 'fireplace') && hero.body < heroClassStats(state.setup.rules, hero.heroClass).body
+}
+
+/**
+ * Sly storage (First Light quest book): the first hero to draw a treasure card in a room with a
+ * cupboard draws two, resolved in order. A hero healing by the hearth draws nothing, so the two
+ * cards wait for the next one who draws (decided with the user).
+ */
+export function treasureSearchDrawsTwo(state: GameState): boolean {
+  if (!treasureSearchNeedsCard(state)) return false
+  const area = searchArea(state, activeHero(state))
+  return area.roomId !== null && furnitureIn(state, area, 'cupboard') && !state.cupboardsDrawn.has(area.roomId)
+}
+
+interface TreasureSearch {
+  readonly draw?: TreasureDraw
+  readonly secondDraw?: TreasureDraw
+  readonly hearth?: boolean
+}
+
+export function searchTreasure(state: GameState, search: TreasureSearch): ActionResult {
+  const { draw, secondDraw, hearth } = search
   const error = treasureSearchError(state)
   if (error) return fail(error)
   const hero = activeHero(state)
   const area = searchArea(state, hero)
   const treasure = questTreasureHere(state)
-  if (treasureSearchNeedsCard(state)) {
-    const drawError = treasureDrawError(draw)
+  const drawsTwo = treasureSearchDrawsTwo(state)
+  if (hearth) {
+    if (!hearthAvailable(state)) return fail('The hero cannot heal by the hearth here')
+    if (draw || secondDraw) return fail('No treasure card is drawn when healing by the hearth')
+  } else if (treasureSearchNeedsCard(state)) {
+    const drawError = treasureDrawError(draw) ?? (drawsTwo ? treasureDrawError(secondDraw) : null)
     if (drawError) return fail(drawError)
-  } else if (draw) {
+    if (!drawsTwo && secondDraw) return fail('Only one treasure card is drawn here')
+  } else if (draw || secondDraw) {
     return fail('No treasure card is drawn here')
   }
 
@@ -121,6 +162,12 @@ export function searchTreasure(state: GameState, draw: TreasureDraw | undefined)
     ...state,
     treasureSearches: new Set(state.treasureSearches).add(`${hero.id}|${area.key}`),
     heroTurn: { ...state.heroTurn, acted: true },
+  }
+
+  if (hearth) {
+    return succeed({ ...searched, heroes: updateHero(searched, hero.id, (h) => ({ ...h, body: h.body + 1 })) }, [
+      { type: 'hearthHealed', heroId: hero.id },
+    ])
   }
 
   // A trapped piece of furniture springs on the searcher, who finds nothing this time.
@@ -146,20 +193,28 @@ export function searchTreasure(state: GameState, draw: TreasureDraw | undefined)
     )
   }
 
-  const card = draw!
+  if (!drawsTwo) return resolveCard(searched, hero, draw!)
+  const first = resolveCard({ ...searched, cupboardsDrawn: new Set(state.cupboardsDrawn).add(area.roomId!) }, hero, draw!)
+  if (!first.ok) return first
+  const second = resolveCard(first.state, hero, secondDraw!)
+  if (!second.ok) return second
+  return succeed(second.state, [...first.events, ...second.events])
+}
+
+function resolveCard(state: GameState, hero: HeroState, card: TreasureDraw): ActionResult {
   const drawn: GameEvent = { type: 'treasureDrawn', heroId: hero.id, draw: card }
   switch (card.kind) {
     case 'gold':
-      return succeed({ ...searched, heroes: updateHero(searched, hero.id, (h) => ({ ...h, gold: h.gold + card.amount })) }, [drawn])
+      return succeed({ ...state, heroes: updateHero(state, hero.id, (h) => ({ ...h, gold: h.gold + card.amount })) }, [drawn])
     case 'item':
       return succeed(
-        { ...searched, heroes: updateHero(searched, hero.id, (h) => ({ ...h, items: [...h.items, card.name.trim()] })) },
+        { ...state, heroes: updateHero(state, hero.id, (h) => ({ ...h, items: [...h.items, card.name.trim()] })) },
         [drawn],
       )
     case 'hazard':
-      return succeed(searched, [drawn])
+      return succeed(state, [drawn])
     case 'wanderingMonster':
-      return placeWanderingMonster(searched, hero, drawn)
+      return placeWanderingMonster(state, hero, drawn)
   }
 }
 

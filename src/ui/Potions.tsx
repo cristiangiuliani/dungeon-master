@@ -8,7 +8,7 @@ import {
   type HeroState,
   isInDungeon,
   isQuestOver,
-  potionReceivers,
+  itemReceivers,
   reachableDrops,
   selfHealSpells,
 } from '../engine/game'
@@ -69,27 +69,58 @@ function DrinkButton({ state, hero, item, potion, dispatch }: { state: GameState
   )
 }
 
-/** The hero's potions, each with a drink button and, for the active hero, the heroes it can go to. */
+/** The hero's potions, each with a drink button. */
 export function HeroPotions({ state, hero, dispatch }: { state: GameState; hero: HeroState; dispatch: Dispatch }) {
   const potions = heroPotions(state, hero)
   if (potions.length === 0 || !isInDungeon(hero)) return null
-  const receivers = state.phase === 'heroes' && state.activeHeroId === hero.id ? potionReceivers(state) : []
   return (
     <div className={styles.column}>
       {potions.map(({ item, potion }, i) => (
-        <div key={`${item}-${i}`} className={styles.column}>
-          <DrinkButton state={state} hero={hero} item={item} potion={potion} dispatch={dispatch} />
-          {receivers.length > 0 && (
-            <div className={styles.row}>
-              {receivers.map((r) => (
-                <button key={r.id} type="button" onClick={() => dispatch({ type: 'givePotion', toHeroId: r.id, item })}>
-                  Give to {r.name}
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
+        <DrinkButton key={`${item}-${i}`} state={state} hero={hero} item={item} potion={potion} dispatch={dispatch} />
       ))}
+    </div>
+  )
+}
+
+/**
+ * The active hero hands any item to an adjacent hero (First Light), when neither is next to a
+ * monster: pick the item, then who gets it.
+ */
+export function GiveItems({ state, hero, dispatch }: { state: GameState; hero: HeroState; dispatch: Dispatch }) {
+  const [item, setItem] = useState<string | null>(null)
+  const active = state.phase === 'heroes' && state.activeHeroId === hero.id && isInDungeon(hero)
+  const receivers = active ? itemReceivers(state) : []
+  const items = [...new Set(hero.items)]
+  if (receivers.length === 0 || items.length === 0) return null
+  if (item === null || !items.includes(item)) {
+    return (
+      <div className={styles.row}>
+        <span className={styles.hint}>Give:</span>
+        {items.map((i) => (
+          <button key={i} type="button" onClick={() => setItem(i)}>
+            {i}
+          </button>
+        ))}
+      </div>
+    )
+  }
+  return (
+    <div className={styles.row}>
+      {receivers.map((r) => (
+        <button
+          key={r.id}
+          type="button"
+          onClick={() => {
+            setItem(null)
+            dispatch({ type: 'giveItem', toHeroId: r.id, item })
+          }}
+        >
+          Give {item} to {r.name}
+        </button>
+      ))}
+      <button type="button" onClick={() => setItem(null)}>
+        Cancel
+      </button>
     </div>
   )
 }

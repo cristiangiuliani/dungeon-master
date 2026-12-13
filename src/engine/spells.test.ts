@@ -126,6 +126,17 @@ describe('spells', () => {
     expect(acts.monsterPlan).toMatchObject({ monsterId: 'orc', targetHeroId: 'elf' })
   })
 
+  it('a spell on mind points cannot target a monster without any', () => {
+    const start = play(withParty([elf], { monsters: [orc('orc', 4, 0), { id: 'sk', type: 'skeleton', at: { x: 0, y: 4 } }] }), [])
+    const sleep = TEST_RULES.spells!.find((s) => s.id === 'sleep')!
+    const targets = spellTargets(start, sleep)
+    expect(targets).toContainEqual({ kind: 'monster', monsterId: 'orc' })
+    expect(targets).not.toContainEqual({ kind: 'monster', monsterId: 'sk' })
+    expect(applyAction(start, { type: 'castSpell', spellId: 'sleep', target: { kind: 'monster', monsterId: 'sk' } }).ok).toBe(false)
+    const gust = TEST_RULES.spells!.find((s) => s.id === 'gust')!
+    expect(spellTargets(start, gust)).toContainEqual({ kind: 'monster', monsterId: 'sk' })
+  })
+
   it('a sleeping monster misses its turns until a wake roll succeeds, then acts at once', () => {
     const start = play(withParty([elf], { monsters: [orc('orc', 4, 0)] }), [])
     const cast = apply(start, { type: 'castSpell', spellId: 'sleep', target: { kind: 'monster', monsterId: 'orc' } }).state

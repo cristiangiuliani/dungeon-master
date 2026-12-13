@@ -112,6 +112,7 @@ export const SPELLS: readonly SpellType[] = [
     name: 'Sleep',
     element: 'water',
     effect: { kind: 'sleep' },
+    affectsMind: true,
     description: 'The monster sleeps and misses its turns. Each turn it rolls one die per mind point: a 6 wakes it.',
   },
   {

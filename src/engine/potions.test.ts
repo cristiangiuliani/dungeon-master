@@ -5,7 +5,7 @@ import {
   type GameSetup,
   type GameState,
   type HeroSetup,
-  potionReceivers,
+  itemReceivers,
   reachableDrops,
 } from './game'
 import type { Quest } from './quest'
@@ -58,18 +58,25 @@ describe('potions', () => {
     expect(state.monsterPlan).toEqual(start.monsterPlan)
   })
 
-  it('a potion is handed to an adjacent hero when neither is next to a monster', () => {
-    const start = carrying(play(setupWith({}, 2), []), 'h1', ['Healing potion', 'Rope'])
-    expect(potionReceivers(start).map((h) => h.id)).toEqual(['h2'])
-    const { state } = apply(start, { type: 'givePotion', toHeroId: 'h2', item: 'Healing potion' })
-    expect(hero(state, 'h1').items).toEqual(['Rope'])
-    expect(hero(state, 'h2').items).toEqual(['Healing potion'])
+  it('any item is handed to an adjacent hero when neither is next to a monster', () => {
+    const start = carrying(play(setupWith({}, 2), []), 'h1', ['Healing potion', 'Sword'])
+    expect(itemReceivers(start).map((h) => h.id)).toEqual(['h2'])
+    const { state, events } = apply(start, { type: 'giveItem', toHeroId: 'h2', item: 'Sword' })
+    expect(events).toContainEqual({ type: 'itemGiven', fromHeroId: 'h1', toHeroId: 'h2', item: 'Sword' })
+    expect(hero(state, 'h1').items).toEqual(['Healing potion'])
+    expect(hero(state, 'h2').items).toEqual(['Sword'])
     expect(state.heroTurn.acted).toBe(false)
-    expect(applyAction(state, { type: 'givePotion', toHeroId: 'h2', item: 'Rope' }).ok).toBe(false)
+    expect(applyAction(state, { type: 'giveItem', toHeroId: 'h2', item: 'Sword' }).ok).toBe(false)
 
     const nearMonster = carrying(play(setupWith({ monsters: [orc('orc', 2, 0)] }, 2), []), 'h1', ['Healing potion'])
-    expect(potionReceivers(nearMonster)).toEqual([])
-    expect(applyAction(nearMonster, { type: 'givePotion', toHeroId: 'h2', item: 'Healing potion' }).ok).toBe(false)
+    expect(itemReceivers(nearMonster)).toEqual([])
+    expect(applyAction(nearMonster, { type: 'giveItem', toHeroId: 'h2', item: 'Healing potion' }).ok).toBe(false)
+  })
+
+  it('the old givePotion action of saved games still hands an item over', () => {
+    const start = carrying(play(setupWith({}, 2), []), 'h1', ['Healing potion'])
+    const { state } = apply(start, { type: 'givePotion', toHeroId: 'h2', item: 'Healing potion' })
+    expect(hero(state, 'h2').items).toEqual(['Healing potion'])
   })
 })
 

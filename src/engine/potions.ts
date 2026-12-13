@@ -68,8 +68,8 @@ const nextToMonster = (state: GameState, hero: HeroState) =>
       monsterSquares(m).some((c) => isAdjacent(c, hero.position) && !isEdgeClosed(state, c, hero.position)),
   )
 
-/** Heroes the active hero can hand a potion to: adjacent, and neither of them next to a monster. */
-export function potionReceivers(state: GameState): HeroState[] {
+/** Heroes the active hero can hand an item to: adjacent, and neither of them next to a monster. */
+export function itemReceivers(state: GameState): HeroState[] {
   if (heroPhaseError(state)) return []
   const giver = activeHero(state)
   if (nextToMonster(state, giver)) return []
@@ -82,20 +82,19 @@ export function potionReceivers(state: GameState): HeroState[] {
   )
 }
 
-/** Handing a potion over is not an action; it is done in the giver's turn. */
-export function givePotion(state: GameState, toHeroId: string, item: string): ActionResult {
+/** Handing an item over (a potion, a weapon, anything) is not an action; it is done in the giver's turn. */
+export function giveItem(state: GameState, toHeroId: string, item: string): ActionResult {
   const error = heroPhaseError(state)
   if (error) return fail(error)
   const giver = activeHero(state)
   if (!giver.items.includes(item)) return fail('The hero does not carry this item')
-  if (!potionNamed(state.setup.rules, item)) return fail('Only potions can be handed over')
-  if (!potionReceivers(state).some((h) => h.id === toHeroId)) {
-    return fail('Potions go to an adjacent hero, and neither hero may be next to a monster')
+  if (!itemReceivers(state).some((h) => h.id === toHeroId)) {
+    return fail('Items go to an adjacent hero, and neither hero may be next to a monster')
   }
   const heroes = state.heroes.map((h) =>
     h.id === giver.id ? { ...h, items: withoutOne(h.items, item) } : h.id === toHeroId ? { ...h, items: [...h.items, item] } : h,
   )
-  return succeed({ ...state, heroes }, [{ type: 'potionGiven', fromHeroId: giver.id, toHeroId, item }])
+  return succeed({ ...state, heroes }, [{ type: 'itemGiven', fromHeroId: giver.id, toHeroId, item }])
 }
 
 // ---------------------------------------------------------------------------

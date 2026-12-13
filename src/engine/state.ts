@@ -140,6 +140,8 @@ export interface GameState {
   readonly foundTreasures: ReadonlySet<string>
   /** `${heroId}|${areaKey}` of treasure searches already made. */
   readonly treasureSearches: ReadonlySet<string>
+  /** Rooms whose cupboard has already given its extra treasure card (sly storage). */
+  readonly cupboardsDrawn: ReadonlySet<string>
   /** `${heroId}|${areaKey}` of trap and secret door searches already made. */
   readonly trapSearches: ReadonlySet<string>
   /** Wandering monsters placed so far (used for their ids). */
@@ -176,7 +178,11 @@ export type GameAction =
   /** `weapon` is the item attacked with; omitted when the hero has none for this attack. */
   | { readonly type: 'attack'; readonly monsterId: string; readonly damage: number; readonly weapon?: string }
   /** `draw` is the treasure card drawn; omitted when the quest places a treasure in the room. */
-  | { readonly type: 'searchTreasure'; readonly draw?: TreasureDraw }
+  /**
+   * `secondDraw`: the extra card of a room with a cupboard. `hearth`: the hero heals 1 body point
+   * by the fireplace instead of drawing.
+   */
+  | { readonly type: 'searchTreasure'; readonly draw?: TreasureDraw; readonly secondDraw?: TreasureDraw; readonly hearth?: boolean }
   | { readonly type: 'searchTraps' }
   /** `success` is the roll result; ignored for heroes who disarm without tools. */
   | { readonly type: 'disarmTrap'; readonly trapId: string; readonly success: boolean }
@@ -203,6 +209,8 @@ export type GameAction =
       readonly body?: number
     }
   /** The active hero hands a potion to an adjacent hero. */
+  | { readonly type: 'giveItem'; readonly toHeroId: string; readonly item: string }
+  /** Old name of giveItem, kept so saved games still replay. */
   | { readonly type: 'givePotion'; readonly toHeroId: string; readonly item: string }
   /** The active hero picks up what a dead hero left in the same room or corridor. */
   | { readonly type: 'pickUp'; readonly fromHeroId: string }
@@ -237,7 +245,8 @@ export type GameEvent =
   | { readonly type: 'heroDying'; readonly heroId: string }
   | { readonly type: 'weaponThrown'; readonly heroId: string; readonly item: string; readonly at: Coord }
   | { readonly type: 'potionDrunk'; readonly heroId: string; readonly item: string; readonly body?: number }
-  | { readonly type: 'potionGiven'; readonly fromHeroId: string; readonly toHeroId: string; readonly item: string }
+  | { readonly type: 'itemGiven'; readonly fromHeroId: string; readonly toHeroId: string; readonly item: string }
+  | { readonly type: 'hearthHealed'; readonly heroId: string }
   | {
       readonly type: 'itemsPickedUp'
       readonly heroId: string

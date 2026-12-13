@@ -2,7 +2,7 @@ import { type Coord, edgeKey, squareKey } from './coords'
 import { hasLineOfSight, type SightBlockers } from './lineOfSight'
 import { type ActionResult, fail, succeed } from './result'
 import { sightBlockers } from './reveal'
-import { heroClassStats, type SpellStats } from './rules'
+import { heroClassStats, monsterStats, type SpellStats } from './rules'
 import {
   actionError,
   activeHero,
@@ -71,6 +71,8 @@ export function spellTargets(state: GameState, spell: SpellStats): SpellTarget[]
   const monsters = (): SpellTarget[] =>
     livingMonsters(state)
       .filter((m) => state.revealedMonsters.has(m.id) && monsterSquares(m).some((c) => inLineOfFire(state, caster, c)))
+      // First Light quest book: spells on mind points cannot be cast on monsters without any.
+      .filter((m) => !spell.affectsMind || monsterStats(state.setup.rules, m.type).mind > 0)
       .map((m) => ({ kind: 'monster', monsterId: m.id }))
   // A closed door is in line of fire when the square in front of it, on the caster's side, is.
   const doors = (): SpellTarget[] =>

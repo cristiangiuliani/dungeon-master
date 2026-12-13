@@ -61,6 +61,8 @@ export interface SpellStats {
   readonly name: string
   readonly element: string
   readonly effect: SpellEffect
+  /** Works on the target's mind points (Sleep): monsters with no mind points cannot be targeted. */
+  readonly affectsMind?: boolean
 }
 
 /**

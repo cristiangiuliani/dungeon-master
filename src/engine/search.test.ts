@@ -10,6 +10,8 @@ import {
   stepError,
   trapSearchError,
   treasureSearchError,
+  hearthAvailable,
+  treasureSearchDrawsTwo,
   treasureSearchNeedsCard,
 } from './game'
 import { play, setupWith, steps } from './testUtils'
@@ -132,6 +134,57 @@ describe('treasure search', () => {
     expect(events).toContainEqual({ type: 'trapSprung', trapId: 'chest-trap', heroId: 'h1' })
     expect(state.heroes[0].gold).toBe(0)
     expect(state.sprungTraps.has('chest-trap')).toBe(true)
+  })
+})
+
+describe('hearth and cupboard', () => {
+  const fireplace = { id: 'fire', type: 'fireplace', at: { x: 1, y: 3 }, width: 3, height: 1 }
+  const cupboard = { id: 'cup', type: 'cupboard', at: { x: 1, y: 2 }, width: 1, height: 1 }
+  const wounded = (state: GameState): GameState => ({ ...state, heroes: state.heroes.map((h) => ({ ...h, body: 2 })) })
+
+  it('by a fireplace a wounded hero heals 1 body point instead of drawing a card', () => {
+    const inRoom = play(setupWith({ doors: [roomDoor], furniture: [fireplace] }), intoRoomA)
+    expect(hearthAvailable(inRoom)).toBe(false)
+    const hurt = wounded(inRoom)
+    expect(hearthAvailable(hurt)).toBe(true)
+    expect(applyAction(hurt, { type: 'searchTreasure', hearth: true, draw: { kind: 'hazard' } }).ok).toBe(false)
+    const { state, events } = apply(hurt, { type: 'searchTreasure', hearth: true })
+    expect(events).toContainEqual({ type: 'hearthHealed', heroId: 'h1' })
+    expect(state.heroes[0].body).toBe(3)
+    expect(state.heroTurn.acted).toBe(true)
+    expect(treasureSearchError(state)).not.toBeNull()
+  })
+
+  it('the hearth is not offered when no card would be drawn', () => {
+    const quest = { doors: [roomDoor], furniture: [fireplace], treasures: [{ id: 'gold', room: 'A', description: 'Gold idol' }] }
+    expect(hearthAvailable(wounded(play(setupWith(quest), intoRoomA)))).toBe(false)
+  })
+
+  it('the first hero to draw in a room with a cupboard draws two cards, resolved in order', () => {
+    const inRoom = play(setupWith({ doors: [roomDoor], furniture: [cupboard] }), intoRoomA)
+    expect(treasureSearchDrawsTwo(inRoom)).toBe(true)
+    expect(applyAction(inRoom, { type: 'searchTreasure', draw: { kind: 'gold', amount: 10 } }).ok).toBe(false)
+    const { state, events } = apply(inRoom, {
+      type: 'searchTreasure',
+      draw: { kind: 'gold', amount: 10 },
+      secondDraw: { kind: 'wanderingMonster' },
+    })
+    expect(state.heroes[0].gold).toBe(10)
+    expect(events.map((e) => e.type)).toEqual(['treasureDrawn', 'treasureDrawn', 'wanderingMonster'])
+    expect(state.cupboardsDrawn.has('A')).toBe(true)
+
+    // Whoever draws next in the room draws one card.
+    const next: GameState = { ...inRoom, cupboardsDrawn: new Set(['A']) }
+    expect(treasureSearchDrawsTwo(next)).toBe(false)
+    expect(
+      applyAction(next, { type: 'searchTreasure', draw: { kind: 'hazard' }, secondDraw: { kind: 'hazard' } }).ok,
+    ).toBe(false)
+  })
+
+  it('a hero healing by the hearth leaves the two cupboard cards to the next one who draws', () => {
+    const inRoom = wounded(play(setupWith({ doors: [roomDoor], furniture: [fireplace, cupboard] }), intoRoomA))
+    const { state } = apply(inRoom, { type: 'searchTreasure', hearth: true })
+    expect(state.cupboardsDrawn.size).toBe(0)
   })
 })
 
