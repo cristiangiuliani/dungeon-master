@@ -14,7 +14,7 @@ import {
 } from '../engine/game'
 import type { PotionStats } from '../engine/rules'
 import styles from './GamePanel.module.css'
-import { dropText, potionDescription } from './labels'
+import { dropText, heroName, potionDescription } from './labels'
 
 type Dispatch = (action: GameAction) => void
 
@@ -158,20 +158,30 @@ export function DyingHero({ state, dispatch }: { state: GameState; dispatch: Dis
   )
 }
 
-/** Gold and items left by fallen heroes, or thrown weapons, that the active hero can pick up, in the same room or corridor. */
+/**
+ * Gold and items left by fallen heroes, and thrown weapons: those the active hero can pick up (same
+ * room, or the corridor squares they see) as buttons, the others as a reminder of where they lie.
+ */
 export function DroppedItemsPicker({ state, dispatch }: { state: GameState; dispatch: Dispatch }) {
-  const drops = reachableDrops(state)
-  if (drops.length === 0) return null
+  if (state.droppedItems.length === 0) return null
+  const reachable = reachableDrops(state)
   const hero = activeHero(state)
   return (
     <section>
       <h3>On the floor</h3>
       <div className={styles.column}>
-        {drops.map((d) => (
-          <button key={`${d.heroId}-${squareLabel(d.at)}`} type="button" onClick={() => dispatch({ type: 'pickUp', fromHeroId: d.heroId })}>
-            {hero.name} picks up on {squareLabel(d.at)}: {dropText(d)}
-          </button>
-        ))}
+        {state.droppedItems.map((d) =>
+          reachable.includes(d) ? (
+            <button key={`${d.heroId}-${squareLabel(d.at)}`} type="button" onClick={() => dispatch({ type: 'pickUp', fromHeroId: d.heroId })}>
+              {hero.name} picks up on {squareLabel(d.at)}: {dropText(d)}
+            </button>
+          ) : (
+            <p key={`${d.heroId}-${squareLabel(d.at)}`} className={styles.hint}>
+              {dropText(d)} ({heroName(state, d.heroId)}&apos;s) on {squareLabel(d.at)}: a hero in the same room, or seeing it from the
+              corridor, can pick it up.
+            </p>
+          ),
+        )}
       </div>
     </section>
   )

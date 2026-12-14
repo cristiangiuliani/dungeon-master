@@ -3,7 +3,8 @@ import { CORRIDOR_COLOR, ROOM_COLORS } from '../data/board'
 import { heroClass, monsterType, trapType } from '../data/rules'
 import { hasBoardWall, isOnBoard } from '../engine/board'
 import { type Coord, edgeKey, fromSquareKey, sameSquare, squareKey } from '../engine/coords'
-import { type GameState, isInDungeon, rubbleSquares } from '../engine/game'
+import { type DroppedItems, type GameState, isInDungeon, rubbleSquares } from '../engine/game'
+import { weaponNamed } from '../engine/rules'
 import { exitSquares, type QuestDoor, stairsSquares } from '../engine/quest'
 import { EdgeDoorShape, MonsterShape, RoomName, StairsShape } from './editorShapes'
 import styles from './BoardView.module.css'
@@ -172,9 +173,7 @@ export function BoardView({ state, validSteps, highlightIds, onSquare }: BoardVi
       ))}
 
       {state.droppedItems.map((d) => (
-        <rect key={`drop-${d.heroId}`} className={styles.drop} x={d.at.x + 0.6} y={d.at.y + 0.6} width={0.32} height={0.32}>
-          <title>{dropText(d)}</title>
-        </rect>
+        <DropShape key={`drop-${d.heroId}-${squareKey(d.at)}`} drop={d} weaponsOnly={d.gold === 0 && d.items.every((i) => weaponNamed(state.setup.rules, i))} />
       ))}
 
       {quest.furniture
@@ -304,4 +303,29 @@ function orthogonalWalk(from: Coord, to: Coord): Coord[] {
     squares.push({ x, y })
   }
   return squares
+}
+
+/**
+ * Something left on the floor, in the corner of its square: a blade for thrown weapons, a bag for a
+ * fallen hero's gold and things, so it is not mistaken for treasure.
+ */
+function DropShape({ drop, weaponsOnly }: { drop: DroppedItems; weaponsOnly: boolean }) {
+  const { x, y } = drop.at
+  return (
+    <g className={styles.drop}>
+      <title>{`${dropText(drop)} on the floor`}</title>
+      {weaponsOnly ? (
+        <>
+          <line className={styles.dropBlade} x1={x + 0.58} y1={y + 0.94} x2={x + 0.94} y2={y + 0.58} />
+          <line className={styles.dropGuard} x1={x + 0.62} y1={y + 0.76} x2={x + 0.76} y2={y + 0.9} />
+          <line className={styles.dropHilt} x1={x + 0.56} y1={y + 0.96} x2={x + 0.66} y2={y + 0.86} />
+        </>
+      ) : (
+        <>
+          <path className={styles.dropBag} d={`M ${x + 0.68} ${y + 0.66} h 0.16 l 0.08 0.26 h -0.32 z`} />
+          <line className={styles.dropGuard} x1={x + 0.66} y1={y + 0.66} x2={x + 0.86} y2={y + 0.66} />
+        </>
+      )}
+    </g>
+  )
 }
