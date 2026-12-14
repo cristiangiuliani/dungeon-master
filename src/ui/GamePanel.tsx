@@ -3,6 +3,7 @@ import { furnitureType, heroClass, monsterType, spellType } from '../data/rules'
 import { sameSquare, squareLabel } from '../engine/coords'
 import {
   canUndoLast,
+  removableMonsters,
   type GameAction,
   type GameEvent,
   type GameState,
@@ -57,6 +58,8 @@ export function GamePanel({ state, history, lastEvents, lastError, dispatch, onU
 
       <EventList state={state} events={lastEvents} />
 
+      <RemoveMonster state={state} dispatch={dispatch} />
+
       {lastError && <p className={styles.error}>{lastError}</p>}
 
       <div className={`${styles.row} ${styles.footer}`}>
@@ -69,6 +72,67 @@ export function GamePanel({ state, history, lastEvents, lastError, dispatch, onU
         Saved games
       </button>
     </aside>
+  )
+}
+
+/**
+ * Takes a monster off the board, always available: when a situation comes up that the app does not
+ * cover, the players decide at the table and this unblocks the game. It asks for a second tap.
+ */
+function RemoveMonster({ state, dispatch }: { state: GameState; dispatch: (action: GameAction) => void }) {
+  const [open, setOpen] = useState(false)
+  const [chosen, setChosen] = useState<string | null>(null)
+  const monsters = removableMonsters(state)
+  if (monsters.length === 0) return null
+  if (!open) {
+    return (
+      <button type="button" onClick={() => setOpen(true)}>
+        Remove a monster…
+      </button>
+    )
+  }
+  const close = () => {
+    setOpen(false)
+    setChosen(null)
+  }
+  const monster = monsters.find((m) => m.id === chosen)
+  return (
+    <section className={styles.confirm}>
+      {monster ? (
+        <>
+          <p>Remove the {monsterName(monster)}? It counts as killed.</p>
+          <div className={styles.row}>
+            <button
+              type="button"
+              className={styles.danger}
+              onClick={() => {
+                dispatch({ type: 'removeMonster', monsterId: monster.id })
+                close()
+              }}
+            >
+              Yes, remove it
+            </button>
+            <button type="button" onClick={() => setChosen(null)}>
+              Back
+            </button>
+          </div>
+        </>
+      ) : (
+        <>
+          <p className={styles.hint}>For a case the app does not cover: take a monster off the board.</p>
+          <div className={styles.row}>
+            {monsters.map((m) => (
+              <button key={m.id} type="button" onClick={() => setChosen(m.id)}>
+                {monsterName(m)}
+              </button>
+            ))}
+            <button type="button" onClick={close}>
+              Cancel
+            </button>
+          </div>
+        </>
+      )}
+    </section>
   )
 }
 

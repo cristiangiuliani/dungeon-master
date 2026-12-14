@@ -221,9 +221,10 @@ describe('trap and secret door search', () => {
 
 describe('jumping traps', () => {
   const knownPit = setupWith({ traps: [{ id: 'pit', type: 'pit', at: { x: 2, y: 0 } }] })
+  // The step onto the other stairs square is free: `points` are those the hero has next to the pit, plus one.
   const nextToPit = (points: number): GameAction[] => [
     { type: 'searchTraps' },
-    { type: 'startMovement', points },
+    { type: 'startMovement', points: points - 1 },
     ...steps([1, 0]),
   ]
 
@@ -240,11 +241,46 @@ describe('jumping traps', () => {
     const { state, events } = apply(play(knownPit, nextToPit(4)), { type: 'jump', over: { x: 2, y: 0 }, success: false })
     expect(state.heroes[0].position).toEqual({ x: 2, y: 0 })
     expect(events).toContainEqual({ type: 'trapSprung', trapId: 'pit', heroId: 'h1' })
-    expect(state.pendingTrap).toEqual({ trapId: 'pit', heroId: 'h1' })
+    expect(state.pendingTrap).toMatchObject({ trapId: 'pit', heroId: 'h1' })
   })
 
   it('with one movement point left a trap cannot be jumped', () => {
     expect(jumpOptions(play(knownPit, nextToPit(2)))).toEqual([])
+  })
+
+  it('a jump with the last two points cannot land on a teammate', () => {
+    const setup = setupWith({ traps: [{ id: 'pit', type: 'pit', at: { x: 2, y: 1 } }] }, 2)
+    const teammateBeyond: GameAction[] = [
+      { type: 'searchTraps' },
+      { type: 'endTurn' },
+      { type: 'startMovement', points: 4 },
+      ...steps([2, 0], [3, 0], [3, 1]),
+      { type: 'endMovement' },
+      { type: 'endTurn' },
+    ]
+    const withTwo = play(setup, [...teammateBeyond, { type: 'startMovement', points: 2 }, ...steps([1, 0], [1, 1])])
+    expect(jumpOptions(withTwo)).toEqual([])
+    const withThree = play(setup, [...teammateBeyond, { type: 'startMovement', points: 3 }, ...steps([1, 0], [1, 1])])
+    expect(jumpOptions(withThree)).toEqual([{ trapId: 'pit', over: { x: 2, y: 1 }, landing: { x: 3, y: 1 } }])
+  })
+
+  it('two heroes may share the square of a sprung pit', () => {
+    const setup = setupWith({ traps: [{ id: 'pit', type: 'pit', at: { x: 2, y: 0 } }] }, 2)
+    const firstInPit = play(setup, [{ type: 'startMovement', points: 3 }, ...steps([1, 0], [2, 0]), { type: 'resolveTrap', damage: 0 }])
+    const moving = apply(firstInPit, { type: 'startMovement', points: 1 }).state
+    expect(stepError(moving, { x: 2, y: 0 })).toBeNull()
+    const both = play(setup, [
+      { type: 'startMovement', points: 3 },
+      ...steps([1, 0], [2, 0]),
+      { type: 'resolveTrap', damage: 0 },
+      { type: 'startMovement', points: 1 },
+      ...steps([2, 0]),
+      { type: 'resolveTrap', damage: 0 },
+    ])
+    expect(both.heroes.map((h) => h.position)).toEqual([
+      { x: 2, y: 0 },
+      { x: 2, y: 0 },
+    ])
   })
 
   it('a hidden trap cannot be jumped', () => {
@@ -302,7 +338,7 @@ describe('disarming traps', () => {
     const { state: after, events } = apply(state, { type: 'disarmTrap', trapId: 'pit', success: false })
     expect(events).toContainEqual({ type: 'trapSprung', trapId: 'pit', heroId: 'h1' })
     expect(after.sprungTraps.has('pit')).toBe(true)
-    expect(after.pendingTrap).toEqual({ trapId: 'pit', heroId: 'h1' })
+    expect(after.pendingTrap).toMatchObject({ trapId: 'pit', heroId: 'h1' })
   })
 })
 
@@ -312,7 +348,7 @@ describe('sprung traps', () => {
       { type: 'startMovement', points: 3 },
       ...steps([1, 0], [2, 0]),
     ])
-    expect(onPit.pendingTrap).toEqual({ trapId: 'pit', heroId: 'h1' })
+    expect(onPit.pendingTrap).toMatchObject({ trapId: 'pit', heroId: 'h1' })
     expect(applyAction(onPit, { type: 'endMovement' }).ok).toBe(false)
 
     const after = apply(onPit, { type: 'resolveTrap', damage: 1 }).state
@@ -332,6 +368,39 @@ describe('sprung traps', () => {
     const moving = apply(after, { type: 'startMovement', points: 2 }).state
     expect(stepError(moving, { x: 2, y: 0 })).toMatch(/blocked/)
     expect(jumpOptions(moving)).toEqual([])
+  })
+
+  it('the hero under a falling block steps out ahead or back, never sideways', () => {
+    const setup = setupWith({ traps: [{ id: 'block', type: 'block', at: { x: 2, y: 0 } }] })
+    const sprung = play(setup, [{ type: 'startMovement', points: 3 }, ...steps([1, 0], [2, 0])])
+    expect(fallingBlockExits(sprung)).toHaveLength(2)
+    expect(fallingBlockExits(sprung)).toEqual(expect.arrayContaining([{ x: 1, y: 0 }, { x: 3, y: 0 }]))
+    expect(applyAction(sprung, { type: 'resolveTrap', damage: 1, moveTo: { x: 2, y: 1 } }).ok).toBe(false)
+  })
+
+  it('a falling block sprung by a failed disarm: the hero steps out ahead or back from where they stood', () => {
+    const block = { id: 'block', type: 'block', at: { x: 1, y: 0 } }
+    const dwarf: GameSetup = { ...setupWith({ traps: [block] }), heroes: [{ id: 'd', name: 'Dwarf', heroClass: 'dwarf' }] }
+    const sprung = play(dwarf, [{ type: 'searchTraps' }, { type: 'endTurn' }, { type: 'disarmTrap', trapId: 'block', success: false }])
+    expect(fallingBlockExits(sprung)).toEqual(expect.arrayContaining([{ x: 0, y: 0 }, { x: 2, y: 0 }]))
+    expect(fallingBlockExits(sprung)).toHaveLength(2)
+  })
+
+  it('the hero under a falling block is not offered a square with a trap', () => {
+    const traps = [
+      { id: 'block', type: 'block', at: { x: 2, y: 0 } },
+      { id: 'spear', type: 'spear', at: { x: 3, y: 0 } },
+    ]
+    const sprung = play(setupWith({ traps }), [{ type: 'startMovement', points: 3 }, ...steps([1, 0], [2, 0])])
+    expect(fallingBlockExits(sprung)).toEqual([{ x: 1, y: 0 }])
+  })
+
+  it('a hero brought to 0 by a falling block still steps out, as they may be saved', () => {
+    const setup = setupWith({ traps: [{ id: 'block', type: 'block', at: { x: 2, y: 0 } }] })
+    const sprung = play(setup, [{ type: 'startMovement', points: 3 }, ...steps([1, 0], [2, 0])])
+    const after = apply(sprung, { type: 'resolveTrap', damage: 4, moveTo: { x: 3, y: 0 } }).state
+    expect(after.heroes[0].position).toEqual({ x: 3, y: 0 })
+    expect(applyAction(sprung, { type: 'resolveTrap', damage: 4 }).ok).toBe(false)
   })
 
   it('a spear trap is gone once sprung', () => {

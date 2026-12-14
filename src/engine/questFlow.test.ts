@@ -180,6 +180,17 @@ describe('entrance and exit doors', () => {
     expect(applyAction(state, { type: 'step', to: { x: 1, y: 1 } }).ok).toBe(true)
   })
 
+  it('a hero cannot come in onto a monster inside the entrance door, and needs 2 points to pass a teammate there', () => {
+    const blocked = createGame(setupWith({ ...door, monsters: [{ id: 'orc', type: 'orc', at: { x: 0, y: 1 } }] })).state
+    expect(applyAction(blocked, { type: 'startMovement', points: 3 })).toEqual({
+      ok: false,
+      reason: 'A monster stands inside the entrance door: the hero cannot come in yet',
+    })
+    const teammateInside = play(setupWith(door, 2), [{ type: 'startMovement', points: 1 }, { type: 'endMovement' }, { type: 'endTurn' }])
+    expect(applyAction(teammateInside, { type: 'startMovement', points: 1 }).ok).toBe(false)
+    expect(applyAction(teammateInside, { type: 'startMovement', points: 2 }).ok).toBe(true)
+  })
+
   it('a hero outside can only come in or wait', () => {
     const start = createGame(setupWith(door)).state
     expect(applyAction(start, { type: 'searchTreasure' })).toEqual({ ok: false, reason: 'The hero must enter the dungeon first' })

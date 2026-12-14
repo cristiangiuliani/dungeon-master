@@ -90,6 +90,21 @@ describe('monster turn', () => {
     })
   })
 
+  it('a monster attacking from a sprung pit rolls one combat die fewer', () => {
+    const setup = setupWith({ monsters: [orc('orc', 7, 0)], traps: [{ id: 'pit', type: 'pit', at: { x: 1, y: 0 } }] })
+    const state = play(setup, [
+      { type: 'startMovement', points: 4 },
+      ...steps([1, 0]),
+      { type: 'resolveTrap', damage: 1 },
+      { type: 'resolveMonster', damage: 0 },
+      { type: 'startMovement', points: 2 },
+      ...steps([0, 0]),
+      { type: 'endMovement' },
+      { type: 'endTurn' },
+    ])
+    expect(state.monsterPlan).toMatchObject({ monsterId: 'orc', to: { x: 1, y: 0 }, targetHeroId: 'h1', attackDice: 2 })
+  })
+
   it('the damage entered is applied to the target and the monster ends on its square', () => {
     const state = play(setupWith({ monsters: [orc('orc', 4, 0)] }), [{ type: 'endTurn' }, { type: 'resolveMonster', damage: 2 }])
     expect(hero(state, 'h1').body).toBe(2)
@@ -157,5 +172,40 @@ describe('random choices', () => {
 
   it('do not consume randomness when there is only one option', () => {
     expect(pickOne(['only'], 7)).toEqual({ item: 'only', state: 7 })
+  })
+})
+
+describe('removing a monster', () => {
+  it('the players can take a revealed monster off the board at any time: it counts as killed', () => {
+    const { state, events } = apply(play(setupWith({ monsters: [orc('orc', 4, 0)] }), []), { type: 'removeMonster', monsterId: 'orc' })
+    expect(monster(state, 'orc').dead).toBe(true)
+    expect(events).toContainEqual({ type: 'monsterKilled', monsterId: 'orc' })
+  })
+
+  it('a monster not seen yet cannot be removed', () => {
+    const hidden = play(setupWith({ monsters: [orc('orc', 2, 3)] }), [])
+    expect(hidden.revealedMonsters.has('orc')).toBe(false)
+    expect(applyAction(hidden, { type: 'removeMonster', monsterId: 'orc' }).ok).toBe(false)
+  })
+
+  it('a monster cannot be removed while a trap effect is being settled', () => {
+    const setup = setupWith({ monsters: [orc('orc', 6, 0)], traps: [{ id: 'pit', type: 'pit', at: { x: 1, y: 0 } }] })
+    const sprung = play(setup, [{ type: 'startMovement', points: 3 }, ...steps([1, 0])])
+    expect(sprung.pendingTrap).not.toBeNull()
+    expect(sprung.revealedMonsters.has('orc')).toBe(true)
+    expect(applyAction(sprung, { type: 'removeMonster', monsterId: 'orc' }).ok).toBe(false)
+  })
+
+  it('removing the monster about to act lets the next monster play', () => {
+    const state = play(setupWith({ monsters: [orc('first', 2, 0), orc('second', 6, 0)] }), [{ type: 'endTurn' }])
+    expect(state.monsterPlan?.monsterId).toBe('first')
+    const { state: after } = apply(state, { type: 'removeMonster', monsterId: 'first' })
+    expect(after.monsterPlan?.monsterId).toBe('second')
+  })
+
+  it('a hero waiting outside can remove the monster inside the entrance door, then come in', () => {
+    const setup = setupWith({ entranceDoor: { x: 0, y: 1 }, monsters: [orc('orc', 0, 1)] })
+    const state = play(setup, [{ type: 'removeMonster', monsterId: 'orc' }])
+    expect(applyAction(state, { type: 'startMovement', points: 2 }).ok).toBe(true)
   })
 })

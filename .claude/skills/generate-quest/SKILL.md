@@ -53,6 +53,7 @@ The model writes a **draft**: what each room holds, never squares. The app's com
    ```
 
    - `goal` is `treasure` (mark that treasure `"objective": true`), `monster` (one monster with `"boss": true` and `"count": 1`) or `other`.
+   - `wanderingMonster` cannot be a monster that takes 2 squares (the dragon).
    - `exit` is optional: without it the heroes leave by the entrance stairs.
    - Optional fields may be left out; `monsters`, `furniture` and `traps` default to empty.
 7. **Compile:** `npm run -s quest:compile -- generated-quests/<slug>.questdraft.json`. On errors, read them (they say which areas touch, which ids exist, which room is too full), fix the draft and run it again. Stop after 5 failed rounds and show the user the remaining errors.

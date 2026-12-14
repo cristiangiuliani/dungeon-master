@@ -174,7 +174,7 @@ export function QuestEditor({ initial, onBack }: { initial: Quest; onBack: () =>
                 value={quest.wanderingMonster}
                 onChange={(e) => change({ ...quest, wanderingMonster: e.target.value })}
               >
-                {MONSTER_TYPES.map((m) => (
+                {MONSTER_TYPES.filter((m) => m.size !== 2 || m.id === quest.wanderingMonster).map((m) => (
                   <option key={m.id} value={m.id}>
                     {m.name}
                   </option>

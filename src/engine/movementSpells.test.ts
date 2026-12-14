@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { squareKey } from './coords'
-import { applyAction, endMovementError, type GameAction, type GameSetup, type HeroSetup, stepError, stepsLeft } from './game'
+import { applyAction, endMovementError, fallingBlockExits, type GameAction, type GameSetup, type HeroSetup, stepError, stepsLeft } from './game'
 import type { Quest } from './quest'
 import { play, setupWith, steps, TEST_RULES } from './testUtils'
 
@@ -26,6 +26,12 @@ describe('Pass Through Rock', () => {
     expect(state.heroes[0].position).toEqual({ x: 1, y: 2 })
     expect(state.revealedSquares.has(squareKey({ x: 3, y: 3 }))).toBe(true)
     expect(state.revealedMonsters.has('o1')).toBe(true)
+  })
+
+  it('under a falling block reached through a wall, the hero is not offered the square back across the wall', () => {
+    const setup = withParty([mage], { traps: [{ id: 'block', type: 'block', at: { x: 1, y: 2 } }] })
+    const sprung = play(setup, [cast('rock'), move(4), ...steps([1, 0], [1, 1], [1, 2])])
+    expect(fallingBlockExits(sprung)).toEqual([{ x: 1, y: 3 }])
   })
 
   it('the power lasts for one movement only', () => {
@@ -55,7 +61,7 @@ describe('Pass Through Rock', () => {
   })
 
   it('the last step cannot end on rubble', () => {
-    const state = play(withParty([mage], { blocked: [{ x: 2, y: 0 }] }), [cast('rock'), move(2), ...steps([1, 0])])
+    const state = play(withParty([mage], { blocked: [{ x: 2, y: 0 }] }), [cast('rock'), move(1), ...steps([1, 0])])
     expect(stepError(state, { x: 2, y: 0 })).not.toBeNull()
   })
 
@@ -76,9 +82,9 @@ describe('Pass Through Rock', () => {
   it('bumping into unseen furniture through a wall shows it, and the hero stays with every step', () => {
     const chest = { id: 'f1', type: 'chest', at: { x: 1, y: 2 }, width: 1, height: 1 }
     const setup = withParty([mage], { furniture: [chest] })
-    const before = play(setup, [cast('rock'), move(4), ...steps([1, 0], [1, 1])])
+    const before = play(setup, [cast('rock'), move(3), ...steps([1, 0], [1, 1])])
     expect(stepError(before, { x: 1, y: 2 })).toBeNull()
-    const bumped = play(setup, [cast('rock'), move(4), ...steps([1, 0], [1, 1], [1, 2])])
+    const bumped = play(setup, [cast('rock'), move(2), ...steps([1, 0], [1, 1], [1, 2])])
     expect(bumped.heroes[0].position).toEqual({ x: 1, y: 1 })
     expect(stepsLeft(bumped.movement!)).toBe(2)
     expect(bumped.revealedFurniture.has('f1')).toBe(true)
@@ -104,10 +110,10 @@ describe('Veil of Mist', () => {
 
   it("the hero moves through a monster's square but cannot stop there", () => {
     const setup = withParty([mage], { monsters: [orc('o1', 2, 0)] })
-    const onMonster = play(setup, [cast('mist'), move(3), ...steps([1, 0], [2, 0])])
+    const onMonster = play(setup, [cast('mist'), move(2), ...steps([1, 0], [2, 0])])
     expect(endMovementError(onMonster)).not.toBeNull()
     expect(stepError(onMonster, { x: 3, y: 0 })).toBeNull()
-    expect(stepError(play(setup, [cast('mist'), move(2), ...steps([1, 0])]), { x: 2, y: 0 })).not.toBeNull()
+    expect(stepError(play(setup, [cast('mist'), move(1), ...steps([1, 0])]), { x: 2, y: 0 })).not.toBeNull()
   })
 
   it('the spell does not let the hero through walls', () => {

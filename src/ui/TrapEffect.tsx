@@ -14,12 +14,11 @@ export function TrapEffect({ state, dispatch }: { state: GameState; dispatch: (a
   if (!pending) return null
   const trap = state.setup.quest.traps.find((t) => t.id === pending.trapId)!
   const hero = heroName(state, pending.heroId)
-  const body = state.heroes.find((h) => h.id === pending.heroId)!.body
   const exits = fallingBlockExits(state)
 
   const resolve = (damage: number) => {
-    // A hero killed by the falling block does not step out.
-    const moveTo = exits.length > 0 && damage < body ? (exit ?? undefined) : undefined
+    // The hero steps out even when brought to 0: they may still be saved, and must not stay in the rubble.
+    const moveTo = exits.length > 0 ? (exit ?? undefined) : undefined
     dispatch({ type: 'resolveTrap', damage, moveTo })
     setExit(null)
   }
@@ -54,7 +53,7 @@ export function TrapEffect({ state, dispatch }: { state: GameState; dispatch: (a
           <button
             key={n}
             type="button"
-            disabled={exits.length > 0 && !exit && n < body}
+            disabled={exits.length > 0 && !exit}
             onClick={() => resolve(n)}
           >
             {n}

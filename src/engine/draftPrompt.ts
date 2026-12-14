@@ -93,6 +93,7 @@ STEP 1. Before writing anything, ask me these questions in one message, in the l
 
 STEP 2. Then write the draft, following these rules:
 - Use only the room letters and the type ids listed below under "Board and types".
+- The wandering monster cannot be one that takes 2 squares.
 - Start: a room letter or "corridor" (the corridor is the usual choice). Exit: optional; without it the heroes leave by the entrance stairs.
 - Doors: only between two areas that touch (see "touches" in the room list). Every room in the draft must be reachable from the start through doors; a room may open on the corridor. Secret doors are fine on side routes.
 - Fit the contents to the room: small rooms (6 squares) take at most one small piece of furniture and 1–2 monsters; large furniture (3×2) needs a room of 15 squares or more.

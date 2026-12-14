@@ -51,9 +51,16 @@ describe('game start', () => {
 
 describe('step-by-step movement', () => {
   it('moves one square at a time and counts the steps left', () => {
-    const state = play(setupWith(), [{ type: 'startMovement', points: 4 }, ...steps([1, 0], [2, 0])])
-    expect(state.heroes[0].position).toEqual({ x: 2, y: 0 })
+    // The step from one stairs square to the other is free.
+    const state = play(setupWith(), [{ type: 'startMovement', points: 4 }, ...steps([1, 0], [2, 0], [3, 0])])
+    expect(state.heroes[0].position).toEqual({ x: 3, y: 0 })
     expect(stepsLeft(state.movement!)).toBe(2)
+  })
+
+  it('steps between squares of the stairs are free: points count from where the hero leaves them', () => {
+    const state = play(setupWith(), [{ type: 'startMovement', points: 1 }, ...steps([1, 0], [1, 1], [2, 1])])
+    expect(state.heroes[0].position).toEqual({ x: 2, y: 1 })
+    expect(stepsLeft(state.movement!)).toBe(0)
   })
 
   it('rejects diagonal and non-adjacent steps', () => {
@@ -63,8 +70,8 @@ describe('step-by-step movement', () => {
   })
 
   it('does not exceed the movement points', () => {
-    const state = play(setupWith(), [{ type: 'startMovement', points: 1 }, ...steps([1, 0])])
-    expect(stepError(state, { x: 2, y: 0 })).toMatch(/No movement points/)
+    const state = play(setupWith(), [{ type: 'startMovement', points: 1 }, ...steps([1, 0], [2, 0])])
+    expect(stepError(state, { x: 3, y: 0 })).toMatch(/No movement points/)
   })
 
   it('cannot walk through walls or closed doors', () => {
@@ -107,6 +114,11 @@ describe('step-by-step movement', () => {
     expect(endMovementError(past)).toBeNull()
   })
 
+  it('the last step cannot end on a teammate', () => {
+    const state = play(setupWith({}, 2), [{ type: 'startMovement', points: 1 }])
+    expect(stepError(state, { x: 1, y: 0 })).toBe('The hero has no steps left to move on from there')
+  })
+
   it('cannot end the turn during a movement', () => {
     const state = play(setupWith({}, 2), [{ type: 'startMovement', points: 2 }])
     expect(applyAction(state, { type: 'endTurn' }).ok).toBe(false)
@@ -143,7 +155,7 @@ describe('traps', () => {
 })
 
 describe('doors and reveal', () => {
-  const toDoor: GameAction[] = [{ type: 'startMovement', points: 4 }, ...steps([1, 0], [2, 0], [2, 1])]
+  const toDoor: GameAction[] = [{ type: 'startMovement', points: 3 }, ...steps([1, 0], [2, 0], [2, 1])]
 
   it('opens a door only when standing next to it', () => {
     const start = play(setupWith({ doors: [roomDoor] }), [])

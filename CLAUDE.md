@@ -24,7 +24,7 @@ TypeScript (strict) + React 19 + Vite, Zustand (app state), Dexie (IndexedDB), C
 Layout under `src/`:
 - `engine/`: game rules as **pure TypeScript**: no React, no Zustand, no Dexie, no DOM, no `Math.random()` or `Date.now()` directly (inject randomness/time so tests are deterministic). This is where movement, line of sight, reveal, searches, traps, spells, potions, weapons, monster AI, the quest editor's edits and validation, and the file formats for export and import (quests, heroes, saved games), the compiler that turns a quest draft (written by an AI model) into a quest, and the prompt that asks a chat model for a draft live.
 - `data/`: static data: the board layout and the default rules pack (monsters, traps, spells, potions, weapons, hero classes). Editable data, never hard-coded in engine logic.
-- `db/`: Dexie database and persistence. A saved game stores its whole setup (quest, heroes, rules, seed) plus the action log, and is resumed by replaying it. The hero roster and the quests made in the editor are stored here too. **A rule change that makes old logs invalid needs a log upgrade** (`db/migrations.ts` plus a new Dexie version), so games in progress can still be resumed.
+- `db/`: Dexie database and persistence. A saved game stores its whole setup (quest, heroes, rules, seed) plus the action log, and is resumed by replaying it. The hero roster and the quests made in the editor are stored here too. **A rule change that makes old logs invalid needs a log upgrade** (`db/migrations.ts` plus a new Dexie version), so games in progress can still be resumed. For now, during development, the user prefers to delete old test games instead (see DESIGN.md, Technical choices); say which games a change breaks.
 - `store/`: Zustand stores that wrap the engine for the UI.
 - `ui/`: React components; the map is rendered in **SVG**.
 
@@ -49,6 +49,10 @@ Key principles:
 ## Workflow
 - Wait for the user's explicit OK before starting a new feature or module.
 - Commit only when asked; commit messages in English.
-- Before every commit, run the `docs-check` skill (docs up to date) and then the `test-gate` skill (all checks pass). If `test-gate` fails, do not commit: stop and ask the user.
-- Project subagents live in `.claude/agents/`, each with an empty context and a narrow job: `code-reviewer` reviews code and security; `rules-reviewer` checks that the game rules in the code match DESIGN.md and that DESIGN.md matches the rulebook in `rules/`. Both are read-only and report findings; when a change touches the engine or DESIGN.md, run both in parallel.
+- Before every commit, in this order:
+  1. the `docs-check` skill (docs up to date);
+  2. only when the change touches `src/engine/`, `src/data/` or DESIGN.md: the `code-reviewer` and `rules-reviewer` agents in parallel, on the pending changes, told it is the pre-commit sequence (they skip the checks);
+  3. fix what they find, or ask the user about it;
+  4. the `test-gate` skill (all checks pass). If it fails, do not commit: stop and ask the user.
+- Skills work in the main conversation, where the user's decisions are known: `rules-lookup` before deciding a rule, `docs-check` and `test-gate` before a commit, `generate-quest`. Subagents in `.claude/agents/` start with an empty context and only review, read-only: `code-reviewer` (code and security) and `rules-reviewer` (code against DESIGN.md, DESIGN.md against the rulebook). Both read the rulebook as `.claude/skills/rules-lookup/reading-the-rulebook.md` says.
 - A project hook (`.claude/settings.json` → `.claude/hooks/check-before-commit.sh`) also runs every check before any `git commit` and blocks it on failure.

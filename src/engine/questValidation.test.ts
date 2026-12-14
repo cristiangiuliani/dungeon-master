@@ -30,6 +30,10 @@ describe('quest validation of imported files', () => {
     ])
   })
 
+  it('the wandering monster cannot be a large monster', () => {
+    expect(problems({ wanderingMonster: 'dragon' })).toEqual(['The wandering monster cannot be a large monster'])
+  })
+
   it('two items of the same kind may not share an id', () => {
     expect(problems({ monsters: [goblin, { ...orc, id: goblin.id }], doors: [...SAMPLE_QUEST.doors, { ...SAMPLE_QUEST.doors[0], a: { x: 4, y: 4 }, b: { x: 4, y: 5 } }] })).toContain(
       "Two of the quest's doors share the id door-west",

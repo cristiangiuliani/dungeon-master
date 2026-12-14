@@ -134,7 +134,12 @@ export function validateQuest(board: Board, types: QuestTypes, quest: Quest): st
   }
 
   if (quest.wanderingMonster.trim() === '') errors.push('The wandering monster is missing')
-  else if (!known(types.monsters, quest.wanderingMonster)) errors.push(`The wandering monster is of unknown type "${quest.wanderingMonster}"`)
+  else {
+    const wandering = types.monsters.find((t) => t.id === quest.wanderingMonster)
+    if (!wandering) errors.push(`The wandering monster is of unknown type "${quest.wanderingMonster}"`)
+    // It appears on one square next to the hero: a large monster could not be placed.
+    else if (wandering.size === 2) errors.push('The wandering monster cannot be a large monster')
+  }
 
   const doorEdges = new Set<string>()
   for (const door of quest.doors) {

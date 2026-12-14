@@ -60,6 +60,8 @@ export interface MovementState {
   readonly points: number
   /** Squares visited, starting square included. */
   readonly path: readonly Coord[]
+  /** Steps from one stairs square to another: they cost no movement point (decided with the user). */
+  readonly freeSteps?: number
   /** Set when a trap stops the hero: no more steps, the movement must be closed. */
   readonly stoppedByTrap: boolean
   /** Spell powers for this movement (Pass Through Rock, Veil of Mist). */
@@ -122,7 +124,8 @@ export interface GameState {
   readonly monsterQueue: readonly string[]
   readonly monsterPlan: MonsterPlan | null
   /** A trap just sprung on a hero: its effect (damage) must be entered before play goes on. */
-  readonly pendingTrap: { readonly trapId: string; readonly heroId: string } | null
+  /** `from`: where the hero stood before the trap sprang, for stepping out of a falling block ahead or back. */
+  readonly pendingTrap: { readonly trapId: string; readonly heroId: string; readonly from?: Coord } | null
   readonly pendingDeath: PendingDeath | null
   readonly droppedItems: readonly DroppedItems[]
   /** Pseudo-random generator state, see random.ts. */
@@ -133,7 +136,7 @@ export interface GameState {
   readonly revealedMonsters: ReadonlySet<string>
   readonly revealedFurniture: ReadonlySet<string>
   readonly sprungTraps: ReadonlySet<string>
-  /** Traps found by searching: visible, block hero movement, can be disarmed. */
+  /** Traps found by searching: pointed at, can be jumped or disarmed; stepping on one springs it. */
   readonly discoveredTraps: ReadonlySet<string>
   readonly disarmedTraps: ReadonlySet<string>
   /** Quest treasures already found. */
@@ -184,7 +187,7 @@ export type GameAction =
    */
   | { readonly type: 'searchTreasure'; readonly draw?: TreasureDraw; readonly secondDraw?: TreasureDraw; readonly hearth?: boolean }
   | { readonly type: 'searchTraps' }
-  /** `success` is the roll result; ignored for heroes who disarm without tools. */
+  /** `success` is the roll result: heroes without tools fail on a skull, those who disarm without tools (the Dwarf) on a black shield. */
   | { readonly type: 'disarmTrap'; readonly trapId: string; readonly success: boolean }
   | { readonly type: 'endTurn' }
   /** Confirms the current monster plan, with the damage the target hero took. */
@@ -216,6 +219,8 @@ export type GameAction =
   | { readonly type: 'pickUp'; readonly fromHeroId: string }
   /** The hero at 0 body points is not saved and dies. */
   | { readonly type: 'acceptDeath' }
+  /** The players take a monster off the board, to settle a case the app does not cover. It counts as killed. */
+  | { readonly type: 'removeMonster'; readonly monsterId: string }
   /** Jump over the known trap or sprung pit next to the hero; `success` is false on a skull. */
   | { readonly type: 'jump'; readonly over: Coord; readonly success: boolean }
   /** The players say the objective is achieved (objectives the app cannot see by itself). */
@@ -314,7 +319,6 @@ export function isEdgeClosed(state: GameState, a: Coord, b: Coord): boolean {
 export const isArmed = (state: GameState, trapId: string): boolean =>
   !state.sprungTraps.has(trapId) && !state.disarmedTraps.has(trapId)
 
-/** Squares nobody can stand on: outside the board, rubble, furniture. */
 /** Rubble placed by the quest, plus the squares of sprung falling blocks. */
 export function rubbleSquares(state: GameState): Coord[] {
   const { quest, rules } = state.setup
@@ -324,6 +328,7 @@ export function rubbleSquares(state: GameState): Coord[] {
   return [...quest.blocked, ...fallen]
 }
 
+/** Squares nobody can stand on: outside the board, rubble, furniture. */
 export function isStaticallyBlocked(state: GameState, c: Coord): boolean {
   const { board, quest } = state.setup
   if (!isOnBoard(board, c)) return true

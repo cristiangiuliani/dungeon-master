@@ -249,6 +249,7 @@ const ACTION_TYPES: Record<GameAction['type'], true> = {
   confirmObjective: true,
   leaveDungeon: true,
   readNote: true,
+  removeMonster: true,
 }
 
 /**

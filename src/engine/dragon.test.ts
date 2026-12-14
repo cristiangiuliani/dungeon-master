@@ -35,6 +35,18 @@ describe('the dragon', () => {
     expect(state.monsterPlan?.tailTo).toBeUndefined()
   })
 
+  it('attacks with one combat die fewer when its tail is in a sprung pit, even without moving', () => {
+    const setup = setupWith({ monsters: [dragon(1, 1, 2, 1)], traps: [{ id: 'pit', type: 'pit', at: { x: 2, y: 1 } }] })
+    const { state } = createGame(setup)
+    const planned = (s: typeof state) => {
+      const result = applyAction(s, endTurn)
+      if (!result.ok) throw new Error(result.reason)
+      return result.state.monsterPlan!
+    }
+    const dice = planned(state).attackDice
+    expect(planned({ ...state, sprungTraps: new Set(['pit']) })).toMatchObject({ targetHeroId: 'h1', attackDice: Math.max(1, dice - 1) })
+  })
+
   it('flies over other figures like a snake, its tail taking the square its head left', () => {
     const monsters = [dragon(7, 0, 7, 1), { id: 'orc', type: 'orc', at: { x: 4, y: 0 } }]
     const state = play(setupWith({ monsters }), [endTurn])

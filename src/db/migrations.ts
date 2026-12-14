@@ -31,7 +31,7 @@ export function upgradeLog(setup: GameSetup, log: readonly GameAction[]): GameAc
   const resolveTrap = (current: GameState, damage: number) => {
     const hero = current.heroes.find((h) => h.id === current.pendingTrap!.heroId)!
     const survives = hero.body - damage > 0
-    const exit = survives ? fallingBlockExits(current)[0] : undefined
+    const exit = fallingBlockExits(current)[0]
     apply(exit ? { type: 'resolveTrap', damage, moveTo: exit } : { type: 'resolveTrap', damage })
     // Older versions let a surviving hero go on with the turn: what followed is dropped.
     skippingTurn = survives
