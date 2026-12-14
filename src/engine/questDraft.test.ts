@@ -134,6 +134,12 @@ describe('quest drafts', () => {
     expect(errors).toEqual([expect.stringMatching(/room A and room T cannot be placed.*Room A touches the corridor, room B, room C$/)])
   })
 
+  it('an unreachable exit room is reported once', () => {
+    expect(errorsOf({ ...DRAFT, exit: 'G', doors: [{ between: ['corridor', 'F'] }] })).toEqual([
+      'Room G cannot be reached from the start: add a door',
+    ])
+  })
+
   it('a room without a door to it cannot be reached', () => {
     expect(errorsOf({ ...DRAFT, doors: [{ between: ['corridor', 'F'] }] })).toEqual(['Room G cannot be reached from the start: add a door'])
   })

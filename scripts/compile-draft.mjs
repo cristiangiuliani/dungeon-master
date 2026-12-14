@@ -30,13 +30,14 @@ const server = await createServer({ server: { middlewareMode: true }, appType: '
 let ok = true
 try {
   const load = (path) => server.ssrLoadModule(path)
-  const [draftModule, { questToFile }, { STANDARD_BOARD }, rules] = await Promise.all([
+  const [draftModule, promptModule, { questToFile }, { STANDARD_BOARD }, rules] = await Promise.all([
     load('/src/engine/questDraft.ts'),
+    load('/src/engine/draftPrompt.ts'),
     load('/src/engine/questFile.ts'),
     load('/src/data/board.ts'),
     load('/src/data/rules.ts'),
   ])
-  if (boardOnly) printBoard(STANDARD_BOARD, rules)
+  if (boardOnly) printBoard(STANDARD_BOARD, promptModule, rules)
   else ok = await compile(draftModule, questToFile, STANDARD_BOARD, rules)
 } finally {
   await server.close()
@@ -72,25 +73,7 @@ async function compile({ parseQuestDraft, compileDraft }, questToFile, board, ru
   return true
 }
 
-/** What a draft writer needs to know: each room with its size and the areas it touches, and the type ids. */
-function printBoard(board, rules) {
-  const lines = ['Rooms (letter: width×height, squares; touches):']
-  for (const area of [...board.areas.values()].filter((a) => a.kind === 'room').sort((a, b) => a.id.localeCompare(b.id))) {
-    const xs = area.squares.map((c) => c.x)
-    const ys = area.squares.map((c) => c.y)
-    const touches = new Set()
-    for (const c of area.squares) {
-      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-        const id = board.areaIds[c.y + dy]?.[c.x + dx]
-        if (id !== undefined && id !== area.id) touches.add(id === '.' ? 'corridor' : id)
-      }
-    }
-    const shape = `${Math.max(...xs) - Math.min(...xs) + 1}×${Math.max(...ys) - Math.min(...ys) + 1}`
-    lines.push(`  ${area.id}: ${shape}, ${area.squares.length} squares; touches ${[...touches].sort().join(', ')}`)
-  }
-  const list = (items, extra = () => '') => items.map((t) => `  ${t.id} (${t.name}${extra(t)})`).join('\n')
-  lines.push('Monsters:', list(rules.MONSTER_TYPES, (m) => `, body ${m.body}${m.size === 2 ? ', takes 2 squares' : ''}`))
-  lines.push('Traps:', list(rules.TRAP_TYPES))
-  lines.push('Furniture:', list(rules.FURNITURE_TYPES, (f) => `, ${f.width}×${f.height}`))
-  console.log(lines.join('\n'))
+/** What a draft writer needs to know: the same summary the app's "Copy AI prompt" carries. */
+function printBoard(board, { boardSummary }, rules) {
+  console.log(boardSummary({ board, monsters: rules.MONSTER_TYPES, traps: rules.TRAP_TYPES, furniture: rules.FURNITURE_TYPES }))
 }

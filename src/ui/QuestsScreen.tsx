@@ -8,10 +8,11 @@ import type { SavedQuest } from '../db/database'
 import { deleteQuest, listQuests, saveQuest } from '../db/quests'
 import { type Quest, upgradeQuest } from '../engine/quest'
 import { copyQuest, newQuest } from '../engine/questEdit'
-import { shuffleQuest } from '../engine/questDraft'
+import { compileDraft, parseQuestDraft, type QuestDraft, shuffleQuest } from '../engine/questDraft'
 import { parseQuestFile, questFileName, questToFile } from '../engine/questFile'
 import { uniqueName } from '../engine/names'
 import { validateQuest } from '../engine/questValidation'
+import { AiQuest, type DraftSaveResult } from './AiQuest'
 import { downloadFile } from './files'
 import { ImportButton } from './ImportButton'
 import styles from './Menu.module.css'
@@ -22,6 +23,9 @@ const status = (quest: Quest) => {
 }
 
 const roomSquares = (room: string) => STANDARD_BOARD.areas.get(room)?.squares ?? []
+
+const randomSeed = () => Math.floor(Math.random() * 2 ** 31)
+const draftContext = () => ({ board: STANDARD_BOARD, monsters: MONSTER_TYPES, traps: TRAP_TYPES, furniture: FURNITURE_TYPES, id: crypto.randomUUID() })
 
 /** Quests made in the editor, and the built-in ones that can only be duplicated. */
 export function QuestsScreen({ onBack, onEdit }: { onBack: () => void; onEdit: (quest: Quest) => void }) {
@@ -50,13 +54,35 @@ export function QuestsScreen({ onBack, onEdit }: { onBack: () => void; onEdit: (
     }
   }
   const duplicate = (quest: Quest) => create(copyQuest(quest, crypto.randomUUID(), quest.title))
-  /** Each file becomes a new quest, with an id of its own: an import never replaces a quest. */
+  /**
+   * A draft written by an AI becomes a new quest, saved without opening the editor, which would
+   * show the map to whoever wants to play it.
+   */
+  const saveDraft = async (draft: QuestDraft): Promise<DraftSaveResult> => {
+    const result = compileDraft(draft, { ...draftContext(), seed: randomSeed() })
+    if (!result.ok) return result
+    try {
+      const title = uniqueName(result.quest.title, await takenTitles())
+      await saveQuest(db, { ...result.quest, title }, Date.now())
+      reload()
+      return { ok: true, title }
+    } catch {
+      return { ok: false, errors: ['Could not save the quest'] }
+    }
+  }
+  /** Each file becomes a new quest, with an id of its own: an import never replaces a quest. Drafts are compiled. */
   const importFiles = async (files: { name: string; text: string }[]) => {
     const lines: string[] = []
     for (const file of files) {
       const result = parseQuestFile(file.text)
       if (!result.ok) {
-        lines.push(`${file.name}: ${result.reason}`)
+        const draft = parseQuestDraft(file.text)
+        if (!draft.ok) {
+          lines.push(`${file.name}: ${result.reason}`)
+          continue
+        }
+        const saved = await saveDraft(draft.draft)
+        lines.push(saved.ok ? `${file.name}: created "${saved.title}" from the draft` : `${file.name}: ${saved.errors.join('; ')}`)
         continue
       }
       const quest = upgradeQuest(result.quest, roomSquares)
@@ -77,8 +103,7 @@ export function QuestsScreen({ onBack, onEdit }: { onBack: () => void; onEdit: (
    * knowing where things are: it is saved without opening the editor, which would show the map.
    */
   const shuffle = async (quest: Quest) => {
-    const ctx = { board: STANDARD_BOARD, monsters: MONSTER_TYPES, traps: TRAP_TYPES, furniture: FURNITURE_TYPES, id: crypto.randomUUID() }
-    const result = shuffleQuest(quest, ctx, Math.floor(Math.random() * 2 ** 31))
+    const result = shuffleQuest(quest, draftContext(), randomSeed())
     if (!result.ok) {
       setError(`Could not shuffle "${quest.title}": ${result.errors.join('; ')}`)
       return
@@ -121,6 +146,8 @@ export function QuestsScreen({ onBack, onEdit }: { onBack: () => void; onEdit: (
         <ImportButton label="Import quest files" report={imported} onFiles={importFiles} />
 
         {error && <p className={styles.error}>{error}</p>}
+
+        <AiQuest onDraft={saveDraft} />
 
         <section className={styles.section}>
           <h2>Your quests</h2>

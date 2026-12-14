@@ -13,7 +13,7 @@ Before deciding or changing any game rule, run the `rules-lookup` skill: DESIGN.
 - `npm run dev`: dev server (exposed on the LAN for tablet testing)
 - `npm test`: run all tests once (`npm run test:watch` for watch mode)
 - `npm run typecheck`, `npm run lint`, `npm run build`
-- `npm run quest:compile -- <draft> [--seed N] [--out <file>]`: compiles a quest draft into a `.quest.json` (`--board` lists rooms and type ids); used by the `generate-quest` skill, which writes to `generated-quests/`: the app loads every `.quest.json` there (`data/generatedQuests.ts`)
+- `npm run quest:compile -- <draft> [--seed N] [--out <file>]`: compiles a quest draft into a `.quest.json` (`--board` lists rooms and type ids, the same summary as the app's AI prompt); used by the `generate-quest` skill, which writes to `generated-quests/`: the app loads every `.quest.json` there (`data/generatedQuests.ts`)
 
 Before considering a task done, run `npm run typecheck && npm run lint && npm test` (the `test-gate` skill also runs the build).
 
@@ -22,7 +22,7 @@ TypeScript (strict) + React 19 + Vite, Zustand (app state), Dexie (IndexedDB), C
 
 ## Architecture
 Layout under `src/`:
-- `engine/`: game rules as **pure TypeScript**: no React, no Zustand, no Dexie, no DOM, no `Math.random()` or `Date.now()` directly (inject randomness/time so tests are deterministic). This is where movement, line of sight, reveal, searches, traps, spells, potions, weapons, monster AI, the quest editor's edits and validation, and the file formats for export and import (quests, heroes, saved games), and the compiler that turns a quest draft (written by an AI model) into a quest live.
+- `engine/`: game rules as **pure TypeScript**: no React, no Zustand, no Dexie, no DOM, no `Math.random()` or `Date.now()` directly (inject randomness/time so tests are deterministic). This is where movement, line of sight, reveal, searches, traps, spells, potions, weapons, monster AI, the quest editor's edits and validation, and the file formats for export and import (quests, heroes, saved games), the compiler that turns a quest draft (written by an AI model) into a quest, and the prompt that asks a chat model for a draft live.
 - `data/`: static data: the board layout and the default rules pack (monsters, traps, spells, potions, weapons, hero classes). Editable data, never hard-coded in engine logic.
 - `db/`: Dexie database and persistence. A saved game stores its whole setup (quest, heroes, rules, seed) plus the action log, and is resumed by replaying it. The hero roster and the quests made in the editor are stored here too. **A rule change that makes old logs invalid needs a log upgrade** (`db/migrations.ts` plus a new Dexie version), so games in progress can still be resumed.
 - `store/`: Zustand stores that wrap the engine for the UI.

@@ -14,3 +14,32 @@ export async function chosenFiles(input: HTMLInputElement): Promise<{ name: stri
   input.value = ''
   return Promise.all(files.map(async (f) => ({ name: f.name, text: await f.text() })))
 }
+
+/**
+ * Copies text to the clipboard. The clipboard API needs a secure page (https or localhost), and the
+ * tablet opens the dev server by its LAN address over http, so an old-style copy is the fallback.
+ */
+export async function copyText(text: string): Promise<boolean> {
+  try {
+    if (window.isSecureContext && navigator.clipboard) {
+      await navigator.clipboard.writeText(text)
+      return true
+    }
+  } catch {
+    // fall back below
+  }
+  const area = document.createElement('textarea')
+  area.value = text
+  area.setAttribute('readonly', '')
+  area.style.position = 'fixed'
+  area.style.opacity = '0'
+  document.body.appendChild(area)
+  area.select()
+  try {
+    return document.execCommand('copy')
+  } catch {
+    return false
+  } finally {
+    area.remove()
+  }
+}

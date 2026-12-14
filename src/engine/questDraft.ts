@@ -413,7 +413,7 @@ class DraftCompiler {
         }
       }
     }
-    for (const area of areas) {
+    for (const area of new Set(areas)) {
       if (!reached.has(area)) this.errors.push(`${capitalize(this.areaName(area))} cannot be reached from the start: add a door`)
     }
   }
