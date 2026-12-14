@@ -68,8 +68,8 @@ export function AiQuest({ onDraft }: { onDraft: (draft: QuestDraft) => Promise<D
       {message && <p className={styles.hint}>{message}</p>}
       {errors.length > 0 && (
         <ul className={styles.error}>
-          {errors.map((e) => (
-            <li key={e}>{e}</li>
+          {errors.map((e, i) => (
+            <li key={i}>{e}</li>
           ))}
         </ul>
       )}

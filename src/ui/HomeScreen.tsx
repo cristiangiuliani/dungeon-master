@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
+import { STANDARD_BOARD } from '../data/board'
+import { FURNITURE_TYPES } from '../data/rules'
 import { db } from '../db'
 import type { SavedGame } from '../db/database'
 import { deleteGame, listGames, saveGame } from '../db/games'
@@ -37,7 +39,7 @@ export function HomeScreen({ onNewGame, onQuests }: { onNewGame: () => void; onQ
   const importFiles = async (files: { name: string; text: string }[]) => {
     const lines: string[] = []
     for (const file of files) {
-      const result = parseGameFile(file.text)
+      const result = parseGameFile(file.text, { board: STANDARD_BOARD, furniture: FURNITURE_TYPES })
       if (!result.ok) {
         lines.push(`${file.name}: ${result.reason}`)
         continue

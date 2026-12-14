@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { STANDARD_BOARD } from '../data/board'
-import { DEFAULT_RULES, FURNITURE_TYPES } from '../data/rules'
+import { DEFAULT_RULES, FURNITURE_TYPES, QUEST_TYPES } from '../data/rules'
 import { areaIdAt } from './board'
 import { neighbors, squareKey } from './coords'
 import { furnitureSquares, type Quest } from './quest'
@@ -60,7 +60,7 @@ const errorsOf = (draft: QuestDraft) => {
 describe('quest drafts', () => {
   it('a draft becomes a playable quest with everything in its room', () => {
     const quest = compiled(DRAFT)
-    expect(validateQuest(STANDARD_BOARD, quest)).toEqual([])
+    expect(validateQuest(STANDARD_BOARD, QUEST_TYPES, quest)).toEqual([])
     expect(quest.title).toBe('The Sunken Shrine')
     expect(quest.roomNames).toEqual({ F: 'Guard room' })
     expect(quest.monsters.map((m) => [m.type, areaIdAt(STANDARD_BOARD, m.at)])).toEqual([
@@ -217,7 +217,7 @@ describe('shuffling a quest', () => {
       const result = shuffleQuest(quest, shuffleCtx, seed)
       if (!result.ok) throw new Error(result.errors.join('\n'))
       const shuffled = result.quest
-      expect(validateQuest(STANDARD_BOARD, shuffled)).toEqual([])
+      expect(validateQuest(STANDARD_BOARD, QUEST_TYPES, shuffled)).toEqual([])
       expect(contents(shuffled)).toEqual(contents(quest))
       expect(links(shuffled)).toEqual(links(quest))
       expect(shuffled.intro).toBe(quest.intro)

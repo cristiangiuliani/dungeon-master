@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { STANDARD_BOARD } from '../data/board'
-import { furnitureType, MONSTER_TYPES } from '../data/rules'
+import { furnitureType, MONSTER_TYPES, QUEST_TYPES } from '../data/rules'
 import { db } from '../db'
 import { saveQuest } from '../db/quests'
 import { areaAt } from '../engine/board'
@@ -133,7 +133,7 @@ export function QuestEditor({ initial, onBack }: { initial: Quest; onBack: () =>
     }
   }
 
-  const problems = validateQuest(board, quest)
+  const problems = validateQuest(board, QUEST_TYPES, quest)
 
   return (
     <div className={screen.screen}>

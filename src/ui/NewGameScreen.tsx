@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { STANDARD_BOARD } from '../data/board'
 import { GENERATED_QUESTS } from '../data/generatedQuests'
 import { QUESTS } from '../data/quests'
-import { DEFAULT_RULES, elementName, HERO_CLASSES, heroClass, SPELL_ELEMENTS, SPELLS } from '../data/rules'
+import { DEFAULT_RULES, elementName, HERO_CLASSES, heroClass, QUEST_TYPES, SPELL_ELEMENTS, SPELLS } from '../data/rules'
 import { db } from '../db'
 import type { SavedHero } from '../db/database'
 import { addHero, deleteHero, listHeroes } from '../db/heroes'
@@ -41,7 +41,7 @@ export function NewGameScreen({ onBack }: { onBack: () => void }) {
   // Only quests ready to play: drafts with problems stay in the editor.
   useEffect(() => {
     listQuests(db)
-      .then((saved) => setSavedQuests(saved.map((s) => s.quest).filter((q) => validateQuest(STANDARD_BOARD, q).length === 0)))
+      .then((saved) => setSavedQuests(saved.map((s) => s.quest).filter((q) => validateQuest(STANDARD_BOARD, QUEST_TYPES, q).length === 0)))
       .catch(() => setError('Could not read the quests'))
   }, [])
 

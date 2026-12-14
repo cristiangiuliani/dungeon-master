@@ -1,10 +1,10 @@
 import { type PointerEvent, useRef } from 'react'
 import { CORRIDOR_COLOR, ROOM_COLORS } from '../data/board'
-import { heroClass, monsterType, trapType } from '../data/rules'
+import { heroClass, monsterType } from '../data/rules'
 import { hasBoardWall, isOnBoard } from '../engine/board'
 import { type Coord, edgeKey, fromSquareKey, sameSquare, squareKey } from '../engine/coords'
 import { type DroppedItems, type GameState, isInDungeon, rubbleSquares } from '../engine/game'
-import { weaponNamed } from '../engine/rules'
+import { trapStats, weaponNamed } from '../engine/rules'
 import { exitSquares, type QuestDoor, stairsSquares } from '../engine/quest'
 import { EdgeDoorShape, MonsterShape, RoomName, StairsShape } from './editorShapes'
 import styles from './BoardView.module.css'
@@ -99,7 +99,7 @@ export function BoardView({ state, validSteps, highlightIds, onSquare }: BoardVi
   // then the players must remember it. Once sprung, a pit stays, a falling block becomes rubble and
   // other traps are removed after the action. Disarmed traps stay visible. Furniture traps are drawn on the furniture.
   const visibleTraps = quest.traps.flatMap((trap) => {
-    const whenSprung = trapType(trap.type).whenSprung
+    const whenSprung = trapStats(state.setup.rules, trap.type).whenSprung
     const sprung = state.sprungTraps.has(trap.id)
     const justNow = highlightIds.has(trap.id)
     const look = sprung

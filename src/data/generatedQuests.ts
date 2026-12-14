@@ -2,6 +2,7 @@ import { type Quest, upgradeQuest } from '../engine/quest'
 import { parseQuestFile } from '../engine/questFile'
 import { validateQuest } from '../engine/questValidation'
 import { STANDARD_BOARD } from './board'
+import { QUEST_TYPES } from './rules'
 
 // Quests written by the generate-quest skill into generated-quests/: the app loads every
 // .quest.json there when it starts, so they need no import. The dev server reloads them on change.
@@ -21,7 +22,7 @@ export function readGeneratedQuests(files: Readonly<Record<string, string>>): { 
       continue
     }
     const quest = upgradeQuest(result.quest, roomSquares)
-    const errors = validateQuest(STANDARD_BOARD, quest)
+    const errors = validateQuest(STANDARD_BOARD, QUEST_TYPES, quest)
     if (errors.length > 0) problems.push(`${name}: ${errors.join('; ')}`)
     else if (quests.some((q) => q.id === quest.id)) problems.push(`${name}: the same quest as another file`)
     else quests.push(quest)

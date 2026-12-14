@@ -1,4 +1,5 @@
-import { heroClass, monsterType } from '../data/rules'
+import { monsterType } from '../data/rules'
+import { heroClassStats, monsterStats } from '../engine/rules'
 import { sameSquare, squareLabel } from '../engine/coords'
 import { type GameAction, type GameState, pitDice } from '../engine/game'
 import styles from './GamePanel.module.css'
@@ -15,7 +16,7 @@ export function MonsterTurn({ state, dispatch }: { state: GameState; dispatch: (
   const moves = !sameSquare(plan.from, plan.to)
 
   if (plan.asleep) {
-    const mind = monsterType(monster.type).mind
+    const mind = monsterStats(state.setup.rules, monster.type).mind
     return (
       <section className={styles.monsterTurn}>
         <h2>Monsters&apos; turn</h2>
@@ -56,7 +57,7 @@ export function MonsterTurn({ state, dispatch }: { state: GameState; dispatch: (
         <>
           <p>
             It attacks the <strong>{target.name}</strong> with {plan.attackDice} combat dice. Roll the attack and the{' '}
-            {target.name}&apos;s defense ({pitDice(state, target.position, heroClass(target.heroClass).defend)} dice), then tap the damage taken.
+            {target.name}&apos;s defense ({pitDice(state, target.position, heroClassStats(state.setup.rules, target.heroClass).defend)} dice), then tap the damage taken.
           </p>
           <div className={styles.numbers}>
             {DAMAGE_VALUES.map((n) => (

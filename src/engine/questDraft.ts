@@ -279,7 +279,7 @@ class DraftCompiler {
       ...(exit && { exit }),
       draft,
     }
-    const problems = validateQuest(this.board, quest)
+    const problems = validateQuest(this.board, this.ctx, quest)
     return problems.length > 0 ? { ok: false, errors: problems } : { ok: true, quest }
   }
 

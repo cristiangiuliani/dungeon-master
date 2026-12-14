@@ -1,4 +1,5 @@
 import type { HeroClassStats, MonsterStats, PotionStats, RulesPack, SpellStats, TrapStats, WeaponStats } from '../engine/rules'
+import type { QuestTypes } from '../engine/questValidation'
 
 /**
  * Default rules pack: base-game stats, prefilled for convenience.
@@ -228,16 +229,23 @@ export const DEFAULT_RULES: RulesPack = {
   weapons: WEAPONS,
 }
 
-const byId = <T extends { id: string }>(list: readonly T[], id: string, kind: string): T => {
-  const item = list.find((x) => x.id === id)
-  if (!item) throw new Error(`Unknown ${kind}: ${id}`)
-  return item
-}
+// Lookups for display (names, colours, map labels, reminders). They never throw: a type the app does
+// not know (from an old or hand-edited file) shows under its id instead of breaking the screen.
+// Imports refuse such types (validateQuest, parseGameFile), so this is a last line of defence.
+const byId = <T extends { id: string }>(list: readonly T[], id: string, unknown: (id: string) => T): T =>
+  list.find((x) => x.id === id) ?? unknown(id)
 
-export const heroClass = (id: string) => byId(HERO_CLASSES, id, 'hero class')
-export const monsterType = (id: string) => byId(MONSTER_TYPES, id, 'monster type')
-export const trapType = (id: string) => byId(TRAP_TYPES, id, 'trap type')
-export const spellType = (id: string) => byId(SPELLS, id, 'spell')
-export const potionType = (id: string) => byId(POTIONS, id, 'potion')
+const UNKNOWN_STATS = { attack: 0, defend: 0, body: 0, mind: 0 }
+
+export const heroClass = (id: string) => byId<HeroClass>(HERO_CLASSES, id, (id) => ({ id, name: id, color: '#888888', ...UNKNOWN_STATS }))
+export const monsterType = (id: string) =>
+  byId<MonsterType>(MONSTER_TYPES, id, (id) => ({ id, name: id, abbreviation: '?', move: 0, ...UNKNOWN_STATS }))
+export const trapType = (id: string) => byId<TrapType>(TRAP_TYPES, id, (id) => ({ id, name: id, whenSprung: 'stays', effect: '' }))
+export const spellType = (id: string) =>
+  byId<SpellType>(SPELLS, id, (id) => ({ id, name: id, element: '', effect: { kind: 'reminder' }, description: '' }))
+export const potionType = (id: string) => byId<PotionType>(POTIONS, id, (id) => ({ id, name: id, effect: { kind: 'reminder' }, description: '' }))
 export const elementName = (id: string) => id.charAt(0).toUpperCase() + id.slice(1)
-export const furnitureType = (id: string) => byId(FURNITURE_TYPES, id, 'furniture type')
+export const furnitureType = (id: string) => byId<FurnitureType>(FURNITURE_TYPES, id, (id) => ({ id, name: id, width: 1, height: 1 }))
+
+/** The types a quest made for the default rules pack may use (see validateQuest). */
+export const QUEST_TYPES: QuestTypes = { monsters: MONSTER_TYPES, traps: TRAP_TYPES, furniture: FURNITURE_TYPES }

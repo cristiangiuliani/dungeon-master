@@ -2,10 +2,36 @@ import { areaIdAt, type Board, hasBoardWall, isOnBoard } from './board'
 import { type Coord, edgeKey, isAdjacent, squareKey, squareLabel } from './coords'
 import { edgeSide, furnitureSquares, type Quest, squaresOf2x2, stairsSquares } from './quest'
 
-/** Returns human-readable problems with a quest; an empty list means the quest is playable. */
-export function validateQuest(board: Board, quest: Quest): string[] {
+/** The types a quest may use: the rules pack's monsters and traps, and the furniture the app knows. */
+export interface QuestTypes {
+  readonly monsters: readonly { readonly id: string; readonly size?: 2 }[]
+  readonly traps: readonly { readonly id: string }[]
+  readonly furniture: readonly { readonly id: string; readonly width: number; readonly height: number }[]
+}
+
+/**
+ * Returns human-readable problems with a quest; an empty list means the quest is playable. Imported
+ * files are only checked for their shape, so this also guards everything the game and the screens
+ * rely on: squares on the board, known types, unique ids.
+ */
+export function validateQuest(board: Board, types: QuestTypes, quest: Quest): string[] {
   const errors: string[] = []
   const occupied = new Map<string, string>()
+
+  const known = (list: readonly { readonly id: string }[], id: string) => list.some((t) => t.id === id)
+  for (const [items, kind] of [
+    [quest.doors, 'door'],
+    [quest.monsters, 'monster'],
+    [quest.furniture, 'piece of furniture'],
+    [quest.traps, 'trap'],
+    [quest.treasures, 'treasure'],
+  ] as const) {
+    const ids = new Set<string>()
+    for (const item of items) {
+      if (ids.has(item.id)) errors.push(`Two of the quest's ${kind === 'piece of furniture' ? 'pieces of furniture' : `${kind}s`} share the id ${item.id}`)
+      ids.add(item.id)
+    }
+  }
 
   const place = (c: Coord, what: string) => {
     if (!isOnBoard(board, c)) {
@@ -42,15 +68,32 @@ export function validateQuest(board: Board, quest: Quest): string[] {
   }
   for (const m of quest.monsters) {
     const what = `the monster on ${squareLabel(m.at)}`
+    const type = types.monsters.find((t) => t.id === m.type)
+    if (!type) errors.push(`${capitalize(what)} is of unknown type "${m.type}"`)
+    else if (type.size === 2 && !m.tail) errors.push(`${capitalize(what)} must take two squares`)
+    else if (type.size !== 2 && m.tail) errors.push(`${capitalize(what)} takes only one square`)
     place(m.at, what)
     if (m.tail) {
       place(m.tail, what)
       if (Math.abs(m.at.x - m.tail.x) + Math.abs(m.at.y - m.tail.y) !== 1) errors.push(`${capitalize(what)} must take two squares in a line`)
-      else if (isOnBoard(board, m.tail) && hasBoardWall(board, m.at, m.tail)) errors.push(`${capitalize(what)} stands across a wall`)
+      else if (isOnBoard(board, m.at) && isOnBoard(board, m.tail) && hasBoardWall(board, m.at, m.tail)) {
+        errors.push(`${capitalize(what)} stands across a wall`)
+      }
     }
   }
   for (const f of quest.furniture) {
     const what = `the furniture on ${squareLabel(f.at)}`
+    const type = types.furniture.find((t) => t.id === f.type)
+    if (!type) errors.push(`${capitalize(what)} is of unknown type "${f.type}"`)
+    // The piece on the map must match the physical one, turned or not.
+    else if (!((f.width === type.width && f.height === type.height) || (f.width === type.height && f.height === type.width))) {
+      errors.push(`${capitalize(what)} must be ${type.width}×${type.height}, like the piece`)
+    }
+    // Checked before listing its squares: a crafted file could make a piece huge.
+    if (f.width < 1 || f.height < 1 || f.width > board.width || f.height > board.height) {
+      errors.push(`${capitalize(what)} has an impossible size`)
+      continue
+    }
     const squares = furnitureSquares(f)
     squares.forEach((c) => place(c, what))
     if (!squares.every((c) => isOnBoard(board, c))) continue
@@ -64,6 +107,7 @@ export function validateQuest(board: Board, quest: Quest): string[] {
   const floorTraps = new Set<string>()
   const trappedFurniture = new Set<string>()
   for (const trap of quest.traps) {
+    if (!known(types.traps, trap.type)) errors.push(`Trap ${trap.id} is of unknown type "${trap.type}"`)
     if (!!trap.at === !!trap.furnitureId) {
       errors.push(`Trap ${trap.id} must be either on a square or in a piece of furniture`)
     } else if (trap.at) {
@@ -90,6 +134,7 @@ export function validateQuest(board: Board, quest: Quest): string[] {
   }
 
   if (quest.wanderingMonster.trim() === '') errors.push('The wandering monster is missing')
+  else if (!known(types.monsters, quest.wanderingMonster)) errors.push(`The wandering monster is of unknown type "${quest.wanderingMonster}"`)
 
   const doorEdges = new Set<string>()
   for (const door of quest.doors) {

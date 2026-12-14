@@ -1,7 +1,9 @@
-import { parseBoard } from './board'
+import { type Board, parseBoard } from './board'
 import { coord, damaged, FileError, fileSlug, int, isRecord, list, optBool, optStr, readFile, record, str, withOptional } from './fileRead'
 import { type GameAction, type GameSetup, type Phase, replay } from './game'
+import { partyError } from './party'
 import { readQuest } from './questFile'
+import { validateQuest } from './questValidation'
 import type {
   HeroClassStats,
   MonsterStats,
@@ -44,11 +46,19 @@ export type GameFileResult =
   | { readonly ok: true; readonly game: GameFileContent; readonly summary: { readonly round: number; readonly phase: Phase } }
   | { readonly ok: false; readonly reason: string }
 
+/** What the app plays on: a game file must use this board and only furniture the app can draw. */
+export interface GameFileExpectations {
+  readonly board: Board
+  readonly furniture: readonly { readonly id: string; readonly width: number; readonly height: number }[]
+}
+
 /**
- * Reads a saved game file. Every field is checked, then the whole log is replayed: a game the
- * engine cannot replay is refused, as it could not be resumed.
+ * Reads a saved game file. Every field is checked; the board must be the app's, the quest must
+ * pass validation against the game's own rules pack and the party must be one the app could have
+ * started. Then the whole log is replayed: a game the engine cannot replay is refused, as it could
+ * not be resumed.
  */
-export function parseGameFile(text: string): GameFileResult {
+export function parseGameFile(text: string, expected: GameFileExpectations): GameFileResult {
   const result = readFile(text, GAME_FILE_FORMAT, GAME_FILE_VERSION, 'saved game')
   if (!result.ok) return result
   let game: GameFileContent
@@ -57,6 +67,13 @@ export function parseGameFile(text: string): GameFileResult {
   } catch (e) {
     return damaged(e, 'saved game')
   }
+  const { setup } = game
+  if (setup.board.areaIds.map((row) => row.join('')).join('\n') !== expected.board.areaIds.map((row) => row.join('')).join('\n')) {
+    return { ok: false, reason: 'The saved game was played on a board this app does not have' }
+  }
+  const types = { monsters: setup.rules.monsters, traps: setup.rules.traps, furniture: expected.furniture }
+  const problem = validateQuest(setup.board, types, setup.quest)[0] ?? partyError(setup.quest, setup.heroes, setup.rules, { allowDuplicateClasses: true })
+  if (problem) return { ok: false, reason: `The saved game file is damaged: ${problem}` }
   try {
     const { state } = replay(game.setup, game.log)
     return { ok: true, game, summary: { round: state.round, phase: state.phase } }
@@ -64,6 +81,9 @@ export function parseGameFile(text: string): GameFileResult {
     return { ok: false, reason: 'The saved game cannot be resumed by this version of the app' }
   }
 }
+
+/** The latest time a JavaScript date can hold: later values cannot be written as a date. */
+const LATEST_DATE = 8.64e15
 
 function readGame(v: unknown): GameFileContent {
   const r = record(v, 'The game')
@@ -82,7 +102,7 @@ function readGame(v: unknown): GameFileContent {
     rules: readRules(s.rules),
     seed: int(s.seed, 'The seed', -(2 ** 31), 2 ** 32),
   }
-  return { setup, log: list(r.log, 'An action', readAction), createdAt: int(r.createdAt, 'The date', 0, Number.MAX_SAFE_INTEGER) }
+  return { setup, log: list(r.log, 'An action', readAction), createdAt: int(r.createdAt, 'The date', 0, LATEST_DATE) }
 }
 
 function readHero(v: unknown, what: string): HeroSetup {

@@ -29,7 +29,7 @@ export function TrapEffect({ state, dispatch }: { state: GameState; dispatch: (a
       <h2>Trap!</h2>
       <p className={styles.big}>{trapName(state, trap)}</p>
       <p>
-        It springs on the <strong>{hero}</strong>. {trapType(trap.type).effect} The {hero}&apos;s turn ends.
+        It springs on the <strong>{hero}</strong>. {trapType(trap.type).effect || 'Apply its effect as the rules say.'} The {hero}&apos;s turn ends.
       </p>
       {exits.length > 0 && (
         <>

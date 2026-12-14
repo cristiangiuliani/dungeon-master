@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { STANDARD_BOARD } from '../data/board'
 import { GENERATED_QUEST_PROBLEMS, GENERATED_QUESTS } from '../data/generatedQuests'
 import { QUESTS } from '../data/quests'
-import { FURNITURE_TYPES, MONSTER_TYPES, TRAP_TYPES } from '../data/rules'
+import { FURNITURE_TYPES, MONSTER_TYPES, QUEST_TYPES, TRAP_TYPES } from '../data/rules'
 import { db } from '../db'
 import type { SavedQuest } from '../db/database'
 import { deleteQuest, listQuests, saveQuest } from '../db/quests'
@@ -18,7 +18,7 @@ import { ImportButton } from './ImportButton'
 import styles from './Menu.module.css'
 
 const status = (quest: Quest) => {
-  const problems = validateQuest(STANDARD_BOARD, quest).length
+  const problems = validateQuest(STANDARD_BOARD, QUEST_TYPES, quest).length
   return problems === 0 ? 'Ready to play' : `Draft: ${problems} problem${problems === 1 ? '' : 's'} to fix`
 }
 
@@ -209,8 +209,8 @@ export function QuestsScreen({ onBack, onEdit }: { onBack: () => void; onEdit: (
               Quests written by the AI into the generated-quests folder: ready to play, they cannot be changed here. Shuffle
               makes a copy among your quests with the same contents in other rooms and on other squares.
             </p>
-            {GENERATED_QUEST_PROBLEMS.map((problem) => (
-              <p key={problem} className={styles.error}>
+            {GENERATED_QUEST_PROBLEMS.map((problem, i) => (
+              <p key={i} className={styles.error}>
                 {problem}
               </p>
             ))}

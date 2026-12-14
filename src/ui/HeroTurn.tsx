@@ -1,6 +1,7 @@
 import { useState } from 'react'
-import { elementName, monsterType, spellType } from '../data/rules'
+import { elementName, spellType } from '../data/rules'
 import { squareLabel } from '../engine/coords'
+import { monsterStats } from '../engine/rules'
 import {
   actionError,
   activeHero,
@@ -225,7 +226,7 @@ function Action({ state, dispatch }: { state: GameState; dispatch: Dispatch }) {
             ? `Throw the ${option.weapon} at the ${monsterName(target)}`
             : `${option.ranged ? 'Shoot' : 'Attack'} the ${monsterName(target)}${option.weapon ? ` with the ${option.weapon}` : ''}`}
           : roll {dice} combat {dice === 1 ? 'die' : 'dice'} (the monster
-          defends with {pitDice(state, target.position, monsterType(target.type).defend)}) and tap the damage dealt.
+          defends with {pitDice(state, target.position, monsterStats(state.setup.rules, target.type).defend)}) and tap the damage dealt.
           {option.thrown ? ` The ${option.weapon} lands on the monster's square.` : ''}
         </p>
         <div className={styles.numbers}>
@@ -360,7 +361,7 @@ function SpellCasting({
       <>
         <p className={styles.hint}>
           {spell.name} on {spellTargetName(state, target)}: {description}
-          {monster && ` It defends with ${pitDice(state, monster.position, monsterType(monster.type).defend)} combat dice where the spell allows it.`}{' '}
+          {monster && ` It defends with ${pitDice(state, monster.position, monsterStats(state.setup.rules, monster.type).defend)} combat dice where the spell allows it.`}{' '}
           Tap the damage dealt.
         </p>
         <div className={styles.numbers}>

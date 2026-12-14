@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { STANDARD_BOARD } from '../data/board'
+import { QUEST_TYPES } from '../data/rules'
 import type { Coord } from './coords'
 import type { Quest } from './quest'
 import {
@@ -39,8 +40,8 @@ const blank = () => setObjective(newQuest('q1', 'Test quest', 'orc'), OBJECTIVE)
 describe('quest editor', () => {
   it('a new quest needs only an objective to be playable, with the stairs in the central room', () => {
     const fresh = newQuest('q1', 'Test quest', 'orc')
-    expect(validateQuest(board, fresh)).toEqual(['The quest needs an objective'])
-    expect(validateQuest(board, setObjective(fresh, OBJECTIVE))).toEqual([])
+    expect(validateQuest(board, QUEST_TYPES, fresh)).toEqual(['The quest needs an objective'])
+    expect(validateQuest(board, QUEST_TYPES, setObjective(fresh, OBJECTIVE))).toEqual([])
     expect(board.areaIds[8][12]).toBe('K')
   })
 
@@ -65,7 +66,7 @@ describe('quest editor', () => {
     expect(placeTrap(board, trapped, 'pit', at(1, 1)).ok).toBe(false)
     const floor = ok(placeTrap(board, trapped, 'pit', at(0, 5)))
     expect(floor.traps[1].at).toEqual(at(0, 5))
-    expect(validateQuest(board, floor)).toEqual([])
+    expect(validateQuest(board, QUEST_TYPES, floor)).toEqual([])
   })
 
   it('doors go on walls; tapping the same wall again removes the door or switches it to secret', () => {
@@ -110,11 +111,11 @@ describe('quest editor', () => {
 describe('quest validation', () => {
   it('names the squares of overlapping things', () => {
     const quest = { ...blank(), monsters: [{ id: 'm', type: 'orc', at: at(12, 8) }] }
-    expect(validateQuest(board, quest)).toEqual(['The monster on M9 overlaps the stairs on M9'])
+    expect(validateQuest(board, QUEST_TYPES, quest)).toEqual(['The monster on M9 overlaps the stairs on M9'])
   })
 
   it('a quest needs a title', () => {
-    expect(validateQuest(board, { ...blank(), title: ' ' })).toEqual(['The quest needs a title'])
+    expect(validateQuest(board, QUEST_TYPES, { ...blank(), title: ' ' })).toEqual(['The quest needs a title'])
   })
 
   it('a trap may lie under a monster but not under rubble', () => {
@@ -127,7 +128,7 @@ describe('quest validation', () => {
         { id: 't2', type: 'pit', at: at(0, 1) },
       ],
     }
-    expect(validateQuest(board, quest)).toEqual(['The trap on A2 is under the rubble on A2'])
+    expect(validateQuest(board, QUEST_TYPES, quest)).toEqual(['The trap on A2 is under the rubble on A2'])
   })
 
   it('furniture must stand inside one room, and two doors cannot share a wall', () => {
@@ -139,7 +140,7 @@ describe('quest validation', () => {
         { id: 'd2', a: at(1, 1), b: at(1, 0) },
       ],
     }
-    expect(validateQuest(board, quest)).toEqual(['The furniture on D2 is not inside one room', 'Two doors on the wall B2–B1'])
+    expect(validateQuest(board, QUEST_TYPES, quest)).toEqual(['The furniture on D2 is not inside one room', 'Two doors on the wall B2–B1'])
   })
 })
 
@@ -159,9 +160,9 @@ describe('quest texts, notes and exit', () => {
 
   it('a note needs text', () => {
     const noted = ok(addNote(board, blank(), at(2, 2)))
-    expect(validateQuest(board, noted)).toEqual(['Note A has no text'])
+    expect(validateQuest(board, QUEST_TYPES, noted)).toEqual(['Note A has no text'])
     const written = updateNote(noted, noted.notes![0].id, { text: 'The door creaks.', shownWhen: 'doorOpened' })
-    expect(validateQuest(board, written)).toEqual([])
+    expect(validateQuest(board, QUEST_TYPES, written)).toEqual([])
     expect(removeNote(written, written.notes![0].id).notes).toEqual([])
   })
 
@@ -173,14 +174,14 @@ describe('quest texts, notes and exit', () => {
 
   it('the objective must point to a treasure or monster still in the quest', () => {
     const quest = setObjective(blank(), { text: 'Find it', goal: { kind: 'treasure', treasureId: 'treasure-1' } })
-    expect(validateQuest(board, quest)).toEqual(['The treasure of the objective is no longer in the quest'])
-    expect(validateQuest(board, ok(addTreasure(board, quest, 'A', 'Idol', undefined)))).toEqual([])
+    expect(validateQuest(board, QUEST_TYPES, quest)).toEqual(['The treasure of the objective is no longer in the quest'])
+    expect(validateQuest(board, QUEST_TYPES, ok(addTreasure(board, quest, 'A', 'Idol', undefined)))).toEqual([])
   })
 
   it('the exit is 2×2 stairs apart from the entrance; tapping the entrance or erasing removes it', () => {
     const quest = ok(placeExit(board, blank(), at(1, 1)))
     expect(quest.exit).toEqual(at(1, 1))
-    expect(validateQuest(board, quest)).toEqual([])
+    expect(validateQuest(board, QUEST_TYPES, quest)).toEqual([])
     expect(placeExit(board, blank(), at(11, 7)).ok).toBe(false)
     expect(placeMonster(board, quest, 'orc', at(2, 2)).ok).toBe(false)
     expect(ok(placeExit(board, quest, at(12, 8))).exit).toBeUndefined()
@@ -194,7 +195,7 @@ describe('entrance and exit doors', () => {
     expect(placeEntranceDoor(board, blank(), at(0, 0)).ok).toBe(false)
     const quest = ok(placeEntranceDoor(board, blank(), at(0, 9)))
     expect(quest.entranceDoor).toEqual(at(0, 9))
-    expect(validateQuest(board, quest)).toEqual([])
+    expect(validateQuest(board, QUEST_TYPES, quest)).toEqual([])
     expect(ok(placeEntranceDoor(board, quest, at(0, 9))).entranceDoor).toBeUndefined()
     expect(ok(moveStairs(board, quest, at(1, 1))).entranceDoor).toBeUndefined()
   })

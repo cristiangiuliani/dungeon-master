@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { STANDARD_BOARD } from '../data/board'
 import { QUESTS } from '../data/quests'
-import { DEFAULT_RULES } from '../data/rules'
+import { DEFAULT_RULES, FURNITURE_TYPES } from '../data/rules'
 import type { GameAction, GameSetup } from './game'
 import { GAME_FILE_FORMAT, gameFileName, gameToFile, parseGameFile } from './gameFile'
 import { parseHeroesFile, heroesToFile } from './heroFile'
-import { setupWith, steps } from './testUtils'
+import { setupWith, steps, TEST_BOARD } from './testUtils'
 
 const log: GameAction[] = [{ type: 'startMovement', points: 3 }, ...steps([1, 0], [2, 0]), { type: 'endMovement' }, { type: 'endTurn' }]
 const createdAt = Date.UTC(2026, 11, 13)
@@ -21,44 +21,88 @@ const realSetup: GameSetup = {
   seed: 12345,
 }
 
+/** A test game the app could have started: its quest passes validation. */
+const testSetup = () => setupWith({ objective: { text: 'Explore', goal: { kind: 'other' } } })
+const TEST = { board: TEST_BOARD, furniture: FURNITURE_TYPES }
+const REAL = { board: STANDARD_BOARD, furniture: FURNITURE_TYPES }
+
 const withGame = (game: unknown) => JSON.stringify({ format: GAME_FILE_FORMAT, version: 1, game })
 
 describe('saved game files', () => {
   it('a saved game exported to a file reads back the same, with its summary', () => {
-    const setup = setupWith({}, 2)
-    const result = parseGameFile(gameToFile({ setup, log, createdAt }))
+    const setup = { ...testSetup(), heroes: setupWith({}, 2).heroes }
+    const result = parseGameFile(gameToFile({ setup, log, createdAt }), TEST)
     expect(result).toEqual({ ok: true, game: { setup, log, createdAt }, summary: { round: 1, phase: 'heroes' } })
   })
 
   it('the real board, a built-in quest and the default rules pack read back the same', () => {
-    const result = parseGameFile(gameToFile({ setup: realSetup, log: [], createdAt }))
+    const result = parseGameFile(gameToFile({ setup: realSetup, log: [], createdAt }), REAL)
     expect(result).toEqual({ ok: true, game: { setup: realSetup, log: [], createdAt }, summary: { round: 1, phase: 'heroes' } })
   })
 
   it('the file name comes from the quest title and the start date', () => {
-    expect(gameFileName(setupWith(), createdAt)).toBe('test-2026-12-13.game.json')
+    expect(gameFileName(testSetup(), createdAt)).toBe('test-2026-12-13.game.json')
   })
 
   it('a game whose log cannot be replayed is refused', () => {
-    const file = JSON.parse(gameToFile({ setup: setupWith(), log, createdAt }))
+    const file = JSON.parse(gameToFile({ setup: testSetup(), log, createdAt }))
     file.game.log = [{ type: 'endMovement' }]
-    expect(parseGameFile(JSON.stringify(file))).toEqual({
+    expect(parseGameFile(JSON.stringify(file), TEST)).toEqual({
       ok: false,
       reason: 'The saved game cannot be resumed by this version of the app',
     })
   })
 
   it('unknown actions and damaged setups are refused', () => {
-    const file = JSON.parse(gameToFile({ setup: setupWith(), log, createdAt }))
-    expect(parseGameFile(withGame({ ...file.game, log: [{ type: 'deleteEverything' }] }))).toEqual({
+    const file = JSON.parse(gameToFile({ setup: testSetup(), log, createdAt }))
+    expect(parseGameFile(withGame({ ...file.game, log: [{ type: 'deleteEverything' }] }), TEST)).toEqual({
       ok: false,
       reason: 'The saved game file is damaged: An action is unknown',
     })
-    expect(parseGameFile(withGame({ ...file.game, setup: { ...file.game.setup, boardRows: ['..', '.'] } }))).toEqual({
+    expect(parseGameFile(withGame({ ...file.game, setup: { ...file.game.setup, boardRows: ['..', '.'] } }), TEST)).toEqual({
       ok: false,
       reason: 'The saved game file is damaged: The board is not valid',
     })
-    expect(parseGameFile(gameToFile({ setup: setupWith(), log, createdAt }).replace('dungeon-master-game', 'other')).ok).toBe(false)
+    expect(parseGameFile(gameToFile({ setup: testSetup(), log, createdAt }).replace('dungeon-master-game', 'other'), TEST).ok).toBe(false)
+  })
+})
+
+describe('saved game files from outside the app', () => {
+  const file = () => JSON.parse(gameToFile({ setup: testSetup(), log, createdAt }))
+
+  it('a game on another board is refused', () => {
+    expect(parseGameFile(gameToFile({ setup: testSetup(), log, createdAt }), REAL)).toEqual({
+      ok: false,
+      reason: 'The saved game was played on a board this app does not have',
+    })
+  })
+
+  it('a quest with a type the rules pack does not know is refused', () => {
+    const f = file()
+    f.game.setup.quest.wanderingMonster = 'troll'
+    expect(parseGameFile(JSON.stringify(f), TEST)).toEqual({
+      ok: false,
+      reason: 'The saved game file is damaged: The wandering monster is of unknown type "troll"',
+    })
+  })
+
+  it('a wandering monster missing from the game rules pack is refused', () => {
+    const f = file()
+    f.game.setup.rules.monsters = f.game.setup.rules.monsters.filter((m: { id: string }) => m.id !== 'orc')
+    expect(parseGameFile(JSON.stringify(f), TEST)).toEqual({
+      ok: false,
+      reason: 'The saved game file is damaged: The wandering monster is of unknown type "orc"',
+    })
+  })
+
+  it('a party the app could not have started is refused', () => {
+    const f = file()
+    f.game.setup.heroes = [{ id: 'h', name: 'Ghost', heroClass: 'ghost' }]
+    expect(parseGameFile(JSON.stringify(f), TEST)).toEqual({ ok: false, reason: 'The saved game file is damaged: Unknown hero class: ghost' })
+  })
+
+  it('a start date later than any date can hold is refused', () => {
+    expect(parseGameFile(withGame({ ...file().game, createdAt: 9e15 }), TEST).ok).toBe(false)
   })
 })
 

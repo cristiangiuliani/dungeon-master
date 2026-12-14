@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { createGame } from '../engine/game'
 import { validateQuest } from '../engine/questValidation'
 import { STANDARD_BOARD } from './board'
-import { DEFAULT_RULES, furnitureType, monsterType, trapType } from './rules'
+import { DEFAULT_RULES, QUEST_TYPES } from './rules'
 import { DEFAULT_HEROES, SAMPLE_QUEST } from './sampleQuest'
 
 describe('standard board', () => {
@@ -23,16 +23,7 @@ describe('standard board', () => {
 
 describe('sample quest', () => {
   it('is valid on the standard board', () => {
-    expect(validateQuest(STANDARD_BOARD, SAMPLE_QUEST)).toEqual([])
-  })
-
-  it('only uses types defined in the rules pack', () => {
-    expect(() => {
-      SAMPLE_QUEST.monsters.forEach((m) => monsterType(m.type))
-      SAMPLE_QUEST.traps.forEach((t) => trapType(t.type))
-      SAMPLE_QUEST.furniture.forEach((f) => furnitureType(f.type))
-      monsterType(SAMPLE_QUEST.wanderingMonster)
-    }).not.toThrow()
+    expect(validateQuest(STANDARD_BOARD, QUEST_TYPES, SAMPLE_QUEST)).toEqual([])
   })
 
   it('starts with the heroes on the stairs and the nearby doors revealed', () => {
