@@ -50,4 +50,5 @@ Key principles:
 - Wait for the user's explicit OK before starting a new feature or module.
 - Commit only when asked; commit messages in English.
 - Before every commit, run the `docs-check` skill (docs up to date) and then the `test-gate` skill (all checks pass). If `test-gate` fails, do not commit: stop and ask the user.
+- Project subagents live in `.claude/agents/`, each with an empty context and a narrow job: `code-reviewer` reviews code and security; `rules-reviewer` checks that the game rules in the code match DESIGN.md and that DESIGN.md matches the rulebook in `rules/`. Both are read-only and report findings; when a change touches the engine or DESIGN.md, run both in parallel.
 - A project hook (`.claude/settings.json` → `.claude/hooks/check-before-commit.sh`) also runs every check before any `git commit` and blocks it on failure.
