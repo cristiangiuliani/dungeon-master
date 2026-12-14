@@ -10,7 +10,7 @@ Guidance for Claude Code when working in this repository.
 Before deciding or changing any game rule, run the `rules-lookup` skill: DESIGN.md, then the local First Light rulebook text in `rules/` (git-ignored, a personal copy of the official PDF: never commit it or copy its text into the app), then the original rules and the web, then ask the user.
 
 ## Commands
-- `npm run dev`: dev server (exposed on the LAN for tablet testing)
+- `npm run dev`: dev server (exposed on the LAN for tablet testing; `vite.config.ts` denies `rules/`, `temp/` and `.claude/`, keep it so)
 - `npm test`: run all tests once (`npm run test:watch` for watch mode)
 - `npm run typecheck`, `npm run lint`, `npm run build`
 - `npm run quest:compile -- <draft> [--seed N] [--out <file>]`: compiles a quest draft into a `.quest.json` (`--board` lists rooms and type ids, the same summary as the app's AI prompt); used by the `generate-quest` skill, which writes to `generated-quests/`: the app loads every `.quest.json` there (`data/generatedQuests.ts`)
