@@ -86,6 +86,7 @@ export interface PotionStats {
  *   monster's square, where it can be picked up again;
  * - shoots: attacks only monsters in line of fire that are not adjacent, and is kept (crossbow).
  * A `diagonal` weapon (long weapons) also attacks a monster diagonally next to the hero.
+ * Classes in `notFor` (hero class ids) may carry it and hand it over, but not attack with it.
  */
 export interface WeaponStats {
   readonly id: string
@@ -93,7 +94,10 @@ export interface WeaponStats {
   readonly attack: number
   readonly ranged?: 'thrown' | 'shoots'
   readonly diagonal?: boolean
+  readonly notFor?: readonly string[]
 }
+
+export const canUseWeapon = (weapon: WeaponStats, heroClass: string): boolean => !weapon.notFor?.includes(heroClass)
 
 export interface RulesPack {
   readonly heroClasses: readonly HeroClassStats[]

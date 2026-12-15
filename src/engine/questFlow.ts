@@ -57,7 +57,19 @@ function isTriggered(state: GameState, note: QuestNote): boolean {
 /** Survivors: heroes not dead, whether still in the dungeon or gone. */
 const survivors = (state: GameState) => state.heroes.filter((h) => !h.dead)
 
-const isVictory = (state: GameState) => state.objectiveDone && survivors(state).some((h) => h.left === 'exit')
+/** The item the heroes must bring out when the objective is a treasure: it is carried under its description. */
+export function objectiveItem(state: GameState): string | undefined {
+  const goal = state.setup.quest.objective?.goal
+  if (goal?.kind !== 'treasure') return undefined
+  return state.setup.quest.treasures.find((t) => t.id === goal.treasureId)?.description
+}
+
+/** A hero left through the exit with the objective achieved, carrying its treasure if it is one (decided with the user). */
+function isVictory(state: GameState): boolean {
+  if (!state.objectiveDone) return false
+  const item = objectiveItem(state)
+  return survivors(state).some((h) => h.left === 'exit' && (item === undefined || h.items.includes(item)))
+}
 
 /** Reward gold each surviving hero gets on victory, rounded down. */
 export const rewardEach = (state: GameState): number =>

@@ -7,6 +7,8 @@ export interface QuestTypes {
   readonly monsters: readonly { readonly id: string; readonly size?: 2 }[]
   readonly traps: readonly { readonly id: string }[]
   readonly furniture: readonly { readonly id: string; readonly width: number; readonly height: number }[]
+  /** Potions, weapons and tools of the rules pack: the objective's treasure cannot be one of them. */
+  readonly items?: readonly { readonly name: string }[]
 }
 
 /**
@@ -162,8 +164,15 @@ export function validateQuest(board: Board, types: QuestTypes, quest: Quest): st
   else {
     if (objective.text.trim() === '') errors.push('Describe the objective')
     const goal = objective.goal
-    if (goal.kind === 'treasure' && !quest.treasures.some((t) => t.id === goal.treasureId)) {
-      errors.push('The treasure of the objective is no longer in the quest')
+    if (goal.kind === 'treasure') {
+      const treasure = quest.treasures.find((t) => t.id === goal.treasureId)
+      if (!treasure) errors.push('The treasure of the objective is no longer in the quest')
+      // Heroes carry it under its description, and must bring this one out to win.
+      else if (quest.treasures.some((t) => t !== treasure && t.description === treasure.description)) {
+        errors.push(`Another treasure is also called "${treasure.description}": give the treasure of the objective its own description`)
+      } else if (types.items?.some((i) => i.name.toLowerCase() === treasure.description.trim().toLowerCase())) {
+        errors.push(`"${treasure.description}" is an ordinary item: give the treasure of the objective its own description`)
+      }
     }
     if (goal.kind === 'monster' && !quest.monsters.some((m) => m.id === goal.monsterId)) {
       errors.push('The monster of the objective is no longer in the quest')

@@ -97,7 +97,7 @@ export function BoardView({ state, validSteps, highlightIds, onSquare }: BoardVi
   const mover = movement ? state.heroes.find((h) => h.id === movement.heroId) : undefined
   // As at the table, a trap found by searching is only pointed at: it flashes until the next action and
   // then the players must remember it. Once sprung, a pit stays, a falling block becomes rubble and
-  // other traps are removed after the action. Disarmed traps stay visible. Furniture traps are drawn on the furniture.
+  // other traps are removed after the action. A disarmed trap is gone (First Light). Furniture traps are drawn on the furniture.
   const visibleTraps = quest.traps.flatMap((trap) => {
     const whenSprung = trapStats(state.setup.rules, trap.type).whenSprung
     const sprung = state.sprungTraps.has(trap.id)
@@ -106,11 +106,9 @@ export function BoardView({ state, validSteps, highlightIds, onSquare }: BoardVi
       ? whenSprung === 'stays' || (whenSprung === 'removed' && justNow)
         ? styles.trapSprung
         : null
-      : state.disarmedTraps.has(trap.id)
-        ? styles.trapDisarmed
-        : justNow
-          ? styles.trapFound
-          : null
+      : justNow && !state.disarmedTraps.has(trap.id)
+        ? styles.trapFound
+        : null
     if (!look) return []
     const at = trap.at ?? quest.furniture.find((f) => f.id === trap.furnitureId)?.at
     return at ? [{ trap, at, look }] : []

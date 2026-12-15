@@ -34,6 +34,25 @@ describe('quest validation of imported files', () => {
     expect(problems({ wanderingMonster: 'dragon' })).toEqual(['The wandering monster cannot be a large monster'])
   })
 
+  it('the treasure of the objective may not share its description with another treasure', () => {
+    const room = SAMPLE_QUEST.treasures[0].room
+    const idol = { id: 'idol', room, description: 'Gold idol' }
+    const other = { id: 'other', room, description: 'Gold idol' }
+    const objective = { text: 'Find it', goal: { kind: 'treasure' as const, treasureId: 'idol' } }
+    expect(problems({ treasures: [idol, { ...other, description: 'Silver cup' }], objective })).toEqual([])
+    expect(problems({ treasures: [idol, other], objective })).toEqual([
+      'Another treasure is also called "Gold idol": give the treasure of the objective its own description',
+    ])
+  })
+
+  it('the treasure of the objective may not be named like a weapon, a potion or the tool kit', () => {
+    const dagger = { id: 'dagger', room: SAMPLE_QUEST.treasures[0].room, description: 'dagger ' }
+    const objective = { text: 'Find it', goal: { kind: 'treasure' as const, treasureId: 'dagger' } }
+    expect(problems({ treasures: [dagger], objective })).toEqual([
+      '"dagger " is an ordinary item: give the treasure of the objective its own description',
+    ])
+  })
+
   it('two items of the same kind may not share an id', () => {
     expect(problems({ monsters: [goblin, { ...orc, id: goblin.id }], doors: [...SAMPLE_QUEST.doors, { ...SAMPLE_QUEST.doors[0], a: { x: 4, y: 4 }, b: { x: 4, y: 5 } }] })).toContain(
       "Two of the quest's doors share the id door-west",

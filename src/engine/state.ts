@@ -328,6 +328,17 @@ export function isEdgeClosed(state: GameState, a: Coord, b: Coord): boolean {
 export const isArmed = (state: GameState, trapId: string): boolean =>
   !state.sprungTraps.has(trapId) && !state.disarmedTraps.has(trapId)
 
+/** A pit that has sprung: it stays on the board. */
+export const isSprungPit = (state: GameState, trapId: string) => {
+  const trap = state.setup.quest.traps.find((t) => t.id === trapId)!
+  return state.sprungTraps.has(trapId) && trapStats(state.setup.rules, trap.type).whenSprung === 'stays'
+}
+
+/** Whether the square is a sprung pit: a hero standing there is inside it. */
+export function inPit(state: GameState, square: Coord): boolean {
+  return state.setup.quest.traps.some((t) => t.at && sameSquare(t.at, square) && isSprungPit(state, t.id))
+}
+
 /** Rubble placed by the quest, plus the squares of sprung falling blocks. */
 export function rubbleSquares(state: GameState): Coord[] {
   const { quest, rules } = state.setup

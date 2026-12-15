@@ -13,6 +13,7 @@ import {
   type GameState,
   heroAt,
   type HeroState,
+  inPit,
   isArmed,
   isEdgeClosed,
   isStaticallyBlocked,
@@ -66,6 +67,13 @@ function searchError(state: GameState): string | null {
   return null
 }
 
+/**
+ * A pit is a room of its own for these searches (First Light), and nothing is ever hidden in it:
+ * the hero has to climb out first (decided with the user).
+ */
+const pitSearchError = (state: GameState, what: string) =>
+  inPit(state, activeHero(state).position) ? `The hero is in a pit: climb out to search for ${what}` : null
+
 /** Revealed, living monsters inside the active hero's room. */
 function monstersInRoom(state: GameState, area: SearchArea): MonsterState[] {
   return livingMonsters(state).filter(
@@ -79,7 +87,7 @@ function monstersInRoom(state: GameState, area: SearchArea): MonsterState[] {
 
 /** Searching for treasure: in rooms only, and only with no monster in the room. */
 export function treasureSearchError(state: GameState): string | null {
-  const error = actionError(state)
+  const error = actionError(state) ?? pitSearchError(state, 'treasure')
   if (error) return error
   const hero = activeHero(state)
   const area = searchArea(state, hero)
@@ -303,7 +311,7 @@ export function trapSearchError(state: GameState): string | null {
 }
 
 export function secretDoorSearchError(state: GameState): string | null {
-  const error = searchError(state)
+  const error = searchError(state) ?? pitSearchError(state, 'secret doors')
   if (error) return error
   const hero = activeHero(state)
   if (state.doorSearches.has(`${hero.id}|${searchArea(state, hero).key}`)) {

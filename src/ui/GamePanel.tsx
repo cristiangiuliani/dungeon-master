@@ -8,10 +8,11 @@ import {
   type GameEvent,
   type GameState,
   heroSpells,
+  type HeroState,
   type HistoryEntry,
   isSpellCast,
 } from '../engine/game'
-import { heroClassStats, potionNamed } from '../engine/rules'
+import { canUseWeapon, heroClassStats, potionNamed, weaponNamed } from '../engine/rules'
 import styles from './GamePanel.module.css'
 import { HeroTurn } from './HeroTurn'
 import { dropText, heroName, monsterName, potionDescription, spellTargetName, trapName } from './labels'
@@ -168,6 +169,12 @@ function RestartButton({ onRestart }: { onRestart: () => void }) {
   )
 }
 
+/** An item on the hero sheet, with a warning on a weapon the hero's class may not use. */
+function itemText(state: GameState, hero: HeroState, item: string): string {
+  const weapon = weaponNamed(state.setup.rules, item)
+  return weapon && !canUseWeapon(weapon, hero.heroClass) ? `${item} (cannot use it)` : item
+}
+
 function HeroList({ state, dispatch }: { state: GameState; dispatch: (action: GameAction) => void }) {
   return (
     <section>
@@ -189,7 +196,7 @@ function HeroList({ state, dispatch }: { state: GameState; dispatch: (action: Ga
                   {h.dead ? 'Dead' : h.left ? `Left the dungeon · ${h.gold} gold` : h.outside ? 'Waiting outside the entrance door' : `Body ${h.body}/${max.body} · Mind ${h.mind}/${max.mind} · ${h.gold} gold`}
                 </span>
               </div>
-              {h.items.length > 0 && <div className={styles.items}>{h.items.join(', ')}</div>}
+              {h.items.length > 0 && <div className={styles.items}>{h.items.map((i) => itemText(state, h, i)).join(', ')}</div>}
               {!h.dead && heroSpells(state, h).length > 0 && (
                 <div className={styles.items}>
                   Spells:{' '}

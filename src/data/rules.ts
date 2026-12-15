@@ -190,15 +190,15 @@ export const POTIONS: readonly PotionType[] = [
 ]
 
 // First Light gives the starting weapons; dice and ranged use of the others come from the original
-// game and are to be checked against the cards (DESIGN.md, "Weapons").
+// game and are to be checked against the cards, like the weapons the Wizard may not use (DESIGN.md, "Weapons").
 export const WEAPONS: readonly WeaponStats[] = [
   { id: 'broadsword', name: 'Broadsword', attack: 3 },
-  { id: 'shortsword', name: 'Shortsword', attack: 2 },
+  { id: 'shortsword', name: 'Shortsword', attack: 2, notFor: ['wizard'] },
   { id: 'handaxe', name: 'Handaxe', attack: 2, ranged: 'thrown' },
   { id: 'dagger', name: 'Dagger', attack: 1, ranged: 'thrown' },
   { id: 'crossbow', name: 'Crossbow', attack: 3, ranged: 'shoots' },
   { id: 'longsword', name: 'Longsword', attack: 3, diagonal: true },
-  { id: 'battleaxe', name: 'Battleaxe', attack: 4 },
+  { id: 'battleaxe', name: 'Battleaxe', attack: 4, notFor: ['wizard'] },
   { id: 'staff', name: 'Staff', attack: 1, diagonal: true },
   { id: 'spear', name: 'Spear', attack: 2, diagonal: true },
 ]
@@ -248,4 +248,9 @@ export const elementName = (id: string) => id.charAt(0).toUpperCase() + id.slice
 export const furnitureType = (id: string) => byId<FurnitureType>(FURNITURE_TYPES, id, (id) => ({ id, name: id, width: 1, height: 1 }))
 
 /** The types a quest made for the default rules pack may use (see validateQuest). */
-export const QUEST_TYPES: QuestTypes = { monsters: MONSTER_TYPES, traps: TRAP_TYPES, furniture: FURNITURE_TYPES }
+export const QUEST_TYPES: QuestTypes = {
+  monsters: MONSTER_TYPES,
+  traps: TRAP_TYPES,
+  furniture: FURNITURE_TYPES,
+  items: [...POTIONS, ...WEAPONS, { name: DEFAULT_RULES.toolKitItem }],
+}

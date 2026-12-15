@@ -31,6 +31,18 @@ describe('weapons', () => {
     expect(options(carrying(start, 'h1', ['Sword', 'Rope']))).toEqual(['ogre:Sword:3'])
   })
 
+  it('a class that may not use a weapon carries it and hands it over, but never attacks with it', () => {
+    const party = { ...setupWith({ monsters: [ogre('ogre', 0, 1)] }), heroes: [{ id: 'm', name: 'Mage', heroClass: 'mage', spellElements: ['earth', 'fire'] }] }
+    const start = play(party, [])
+    expect(options(carrying(start, 'm', ['Axe']))).toEqual(['ogre:-:1'])
+    expect(options(carrying(start, 'm', ['Axe', 'Dagger']))).toEqual(['ogre:Dagger:1'])
+    expect(applyAction(carrying(start, 'm', ['Axe']), { type: 'attack', monsterId: 'ogre', damage: 1, weapon: 'Axe' }).ok).toBe(false)
+
+    const pair = play({ ...setupWith(), heroes: [...party.heroes, { id: 'h', name: 'Hero', heroClass: 'hero' }] }, [])
+    const given = apply(carrying(pair, 'm', ['Axe']), { type: 'giveItem', toHeroId: 'h', item: 'Axe' }).state
+    expect(hero(given, 'h').items).toEqual(['Axe'])
+  })
+
   it('a hero with several weapons chooses the one to attack with', () => {
     const start = carrying(play(setupWith({ monsters: [ogre('ogre', 1, 0)] }), []), 'h1', ['Sword', 'Dagger'])
     expect(options(start)).toEqual(['ogre:Sword:3', 'ogre:Dagger:1'])

@@ -1,5 +1,5 @@
 import { squareLabel } from '../engine/coords'
-import { type GameAction, type GameState, heroPhaseError, isQuestOver } from '../engine/game'
+import { type GameAction, type GameState, heroPhaseError, isQuestOver, objectiveItem } from '../engine/game'
 import { exitSquares } from '../engine/quest'
 import styles from './GamePanel.module.css'
 
@@ -40,6 +40,7 @@ export function QuestInfo({ state, started, dispatch }: { state: GameState; star
           <span className={styles.hint}>Not achieved yet.</span>
         )}
       </p>
+      {state.objectiveDone && !isQuestOver(state) && <ObjectiveItem state={state} />}
       {canConfirm && (
         <button type="button" onClick={() => dispatch({ type: 'confirmObjective' })}>
           The objective is achieved
@@ -83,6 +84,28 @@ export function QuestInfo({ state, started, dispatch }: { state: GameState; star
   )
 }
 
+/** Where the objective's treasure is: the quest is won only if a hero takes it out through the exit. */
+function ObjectiveItem({ state }: { state: GameState }) {
+  const item = objectiveItem(state)
+  if (item === undefined) return null
+  const carrier = state.heroes.find((h) => h.items.includes(item))
+  const drop = state.droppedItems.find((d) => d.items.includes(item))
+  const where = carrier
+    ? carrier.left
+      ? carrier.left === 'exit'
+        ? `${carrier.name} took it out of the dungeon.`
+        : `${carrier.name} took it back through the entrance: the quest can no longer be won.`
+      : `${carrier.name} carries it.`
+    : drop
+      ? `It lies on ${squareLabel(drop.at)}: a hero must pick it up.`
+      : 'No hero has it any more.'
+  return (
+    <p className={styles.hint}>
+      To win, a hero must leave by the exit with: {item}. {where}
+    </p>
+  )
+}
+
 /** The end of the quest: victory, unfinished or defeat. */
 export function QuestEnd({ state }: { state: GameState }) {
   const { quest } = state.setup
@@ -102,7 +125,11 @@ export function QuestEnd({ state }: { state: GameState }) {
       return (
         <section className={styles.defeat}>
           <h2>Quest unfinished</h2>
-          <p>The heroes left the dungeon without achieving the objective.</p>
+          <p>
+            {state.objectiveDone && objectiveItem(state) !== undefined
+              ? `The heroes did not take this out through the exit: ${objectiveItem(state)}.`
+              : 'The heroes left the dungeon without achieving the objective.'}
+          </p>
         </section>
       )
     case 'defeat':

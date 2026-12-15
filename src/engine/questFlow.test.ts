@@ -138,6 +138,68 @@ describe('end of quest', () => {
     expect(events).toContainEqual({ type: 'questEnded', outcome: 'victory', rewardEach: 50 })
   })
 
+  describe('with a treasure as the objective', () => {
+    const quest = {
+      doors: [roomDoor],
+      rewardGold: 100,
+      treasures: [{ id: 'idol', room: 'A', description: 'Gold idol' }],
+      objective: { text: 'Find the idol', goal: { kind: 'treasure' as const, treasureId: 'idol' } },
+    }
+    // h1 finds the idol and is back on the stairs; h2 has not moved.
+    const found = () =>
+      play(setupWith(quest, 2), [
+        { type: 'startMovement', points: 5 },
+        ...steps([0, 1], [1, 1], [2, 1]),
+        { type: 'openDoor', doorId: 'door-a' },
+        ...steps([2, 2]),
+        { type: 'endMovement' },
+        { type: 'searchTreasure' },
+        { type: 'endTurn' },
+        { type: 'endTurn' },
+        { type: 'startMovement', points: 5 },
+        ...steps([2, 1], [1, 1], [0, 1]),
+        { type: 'endMovement' },
+      ])
+    const idolOnTheFloor = (): GameState => {
+      const state = found()
+      return {
+        ...state,
+        heroes: state.heroes.map((h) => (h.id === 'h1' ? { ...h, dead: true, items: [] } : h)),
+        droppedItems: [{ heroId: 'h1', at: { x: 0, y: 1 }, gold: 0, items: ['Gold idol'] }],
+        activeHeroId: 'h2',
+        heroTurn: { moved: false, acted: false },
+      }
+    }
+
+    it('the quest is won when a hero leaves through the exit with it', () => {
+      const { state } = apply(apply(found(), { type: 'leaveDungeon' }).state, { type: 'leaveDungeon' })
+      expect(state.phase).toBe('victory')
+      expect(state.heroes.map((h) => h.gold)).toEqual([50, 50])
+    })
+
+    it('the quest is unfinished when it is left behind, with no reward', () => {
+      const { state, events } = apply(idolOnTheFloor(), { type: 'leaveDungeon' })
+      expect(state.phase).toBe('unfinished')
+      expect(events).toContainEqual({ type: 'questEnded', outcome: 'unfinished', rewardEach: 0 })
+    })
+
+    it('the quest is unfinished when its carrier retreats through the entrance and the exit is elsewhere', () => {
+      const start = idolOnTheFloor()
+      const carried = apply({ ...start, setup: { ...start.setup, quest: { ...start.setup.quest, exit: { x: 4, y: 0 } } } }, { type: 'pickUp', fromHeroId: 'h1' }).state
+      const { state } = apply(carried, { type: 'leaveDungeon' })
+      expect(state.heroes[1].left).toBe('entrance')
+      expect(state.phase).toBe('unfinished')
+      expect(state.heroes[1].gold).toBe(0)
+    })
+
+    it('another hero can pick it up from the fallen carrier and win; the reward goes to the survivors', () => {
+      const carried = apply(idolOnTheFloor(), { type: 'pickUp', fromHeroId: 'h1' }).state
+      const { state, events } = apply(carried, { type: 'leaveDungeon' })
+      expect(state.phase).toBe('victory')
+      expect(events).toContainEqual({ type: 'questEnded', outcome: 'victory', rewardEach: 100 })
+    })
+  })
+
   it('a hero leaves through a separate exit only after the objective', () => {
     const quest = { ...other, exit: { x: 2, y: 0 } }
     const onExit = play(setupWith(quest), [{ type: 'startMovement', points: 2 }, ...steps([1, 0], [2, 0]), { type: 'endMovement' }])

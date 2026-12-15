@@ -20,9 +20,11 @@ import {
   type HeroTurn,
   hurtMonster,
   heroPhaseError,
+  inPit,
   isArmed,
   isEdgeClosed,
   isInPlay,
+  isSprungPit,
   nobodyInPlay,
   isQuestOver,
   isStaticallyBlocked,
@@ -49,6 +51,7 @@ export {
   treasureSearchError,
 } from './search'
 export { heroPotions, itemReceivers, reachableDrops, selfHealSpells, twoAttacksError } from './potions'
+export { objectiveItem } from './questFlow'
 export { attackOptions, heroWeapons, type AttackOption } from './weapons'
 export { castableSpells, heroSpells, inLineOfFire, isSpellCast, spellNeedsDamage, spellTargets } from './spells'
 
@@ -349,16 +352,7 @@ function landOn(state: GameState, square: Coord, heroId: string): [GameState, Ga
 }
 
 /** A figure standing in a sprung pit rolls one combat die fewer, attacking and defending (at least one). */
-export function inPit(state: GameState, square: Coord): boolean {
-  return state.setup.quest.traps.some((t) => t.at && sameSquare(t.at, square) && isSprungPit(state, t.id))
-}
-
 export const pitDice = (state: GameState, square: Coord, dice: number) => (inPit(state, square) ? Math.max(1, dice - 1) : dice)
-
-const isSprungPit = (state: GameState, trapId: string) => {
-  const trap = state.setup.quest.traps.find((t) => t.id === trapId)!
-  return state.sprungTraps.has(trapId) && trapStats(state.setup.rules, trap.type).whenSprung === 'stays'
-}
 
 /** A trap the hero can try to jump: a known, armed floor trap or a sprung pit (not a fallen block). */
 const isJumpable = (state: GameState, trapId: string) =>

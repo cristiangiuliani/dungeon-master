@@ -192,6 +192,19 @@ describe('doors and reveal', () => {
   })
 })
 
+describe('opening doors', () => {
+  it('is free: at any moment of the turn, even after moving and acting', () => {
+    const atDoor = play(setupWith({ doors: [roomDoor] }), [
+      { type: 'startMovement', points: 3 },
+      ...steps([1, 0], [2, 0], [2, 1]),
+      { type: 'endMovement' },
+      { type: 'searchTraps' },
+    ])
+    const result = applyAction(atDoor, { type: 'openDoor', doorId: 'door-a' })
+    expect(result.ok && result.state.openDoors.has('door-a')).toBe(true)
+  })
+})
+
 describe('undo and replay', () => {
   it('allows undoing the last action only if it showed nothing hidden', () => {
     const quiet = { action: { type: 'step', to: { x: 1, y: 0 } } as const, events: [] }

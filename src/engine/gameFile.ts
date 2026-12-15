@@ -199,6 +199,7 @@ const readWeapon = (v: unknown, what: string): WeaponStats => {
     {
       ranged: r.ranged === undefined ? undefined : oneOf(r.ranged, ['thrown', 'shoots'] as const, what),
       diagonal: optBool(r.diagonal, what),
+      notFor: r.notFor === undefined ? undefined : list(r.notFor, what, str),
     },
   )
 }

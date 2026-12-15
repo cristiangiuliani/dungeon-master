@@ -1,7 +1,7 @@
 import { isAdjacent } from './coords'
 import { dropOnSquare, withoutOne } from './potions'
 import { type ActionResult, fail, succeed } from './result'
-import { heroClassStats, weaponNamed, type WeaponStats } from './rules'
+import { canUseWeapon, heroClassStats, weaponNamed, type WeaponStats } from './rules'
 import { inLineOfFire } from './spells'
 import {
   attackError,
@@ -17,12 +17,12 @@ import {
   openCorner,
 } from './state'
 
-/** The hero's items that are weapons, one entry per name. */
+/** The hero's items that are weapons their class can use, one entry per name. */
 export function heroWeapons(state: GameState, hero: HeroState): { item: string; weapon: WeaponStats }[] {
   const seen = new Set<string>()
   return hero.items.flatMap((item) => {
     const weapon = weaponNamed(state.setup.rules, item)
-    if (!weapon || seen.has(item)) return []
+    if (!weapon || !canUseWeapon(weapon, hero.heroClass) || seen.has(item)) return []
     seen.add(item)
     return [{ item, weapon }]
   })

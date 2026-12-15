@@ -66,6 +66,24 @@ describe('search rules', () => {
     expect(treasureSearchError(play(setupWith(), []))).toMatch(/only be searched for in rooms/)
   })
 
+  it('a hero in a pit cannot search for treasure or secret doors, only for traps', () => {
+    const setup = setupWith({ doors: [roomDoor], traps: [{ id: 'pit', type: 'pit', at: { x: 2, y: 2 } }] })
+    const inPit = play(setup, [...intoRoomA.slice(0, -1), { type: 'resolveTrap', damage: 1 }])
+    expect(treasureSearchError(inPit)).toMatch(/in a pit/)
+    expect(secretDoorSearchError(inPit)).toMatch(/in a pit/)
+    expect(trapSearchError(inPit)).toBeNull()
+
+    const out = play(setup, [
+      ...intoRoomA.slice(0, -1),
+      { type: 'resolveTrap', damage: 1 },
+      { type: 'startMovement', points: 1 },
+      ...steps([3, 2]),
+      { type: 'endMovement' },
+    ])
+    expect(treasureSearchError(out)).toBeNull()
+    expect(secretDoorSearchError(out)).toBeNull()
+  })
+
   it('searching is the action of the turn', () => {
     const state = play(setupWith(), [{ type: 'searchTraps' }])
     expect(state.heroTurn.acted).toBe(true)
@@ -351,6 +369,17 @@ describe('disarming traps', () => {
     const { state: after, events } = apply(state, { type: 'disarmTrap', trapId: 'pit', success: true })
     expect(events).toContainEqual({ type: 'trapDisarmed', trapId: 'pit' })
     expect(after.heroes[0].position).toEqual({ x: 1, y: 0 })
+  })
+
+  it('a disarmed trap is gone: its square is a normal one again', () => {
+    const disarmed = apply(play(dwarfSetup, searchThenNextRound), { type: 'disarmTrap', trapId: 'pit', success: true }).state
+    const moving = [{ type: 'endTurn' }, { type: 'startMovement', points: 4 }, ...steps([2, 0])] as GameAction[]
+    const beside = moving.reduce((state, action) => apply(state, action).state, disarmed)
+    expect(jumpOptions(beside)).toEqual([])
+    const { state: back, events } = apply(beside, { type: 'step', to: { x: 1, y: 0 } })
+    expect(events.some((e) => e.type === 'trapSprung')).toBe(false)
+    const searched = apply(apply(back, { type: 'endMovement' }).state, { type: 'searchTraps' })
+    expect(searched.events).toContainEqual({ type: 'searchResult', heroId: 'd', lookedFor: 'traps', trapIds: [], doorIds: [] })
   })
 
   it('the dwarf fails on a black shield and the trap springs', () => {
