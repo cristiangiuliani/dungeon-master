@@ -4,7 +4,7 @@ import { type ActionResult, fail, succeed } from './result'
 import { heroClassStats, weaponNamed, type WeaponStats } from './rules'
 import { inLineOfFire } from './spells'
 import {
-  actionError,
+  attackError,
   activeHero,
   type GameEvent,
   type GameState,
@@ -44,8 +44,8 @@ export interface AttackOption {
 /**
  * Every attack the active hero can make: adjacent monsters (no wall in between) with any weapon
  * but a crossbow, or with the class dice when no such weapon is carried; monsters diagonally next
- * to the hero with a long weapon; monsters further away in line of fire with a thrown or shooting
- * weapon, at any distance (decided with the user).
+ * to the hero with a long weapon; monsters not adjacent (diagonal ones included) in line of fire
+ * with a thrown or shooting weapon, at any distance (decided with the user).
  */
 export function attackOptions(state: GameState): AttackOption[] {
   if (state.phase !== 'heroes') return []
@@ -66,27 +66,29 @@ export function attackOptions(state: GameState): AttackOption[] {
         if (melee.length === 0) return [{ monsterId: m.id, dice: classDice, ranged: false, thrown: false }]
         return melee.map((w) => ({ monsterId: m.id, weapon: w.item, dice: w.weapon.attack, ranged: false, thrown: false }))
       }
-      const diagonal = squares.filter((c) => isDiagonal(c, hero.position))
-      if (diagonal.length > 0) {
-        if (!diagonal.some((c) => openCorner(state, hero.position, c))) return []
-        return melee
-          .filter((w) => w.weapon.diagonal)
-          .map((w) => ({ monsterId: m.id, weapon: w.item, dice: w.weapon.attack, ranged: false, thrown: false }))
-      }
-      if (ranged.length === 0 || !squares.some((c) => inLineOfFire(state, hero.position, c))) return []
-      return ranged.map((w) => ({
-        monsterId: m.id,
-        weapon: w.item,
-        dice: w.weapon.attack,
-        ranged: true,
-        thrown: w.weapon.ranged === 'thrown',
-      }))
+      const inReach = squares.some((c) => isDiagonal(c, hero.position) && openCorner(state, hero.position, c))
+      const long = inReach ? melee.filter((w) => w.weapon.diagonal) : []
+      const inFire = ranged.length > 0 && squares.some((c) => inLineOfFire(state, hero.position, c))
+      const distant = inFire ? ranged.filter((w) => !long.includes(w)) : []
+      return [
+        ...long.map((w) => ({ monsterId: m.id, weapon: w.item, dice: w.weapon.attack, ranged: false, thrown: false })),
+        ...distant.map((w) => ({
+          monsterId: m.id,
+          weapon: w.item,
+          dice: w.weapon.attack,
+          ranged: true,
+          thrown: w.weapon.ranged === 'thrown',
+        })),
+      ]
     })
 }
 
-/** Attacking is the hero's action; the damage is entered after the physical roll. */
+/**
+ * Attacking is the hero's action; the damage is entered after the physical roll. With a Heroic Brew
+ * the action is two attacks, on the same monster or on two, with any weapon.
+ */
 export function attack(state: GameState, monsterId: string, damage: number, weapon: string | undefined): ActionResult {
-  const error = actionError(state)
+  const error = attackError(state)
   if (error) return fail(error)
   const options = attackOptions(state).filter((o) => o.monsterId === monsterId)
   if (options.length === 0) return fail('The hero cannot attack this monster')
@@ -96,7 +98,8 @@ export function attack(state: GameState, monsterId: string, damage: number, weap
 
   const monster = state.monsters.find((m) => m.id === monsterId)!
   const hero = activeHero(state)
-  let next: GameState = { ...state, heroTurn: { ...state.heroTurn, acted: true } }
+  const { moved, twoAttacks } = state.heroTurn
+  let next: GameState = { ...state, heroTurn: { moved, acted: true, ...(twoAttacks === 'ready' && { twoAttacks: 'second' }) } }
   if (option.thrown) {
     next = {
       ...next,

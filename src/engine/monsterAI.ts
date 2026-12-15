@@ -17,9 +17,11 @@ import {
  * Decides one monster's turn (DESIGN.md, module 3, "Monster turn"):
  * - target: the nearest hero by walking distance; ties are broken at random;
  * - if the monster can reach a square next to the target this turn, it moves there and attacks;
- * - otherwise it moves as close as it can, never passing through monsters or heroes.
+ * - otherwise it moves as close as it can;
+ * - it passes through other monsters but never ends on one (decided with the user), and never
+ *   passes through heroes.
  * Distances follow open edges only (no walls, no closed doors, no diagonals).
- * If no hero can be reached because other figures block every path, see approachBlocked.
+ * If no hero can be reached (heroes block the way, or every square next to them is taken), see approachBlocked.
  */
 export function planMonster(state: GameState, monsterId: string): { plan: MonsterPlan; rng: number } {
   const monster = state.monsters.find((m) => m.id === monsterId)
@@ -33,15 +35,16 @@ export function planMonster(state: GameState, monsterId: string): { plan: Monste
   })
 
   const { distance, previous } = walkingDistances(state, from)
+  const canEnd = (c: Coord) => sameSquare(c, from) || !monsterAt(state, c)
 
   // For each hero, the closest square from which the monster can attack it.
   const options = livingHeroes(state).flatMap((hero) => {
     const attackSquares = neighbors(hero.position)
-      .filter((c) => distance.has(squareKey(c)) && !isEdgeClosed(state, c, hero.position))
+      .filter((c) => distance.has(squareKey(c)) && canEnd(c) && !isEdgeClosed(state, c, hero.position))
       .sort((a, b) => distance.get(squareKey(a))! - distance.get(squareKey(b))! || a.y - b.y || a.x - b.x)
     return attackSquares.length > 0 ? [{ hero, square: attackSquares[0], steps: distance.get(squareKey(attackSquares[0]))! }] : []
   })
-  if (options.length === 0) return approachBlocked(state, monsterId, stats.move, distance, stay)
+  if (options.length === 0) return approachBlocked(state, monsterId, stats.move, distance, canEnd, stay)
 
   const nearest = Math.min(...options.map((o) => o.steps))
   const { item: chosen, state: rng } = pickOne(
@@ -56,11 +59,37 @@ export function planMonster(state: GameState, monsterId: string): { plan: Monste
     }
   }
 
-  const path = pathTo(previous, from, chosen.square)
+  const goal = pathTo(previous, from, chosen.square)[stats.move]
+  const to = canEnd(goal) ? goal : closestEnd(state, from, chosen.square, distance, stats.move, canEnd)
   return {
-    plan: { monsterId, from, to: path[stats.move], targetHeroId: null, attackDice: stats.attack },
+    plan: { monsterId, from, to, targetHeroId: null, attackDice: stats.attack },
     rng,
   }
+}
+
+/**
+ * The path ends this turn on another monster's square: stop on the free square in reach with the
+ * shortest walk left to `target`, or stay when none is closer.
+ */
+function closestEnd(
+  state: GameState,
+  from: Coord,
+  target: Coord,
+  walking: ReadonlyMap<SquareKey, number>,
+  move: number,
+  canEnd: (c: Coord) => boolean,
+): Coord {
+  const left = walkingDistances(state, target).distance
+  const remaining = (c: Coord) => left.get(squareKey(c)) ?? Infinity
+  const ends = [...walking.entries()]
+    .filter(([, steps]) => steps <= move)
+    .map(([key, steps]) => ({ square: fromSquareKey(key), steps }))
+    .filter((e) => canEnd(e.square))
+    .sort(
+      (a, b) =>
+        remaining(a.square) - remaining(b.square) || a.steps - b.steps || a.square.y - b.square.y || a.square.x - b.square.x,
+    )
+  return remaining(ends[0].square) < remaining(from) ? ends[0].square : from
 }
 
 /**
@@ -124,7 +153,7 @@ function planLargeMonster(state: GameState, monster: MonsterState, stats: Monste
 }
 
 /**
- * No hero is reachable right now (e.g. other monsters fill the way): pick the nearest hero
+ * No hero can be attacked right now (e.g. other figures take every square around them): pick the nearest hero
  * as if figures were not there, and move to the reachable square that gets closest to it.
  */
 function approachBlocked(
@@ -132,6 +161,7 @@ function approachBlocked(
   monsterId: string,
   move: number,
   walking: ReadonlyMap<SquareKey, number>,
+  canEnd: (c: Coord) => boolean,
   stay: (rng: number) => { plan: MonsterPlan; rng: number },
 ): { plan: MonsterPlan; rng: number } {
   const monster = state.monsters.find((m) => m.id === monsterId)!
@@ -149,7 +179,7 @@ function approachBlocked(
   )
 
   const reachable = [...walking.entries()]
-    .filter(([key, steps]) => steps <= move && chosen.field.has(key))
+    .filter(([key, steps]) => steps <= move && chosen.field.has(key) && canEnd(fromSquareKey(key)))
     .map(([key, steps]) => ({ square: fromSquareKey(key), steps, remaining: chosen.field.get(key)! }))
     .sort((a, b) => a.remaining - b.remaining || a.steps - b.steps || a.square.y - b.square.y || a.square.x - b.square.x)
 
@@ -174,7 +204,7 @@ function distancesIgnoringFigures(state: GameState, from: Coord): Map<SquareKey,
   return distance
 }
 
-/** Breadth-first walking distances from a monster's square over free squares. */
+/** Breadth-first walking distances from a square: other monsters can be passed, heroes cannot. */
 function walkingDistances(state: GameState, from: Coord) {
   const distance = new Map<SquareKey, number>([[squareKey(from), 0]])
   const previous = new Map<SquareKey, SquareKey>()
@@ -187,7 +217,7 @@ function walkingDistances(state: GameState, from: Coord) {
       const key = squareKey(next)
       if (distance.has(key)) continue
       if (isStaticallyBlocked(state, next) || isEdgeClosed(state, current, next)) continue
-      if (heroAt(state, next) || monsterAt(state, next)) continue
+      if (heroAt(state, next)) continue
       distance.set(key, steps + 1)
       previous.set(key, squareKey(current))
       queue.push(next)

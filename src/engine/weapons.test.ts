@@ -84,14 +84,33 @@ describe('weapons', () => {
     expect(state.monsters[0].body).toBe(1)
   })
 
+  it('thrown and shooting weapons also hit a monster diagonally next to the hero, in line of fire', () => {
+    const start = carrying(play(setupWith({ monsters: [ogre('ogre', 1, 1)] }), []), 'h1', ['Staff', 'Dagger', 'Crossbow'])
+    expect(options(start)).toEqual(['ogre:Staff:1', 'ogre:Dagger:1', 'ogre:Crossbow:3'])
+    const { state } = apply(start, { type: 'attack', monsterId: 'ogre', damage: 1, weapon: 'Dagger' })
+    expect(state.droppedItems).toEqual([{ heroId: 'h1', at: { x: 1, y: 1 }, gold: 0, items: ['Dagger'] }])
+  })
+
   it('a diagonal attack is not possible when a wall touches the corner', () => {
-    const start = carrying(play(setupWith({ monsters: [ogre('room', 1, 2)] }), []), 'h1', ['Staff'])
+    const start = carrying(play(setupWith({ monsters: [ogre('room', 1, 2)] }), []), 'h1', ['Staff', 'Dagger', 'Crossbow'])
     const nextToRoom: GameState = {
       ...start,
       heroes: start.heroes.map((h) => ({ ...h, position: { x: 0, y: 1 } })),
       revealedMonsters: new Set(['room']),
     }
     expect(options(nextToRoom)).toEqual([])
+  })
+
+  it('figures on both corner squares block thrown and shooting weapons, not long ones', () => {
+    const start = carrying(play(setupWith({ monsters: [ogre('ogre', 1, 1), orc('orc', 0, 1)] }, 2), []), 'h1', ['Staff', 'Dagger', 'Crossbow'])
+    expect(options(start).filter((o) => o.startsWith('ogre'))).toEqual(['ogre:Staff:1'])
+  })
+
+  it('furniture does not block sight or line of fire', () => {
+    const table = { id: 'table', type: 'table', at: { x: 1, y: 0 }, width: 1, height: 2 }
+    const state = play(setupWith({ monsters: [ogre('ogre', 4, 0)], furniture: [table] }), [])
+    expect(state.revealedMonsters.has('ogre')).toBe(true)
+    expect(options(carrying(state, 'h1', ['Dagger']))).toEqual(['ogre:Dagger:1'])
   })
 
   it('figures on the corner squares do not block a diagonal attack', () => {

@@ -188,7 +188,7 @@ const readSpell = (v: unknown, what: string): SpellStats => {
 
 const readPotion = (v: unknown, what: string): PotionStats => {
   const r = record(v, what)
-  const effect: PotionEffect = { kind: oneOf(record(r.effect, what).kind, ['heal', 'reminder'] as const, what) }
+  const effect: PotionEffect = { kind: oneOf(record(r.effect, what).kind, ['heal', 'twoAttacks', 'reminder'] as const, what) }
   return withOptional({ id: str(r.id, what), name: str(r.name, what), effect }, { description: optStr(r.description, what) })
 }
 
@@ -234,6 +234,7 @@ const ACTION_TYPES: Record<GameAction['type'], true> = {
   attack: true,
   searchTreasure: true,
   searchTraps: true,
+  searchSecretDoors: true,
   disarmTrap: true,
   endTurn: true,
   resolveMonster: true,

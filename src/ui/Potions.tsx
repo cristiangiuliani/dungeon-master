@@ -11,6 +11,7 @@ import {
   itemReceivers,
   reachableDrops,
   selfHealSpells,
+  twoAttacksError,
 } from '../engine/game'
 import type { PotionStats } from '../engine/rules'
 import styles from './GamePanel.module.css'
@@ -23,6 +24,7 @@ const HEAL_VALUES = [1, 2, 3, 4, 5, 6]
 /** Whether the hero may drink this potion now: while a hero is dying, only they can, and only to heal. */
 function canDrink(state: GameState, hero: HeroState, potion: PotionStats): boolean {
   if (!isInDungeon(hero) || isQuestOver(state)) return false
+  if (potion.effect.kind === 'twoAttacks' && twoAttacksError(state, hero.id)) return false
   const dying = state.pendingDeath
   return !dying || (dying.heroId === hero.id && potion.effect.kind === 'heal')
 }

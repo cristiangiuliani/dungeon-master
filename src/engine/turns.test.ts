@@ -120,7 +120,20 @@ describe('monster turn', () => {
     expect(applyAction(state, { type: 'resolveMonster', damage: 1 }).ok).toBe(false)
   })
 
-  it('monsters do not walk through or stop on other monsters', () => {
+  it('monsters pass through other monsters', () => {
+    // Rubble on C2: the second orc reaches the free square on A2 only through the first.
+    const setup = setupWith({ monsters: [orc('first', 1, 0), orc('second', 2, 0)], blocked: [{ x: 2, y: 1 }] })
+    const next = apply(play(setup, [{ type: 'endTurn' }]), { type: 'resolveMonster', damage: 0 }).state
+    expect(next.monsterPlan).toMatchObject({ monsterId: 'second', to: { x: 0, y: 1 }, targetHeroId: 'h1' })
+  })
+
+  it('a monster whose move would end on another monster stops on the free square closest to its target', () => {
+    const setup = setupWith({ monsters: [orc('first', 1, 0), orc('second', 4, 0)], blocked: [{ x: 2, y: 1 }] })
+    const next = apply(play(setup, [{ type: 'endTurn' }]), { type: 'resolveMonster', damage: 0 }).state
+    expect(next.monsterPlan).toMatchObject({ monsterId: 'second', to: { x: 2, y: 0 }, targetHeroId: null })
+  })
+
+  it('monsters do not stop on other monsters', () => {
     // The first orc takes the only free square next to the hero on row 0;
     // the second would need 5 steps to reach the other free side (A2), so it only approaches.
     const state = play(setupWith({ monsters: [orc('first', 2, 0), orc('second', 4, 0)] }), [{ type: 'endTurn' }])
@@ -136,6 +149,24 @@ describe('monster turn', () => {
     const state = play(setup, [{ type: 'endTurn' }])
     const next = apply(state, { type: 'resolveMonster', damage: 0 }).state
     expect(next.monsterPlan).toMatchObject({ monsterId: 'second', to: { x: 2, y: 0 }, targetHeroId: null })
+  })
+
+  it('monsters do not pass through heroes', () => {
+    // Rubble on B2 and A3: the only way to the free square next to h1 (A2) is through h2 on B1.
+    const blocked = [{ x: 1, y: 1 }, { x: 0, y: 2 }]
+    const setup = setupWith({ monsters: [orc('first', 2, 0), orc('second', 3, 0)], blocked }, 2)
+    const start = play(setup, [{ type: 'endTurn' }, { type: 'endTurn' }])
+    expect(start.monsterPlan).toMatchObject({ monsterId: 'first', to: { x: 2, y: 0 }, targetHeroId: 'h2' })
+    const next = apply(start, { type: 'resolveMonster', damage: 0 }).state
+    // The second orc can neither attack nor get closer, so it is skipped.
+    expect(next.phase).toBe('heroes')
+    expect(monster(next, 'second').position).toEqual({ x: 3, y: 0 })
+  })
+
+  it('furniture blocks monsters', () => {
+    const chest = { id: 'chest', type: 'chest', at: { x: 1, y: 0 }, width: 1, height: 1 }
+    const state = play(setupWith({ monsters: [orc('orc', 2, 0)], furniture: [chest] }), [{ type: 'endTurn' }])
+    expect(state.monsterPlan).toMatchObject({ to: { x: 0, y: 1 }, targetHeroId: 'h1' })
   })
 
   it('monsters not yet revealed do not act', () => {

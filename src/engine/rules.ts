@@ -68,9 +68,10 @@ export interface SpellStats {
 /**
  * What drinking a potion does in the app:
  * - heal: the players roll with the physical dice and enter the body points healed (capped at the class maximum);
+ * - twoAttacks: the hero's attack this turn is two attacks (Heroic Brew);
  * - reminder: an effect the players keep track of (see the potion's description).
  */
-export type PotionEffect = { readonly kind: 'heal' } | { readonly kind: 'reminder' }
+export type PotionEffect = { readonly kind: 'heal' } | { readonly kind: 'twoAttacks' } | { readonly kind: 'reminder' }
 
 /** A potion, recognised among a hero's items by its name. */
 export interface PotionStats {

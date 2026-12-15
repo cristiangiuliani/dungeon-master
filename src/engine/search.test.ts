@@ -4,6 +4,7 @@ import {
   disarmMethod,
   fallingBlockExits,
   jumpOptions,
+  secretDoorSearchError,
   type GameAction,
   type GameSetup,
   type GameState,
@@ -189,14 +190,47 @@ describe('hearth and cupboard', () => {
 })
 
 describe('trap and secret door search', () => {
-  it('reveals the traps and secret doors of the room; a secret door found is placed closed', () => {
+  it('are two separate actions: one finds the traps, the other the secret doors, placed closed', () => {
     const secret = { id: 'secret', a: { x: 3, y: 2 }, b: { x: 4, y: 2 }, secret: true }
     const setup = setupWith({ doors: [roomDoor, secret], traps: [{ id: 'pit', type: 'pit', at: { x: 1, y: 3 } }] })
-    const { state, events } = apply(play(setup, intoRoomA), { type: 'searchTraps' })
-    expect(events).toContainEqual({ type: 'searchResult', heroId: 'h1', trapIds: ['pit'], doorIds: ['secret'] })
-    expect(state.discoveredTraps.has('pit')).toBe(true)
-    expect(state.revealedDoors.has('secret')).toBe(true)
-    expect(state.openDoors.has('secret')).toBe(false)
+    const { state: traps, events } = apply(play(setup, intoRoomA), { type: 'searchTraps' })
+    expect(events).toContainEqual({ type: 'searchResult', heroId: 'h1', lookedFor: 'traps', trapIds: ['pit'], doorIds: [] })
+    expect(traps.discoveredTraps.has('pit')).toBe(true)
+    expect(traps.revealedDoors.has('secret')).toBe(false)
+    expect(applyAction(traps, { type: 'searchSecretDoors' }).ok).toBe(false)
+
+    const nextTurn = apply(traps, { type: 'endTurn' }).state
+    const { state: doors, events: found } = apply(nextTurn, { type: 'searchSecretDoors' })
+    expect(found).toContainEqual({ type: 'searchResult', heroId: 'h1', lookedFor: 'secretDoors', trapIds: [], doorIds: ['secret'] })
+    expect(doors.revealedDoors.has('secret')).toBe(true)
+    expect(doors.openDoors.has('secret')).toBe(false)
+  })
+
+  it('each hero searches an area once for traps and once for secret doors', () => {
+    const searched = play(setupWith(), [{ type: 'searchTraps' }, { type: 'endTurn' }])
+    expect(trapSearchError(searched)).toMatch(/already searched here for traps/)
+    expect(secretDoorSearchError(searched)).toBeNull()
+    const both = play(setupWith(), [{ type: 'searchTraps' }, { type: 'endTurn' }, { type: 'searchSecretDoors' }, { type: 'endTurn' }])
+    expect(secretDoorSearchError(both)).toMatch(/already searched here for secret doors/)
+  })
+
+  it('a trap found in a piece of furniture still springs on a treasure search until it is disarmed', () => {
+    const setup = setupWith({
+      doors: [roomDoor],
+      furniture: [{ id: 'chest', type: 'chest', at: { x: 1, y: 2 }, width: 1, height: 1 }],
+      traps: [{ id: 'needle', type: 'spear', furnitureId: 'chest' }],
+    })
+    const found = play(setup, [...intoRoomA, { type: 'searchTraps' }, { type: 'endTurn' }])
+    expect(found.discoveredTraps.has('needle')).toBe(true)
+    const { events } = apply(found, { type: 'searchTreasure' })
+    expect(events).toContainEqual({ type: 'trapSprung', trapId: 'needle', heroId: 'h1' })
+  })
+
+  it('a later search finds again a trap already known and not disarmed', () => {
+    const setup = setupWith({ traps: [{ id: 'pit', type: 'pit', at: { x: 5, y: 0 } }] }, 2)
+    const first = play(setup, [{ type: 'searchTraps' }, { type: 'endTurn' }])
+    const { events } = apply(first, { type: 'searchTraps' })
+    expect(events).toContainEqual({ type: 'searchResult', heroId: 'h2', lookedFor: 'traps', trapIds: ['pit'], doorIds: [] })
   })
 
   it('in a corridor, searches the squares the hero can see', () => {

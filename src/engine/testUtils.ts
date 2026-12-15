@@ -61,6 +61,7 @@ export const TEST_RULES: RulesPack = {
   potions: [
     { id: 'healing', name: 'Healing potion', effect: { kind: 'heal' } },
     { id: 'strength', name: 'Strength potion', effect: { kind: 'reminder' } },
+    { id: 'brew', name: 'Brew', effect: { kind: 'twoAttacks' } },
   ],
   weapons: [
     { id: 'sword', name: 'Sword', attack: 3 },

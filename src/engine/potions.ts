@@ -47,6 +47,12 @@ export function drinkPotion(state: GameState, heroId: string, item: string, heal
   if (dying && dying.heroId !== heroId) return fail('Only the dying hero can act now')
   if (dying && potion.effect.kind !== 'heal') return fail('Only a healing potion can save the hero')
 
+  const twoAttacks = potion.effect.kind === 'twoAttacks'
+  if (twoAttacks) {
+    const error = twoAttacksError(state, heroId)
+    if (error) return fail(error)
+  }
+
   const heals = potion.effect.kind === 'heal'
   if (heals && (healed === undefined || !Number.isInteger(healed) || healed < 1)) {
     return fail('Enter the body points healed, rolled with the dice')
@@ -57,7 +63,17 @@ export function drinkPotion(state: GameState, heroId: string, item: string, heal
   const heroes = state.heroes.map((h) => (h.id === heroId ? { ...h, body, items: withoutOne(h.items, item) } : h))
   const pendingDeath = dying && body > 0 ? null : state.pendingDeath
   const event: GameEvent = heals ? { type: 'potionDrunk', heroId, item, body: healed } : { type: 'potionDrunk', heroId, item }
-  return succeed({ ...state, heroes, pendingDeath }, [event])
+  const heroTurn = twoAttacks ? { ...state.heroTurn, twoAttacks: 'ready' as const } : state.heroTurn
+  return succeed({ ...state, heroes, pendingDeath, heroTurn }, [event])
+}
+
+/** A Heroic Brew works on this turn's attack, so it is drunk in the hero's own turn, before the action. */
+export function twoAttacksError(state: GameState, heroId: string): string | null {
+  const error = heroPhaseError(state)
+  if (error) return error
+  if (state.activeHeroId !== heroId || state.heroTurn.acted) return "This potion is drunk in the hero's own turn, before the action"
+  if (state.heroTurn.twoAttacks) return 'This hero already has two attacks this turn'
+  return null
 }
 
 /** Next to a revealed, living monster, with no wall in between. */
@@ -101,9 +117,13 @@ export function giveItem(state: GameState, toHeroId: string, item: string): Acti
 // Wounds and death
 // ---------------------------------------------------------------------------
 
-/** A hero at 0 body points can heal with a spell only in their own turn, before acting. */
+/**
+ * The healing spells a hero at 0 body points can save themself with: at any time outside their own
+ * turn (wounded by a monster), but in their own turn only before acting (decided with the user).
+ */
 export function selfHealSpells(state: GameState, hero: HeroState) {
-  if (state.phase !== 'heroes' || state.activeHeroId !== hero.id || state.heroTurn.acted) return []
+  const ownTurn = state.phase === 'heroes' && state.activeHeroId === hero.id
+  if (ownTurn && state.heroTurn.acted) return []
   return heroSpells(state, hero).filter((s) => s.effect.kind === 'heal' && !isSpellCast(state, hero.id, s.id))
 }
 

@@ -193,7 +193,7 @@ describe('doors and reveal', () => {
 })
 
 describe('undo and replay', () => {
-  it('allows undoing the last action only if it revealed and triggered nothing', () => {
+  it('allows undoing the last action only if it showed nothing hidden', () => {
     const quiet = { action: { type: 'step', to: { x: 1, y: 0 } } as const, events: [] }
     const trap = { ...quiet, events: [{ type: 'trapSprung', trapId: 't', heroId: 'h1' } as const] }
     const reveal = {
@@ -206,6 +206,16 @@ describe('undo and replay', () => {
     expect(canUndoLast([trap])).toBe(false)
     expect(canUndoLast([reveal])).toBe(false)
     expect(canUndoLast([])).toBe(false)
+
+    const search = (trapIds: string[], doorIds: string[]) => ({
+      action: { type: 'searchTraps' } as const,
+      events: [{ type: 'searchResult', heroId: 'h1', lookedFor: 'traps', trapIds, doorIds } as const],
+    })
+    expect(canUndoLast([search([], [])])).toBe(true)
+    expect(canUndoLast([search(['t'], [])])).toBe(false)
+    expect(canUndoLast([search([], ['d'])])).toBe(false)
+    expect(canUndoLast([{ ...quiet, events: [{ type: 'treasureFound', heroId: 'h1', treasureId: 't' }] }])).toBe(false)
+    expect(canUndoLast([{ ...quiet, events: [{ type: 'noteShown', noteId: 'n' }] }])).toBe(false)
   })
 
   it('replaying the log rebuilds the same state', () => {

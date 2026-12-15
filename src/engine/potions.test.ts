@@ -12,6 +12,7 @@ import type { Quest } from './quest'
 import { play, setupWith } from './testUtils'
 
 const orc = (id: string, x: number, y: number) => ({ id, type: 'orc', at: { x, y } })
+const ogre = (id: string, x: number, y: number) => ({ id, type: 'ogre', at: { x, y } })
 const hero = (state: GameState, id: string) => state.heroes.find((h) => h.id === id)!
 const mage: HeroSetup = { id: 'mage', name: 'Mage', heroClass: 'mage', spellElements: ['earth', 'fire'] }
 
@@ -80,6 +81,54 @@ describe('potions', () => {
   })
 })
 
+describe('Heroic Brew', () => {
+  const twoOgres = setupWith({ monsters: [ogre('near', 0, 1), ogre('far', 2, 0)] })
+  const drunk = () => apply(carrying(play(twoOgres, []), 'h1', ['Brew', 'Brew']), { type: 'drinkPotion', heroId: 'h1', item: 'Brew' }).state
+  const hit = (monsterId: string): GameAction => ({ type: 'attack', monsterId, damage: 1 })
+
+  it('the action of the turn is two attacks', () => {
+    const first = apply(drunk(), hit('near')).state
+    expect(applyAction(first, { type: 'searchTraps' }).ok).toBe(false)
+    const second = apply(first, hit('near')).state
+    expect(second.monsters[0].body).toBe(1)
+    expect(applyAction(second, hit('near')).ok).toBe(false)
+  })
+
+  it('the two attacks may be on two monsters, with different weapons', () => {
+    const armed = carrying(drunk(), 'h1', ['Sword', 'Dagger'])
+    const first = apply(armed, { type: 'attack', monsterId: 'near', damage: 1, weapon: 'Sword' }).state
+    const second = apply(first, { type: 'attack', monsterId: 'far', damage: 1, weapon: 'Dagger' }).state
+    expect(second.monsters.map((m) => m.body)).toEqual([2, 2])
+  })
+
+  it('both attacks can be made after moving', () => {
+    const moved = [{ type: 'startMovement', points: 1 }, { type: 'step', to: { x: 1, y: 0 } }, { type: 'endMovement' }] as const
+    const there = moved.reduce<GameState>((state, action) => apply(state, action).state, drunk())
+    expect(apply(apply(there, hit('far')).state, hit('far')).state.monsters[1].body).toBe(1)
+  })
+
+  it('moving after the first attack gives up the second', () => {
+    const first = apply(drunk(), hit('near')).state
+    const moved = apply(apply(first, { type: 'startMovement', points: 1 }).state, { type: 'endMovement' }).state
+    expect(applyAction(moved, hit('near')).ok).toBe(false)
+  })
+
+  it('lasts for this turn only', () => {
+    const start = carrying(play(setupWith({ monsters: [ogre('near', 0, 1)] }, 2), []), 'h1', ['Brew'])
+    const next = apply(apply(start, { type: 'drinkPotion', heroId: 'h1', item: 'Brew' }).state, { type: 'endTurn' }).state
+    expect(next.heroTurn).toEqual({ moved: false, acted: false })
+  })
+
+  it("is drunk in the hero's own turn, before the action, and not twice", () => {
+    const drink = (heroId: string): GameAction => ({ type: 'drinkPotion', heroId, item: 'Brew' })
+    expect(applyAction(drunk(), drink('h1')).ok).toBe(false)
+    const acted = carrying(play(twoOgres, [hit('near')]), 'h1', ['Brew'])
+    expect(applyAction(acted, drink('h1')).ok).toBe(false)
+    const notTheirTurn = carrying(play(setupWith({}, 2), []), 'h2', ['Brew'])
+    expect(applyAction(notTheirTurn, drink('h2')).ok).toBe(false)
+  })
+})
+
 describe('death', () => {
   it('a hero at 0 body points with a healing potion can drink it and play goes on', () => {
     const start = carrying(play(setupWith({ monsters: [orc('orc', 1, 0)] }), [{ type: 'endTurn' }]), 'h1', ['Healing potion'])
@@ -134,11 +183,26 @@ describe('death', () => {
     expect(state.round).toBe(2)
   })
 
-  it('a caster who has already acted cannot heal with a spell at 0 body points', () => {
-    const setup = withParty([mage], { monsters: [orc('orc', 1, 0)] })
-    const start = play(setup, [{ type: 'endTurn' }])
-    const { state } = apply(start, { type: 'resolveMonster', damage: 4 })
+  it('a caster who has already acted in their own turn cannot heal with a spell at 0 body points', () => {
+    const setup = withParty([mage], { traps: [{ id: 't1', type: 'spear', at: { x: 1, y: 0 } }] })
+    const sprung = play(setup, [{ type: 'searchSecretDoors' }, { type: 'startMovement', points: 3 }, { type: 'step', to: { x: 1, y: 0 } }])
+    const { state } = apply(sprung, { type: 'resolveTrap', damage: 4 })
     expect(hero(state, 'mage').dead).toBe(true)
+  })
+
+  it("a caster brought to 0 in the monsters' turn can heal with a spell, even if they acted and are not the active hero", () => {
+    const fighter = { id: 'h2', name: 'h2', heroClass: 'hero' }
+    const setup = withParty([mage, fighter], { monsters: [orc('orc', 0, 4)] })
+    const flame: GameAction = { type: 'castSpell', spellId: 'flame', target: { kind: 'monster', monsterId: 'orc' }, damage: 0 }
+    const start = play(setup, [flame, { type: 'endTurn' }, { type: 'endTurn' }])
+    expect(start.activeHeroId).toBe('h2')
+    expect(start.monsterPlan?.targetHeroId).toBe('mage')
+    const dying = apply(start, { type: 'resolveMonster', damage: 4 }).state
+    expect(dying.pendingDeath).toEqual({ heroId: 'mage', resume: 'nextMonster' })
+    const { state } = apply(dying, { type: 'castSpell', spellId: 'heal', target: { kind: 'hero', heroId: 'mage' } })
+    expect(hero(state, 'mage')).toMatchObject({ body: 3, dead: false })
+    expect(state.castSpells.has('mage|heal')).toBe(true)
+    expect(state).toMatchObject({ phase: 'heroes', round: 2, activeHeroId: 'mage', heroTurn: { acted: false } })
   })
 })
 

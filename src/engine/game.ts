@@ -6,7 +6,7 @@ import { endQuestIfEmpty, followQuest } from './questFlow'
 import { type ActionResult, fail, succeed } from './result'
 import { updateReveal } from './reveal'
 import { heroClassStats, monsterStats, trapStats } from './rules'
-import { disarmTrap, searchTraps, searchTreasure } from './search'
+import { disarmTrap, searchSecretDoors, searchTraps, searchTreasure } from './search'
 import { acceptDeath, drinkPotion, giveItem, pickUp, woundHero } from './potions'
 import { castSpell } from './spells'
 import { attack, attackOptions, startingItems } from './weapons'
@@ -17,6 +17,7 @@ import {
   type GameSetup,
   type GameState,
   heroAt,
+  type HeroTurn,
   hurtMonster,
   heroPhaseError,
   isArmed,
@@ -43,10 +44,11 @@ export {
   treasureSearchDrawsTwo,
   treasureSearchNeedsCard,
   searchArea,
+  secretDoorSearchError,
   trapSearchError,
   treasureSearchError,
 } from './search'
-export { heroPotions, itemReceivers, reachableDrops, selfHealSpells } from './potions'
+export { heroPotions, itemReceivers, reachableDrops, selfHealSpells, twoAttacksError } from './potions'
 export { attackOptions, heroWeapons, type AttackOption } from './weapons'
 export { castableSpells, heroSpells, inLineOfFire, isSpellCast, spellNeedsDamage, spellTargets } from './spells'
 
@@ -107,6 +109,7 @@ export function createGame(original: GameSetup): { state: GameState; events: Gam
     treasureSearches: new Set(),
     cupboardsDrawn: new Set(),
     trapSearches: new Set(),
+    doorSearches: new Set(),
     wanderingCount: 0,
     castSpells: new Set(),
     stunnedMonsters: new Set(),
@@ -196,6 +199,8 @@ function reduce(state: GameState, action: GameAction): ActionResult {
       return searchTreasure(state, action)
     case 'searchTraps':
       return searchTraps(state)
+    case 'searchSecretDoors':
+      return searchSecretDoors(state)
     case 'disarmTrap':
       return disarmTrap(state, action.trapId, action.success)
     case 'castSpell':
@@ -248,8 +253,11 @@ function startMovement(state: GameState, points: number): ActionResult {
   const through = state.nextMovement.get(hero.id)
   const nextMovement = new Map(state.nextMovement)
   nextMovement.delete(hero.id)
+  // The two attacks of a Heroic Brew are one action: moving after the first gives up the second.
+  const heroTurn: HeroTurn =
+    state.heroTurn.twoAttacks === 'second' ? { moved: state.heroTurn.moved, acted: true } : state.heroTurn
   const movement = { heroId: hero.id, points, path: [hero.position], stoppedByTrap: false, ...(through && { through }) }
-  if (!hero.outside) return succeed({ ...state, nextMovement, movement })
+  if (!hero.outside) return succeed({ ...state, nextMovement, heroTurn, movement })
 
   // Coming in through the entrance door: the first step lands on the square inside it. A monster
   // there cannot be crossed, so the hero waits; a teammate there can be passed with a second point.
@@ -745,12 +753,26 @@ export function attackableMonsters(state: GameState): MonsterState[] {
 }
 
 /**
- * The last action can be undone (to fix input mistakes) only if it revealed nothing and
- * sprang no trap: undoing must never let players peek at hidden things.
+ * The last action can be undone (to fix input mistakes) only if it showed nothing hidden: undoing
+ * must never let players peek (decided with the user).
  */
 export function canUndoLast(history: readonly HistoryEntry[]): boolean {
   const last = history[history.length - 1]
-  return !!last && !last.events.some((e) => e.type === 'revealed' || e.type === 'trapSprung')
+  return !!last && !last.events.some(showsHidden)
+}
+
+function showsHidden(event: GameEvent): boolean {
+  switch (event.type) {
+    case 'revealed':
+    case 'trapSprung':
+    case 'treasureFound':
+    case 'noteShown':
+      return true
+    case 'searchResult':
+      return event.trapIds.length > 0 || event.doorIds.length > 0
+    default:
+      return false
+  }
 }
 
 /** Revealed, closed doors next to the active hero. */

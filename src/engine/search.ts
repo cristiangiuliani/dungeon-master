@@ -58,7 +58,7 @@ export function monstersInSight(state: GameState, hero: HeroState): MonsterState
   )
 }
 
-/** Searching for traps and secret doors needs no monster in sight. */
+/** Searching for traps or for secret doors needs no monster in sight. */
 function searchError(state: GameState): string | null {
   const error = actionError(state)
   if (error) return error
@@ -292,12 +292,22 @@ function nearestFreeSquares(state: GameState, from: Coord): Coord[] {
 // Traps and secret doors
 // ---------------------------------------------------------------------------
 
+// Two separate actions, each once per hero per area (First Light, decided with the user).
+
 export function trapSearchError(state: GameState): string | null {
   const error = searchError(state)
   if (error) return error
   const hero = activeHero(state)
-  if (state.trapSearches.has(`${hero.id}|${searchArea(state, hero).key}`)) {
-    return 'This hero has already searched here for traps and secret doors'
+  if (state.trapSearches.has(`${hero.id}|${searchArea(state, hero).key}`)) return 'This hero has already searched here for traps'
+  return null
+}
+
+export function secretDoorSearchError(state: GameState): string | null {
+  const error = searchError(state)
+  if (error) return error
+  const hero = activeHero(state)
+  if (state.doorSearches.has(`${hero.id}|${searchArea(state, hero).key}`)) {
+    return 'This hero has already searched here for secret doors'
   }
   return null
 }
@@ -310,8 +320,9 @@ export function searchTraps(state: GameState): ActionResult {
   const { quest } = state.setup
   const inArea = (c: Coord) => area.squares.some((s) => sameSquare(s, c))
 
+  // Traps already known are found again: the map does not show them, and they can still spring.
   const trapIds = quest.traps
-    .filter((t) => isArmed(state, t.id) && !state.discoveredTraps.has(t.id))
+    .filter((t) => isArmed(state, t.id))
     .filter((t) => {
       if (t.at) return inArea(t.at)
       const furniture = quest.furniture.find((f) => f.id === t.furnitureId)
@@ -319,20 +330,37 @@ export function searchTraps(state: GameState): ActionResult {
     })
     .map((t) => t.id)
 
-  const doorIds = quest.doors
+  return succeed(
+    {
+      ...state,
+      trapSearches: new Set(state.trapSearches).add(`${hero.id}|${area.key}`),
+      discoveredTraps: new Set([...state.discoveredTraps, ...trapIds]),
+      heroTurn: { ...state.heroTurn, acted: true },
+    },
+    [{ type: 'searchResult', heroId: hero.id, lookedFor: 'traps', trapIds, doorIds: [] }],
+  )
+}
+
+export function searchSecretDoors(state: GameState): ActionResult {
+  const error = secretDoorSearchError(state)
+  if (error) return fail(error)
+  const hero = activeHero(state)
+  const area = searchArea(state, hero)
+  const inArea = (c: Coord) => area.squares.some((s) => sameSquare(s, c))
+
+  const doorIds = state.setup.quest.doors
     .filter((d) => d.secret && !state.revealedDoors.has(d.id) && (inArea(d.a) || inArea(d.b)))
     .map((d) => d.id)
 
   return succeed(
     {
       ...state,
-      trapSearches: new Set(state.trapSearches).add(`${hero.id}|${area.key}`),
-      discoveredTraps: new Set([...state.discoveredTraps, ...trapIds]),
+      doorSearches: new Set(state.doorSearches).add(`${hero.id}|${area.key}`),
       // A secret door found is placed closed: the heroes open it like any other door.
       revealedDoors: new Set([...state.revealedDoors, ...doorIds]),
       heroTurn: { ...state.heroTurn, acted: true },
     },
-    [{ type: 'searchResult', heroId: hero.id, trapIds, doorIds }],
+    [{ type: 'searchResult', heroId: hero.id, lookedFor: 'secretDoors', trapIds: [], doorIds }],
   )
 }
 

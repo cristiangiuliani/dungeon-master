@@ -184,7 +184,7 @@ export const POTIONS: readonly PotionType[] = [
   {
     id: 'heroicBrew',
     name: 'Heroic Brew',
-    effect: { kind: 'reminder' },
+    effect: { kind: 'twoAttacks' },
     description: 'Drink it before attacking: two attacks instead of one this turn.',
   },
 ]

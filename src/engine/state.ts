@@ -78,6 +78,11 @@ export interface MovementPowers {
 export interface HeroTurn {
   readonly moved: boolean
   readonly acted: boolean
+  /**
+   * Heroic Brew: the attack of this turn is two attacks. 'ready' once drunk, 'second' when the first
+   * attack is made and the other is still to come.
+   */
+  readonly twoAttacks?: 'ready' | 'second'
 }
 
 /** The app's instruction for one monster: where to move it and whom it attacks. */
@@ -145,8 +150,10 @@ export interface GameState {
   readonly treasureSearches: ReadonlySet<string>
   /** Rooms whose cupboard has already given its extra treasure card (sly storage). */
   readonly cupboardsDrawn: ReadonlySet<string>
-  /** `${heroId}|${areaKey}` of trap and secret door searches already made. */
+  /** `${heroId}|${areaKey}` of trap searches already made. */
   readonly trapSearches: ReadonlySet<string>
+  /** `${heroId}|${areaKey}` of secret door searches already made. */
+  readonly doorSearches: ReadonlySet<string>
   /** Wandering monsters placed so far (used for their ids). */
   readonly wanderingCount: number
   /** `${heroId}|${spellId}` of spells already cast in this quest. */
@@ -187,6 +194,7 @@ export type GameAction =
    */
   | { readonly type: 'searchTreasure'; readonly draw?: TreasureDraw; readonly secondDraw?: TreasureDraw; readonly hearth?: boolean }
   | { readonly type: 'searchTraps' }
+  | { readonly type: 'searchSecretDoors' }
   /** `success` is the roll result: heroes without tools fail on a skull, those who disarm without tools (the Dwarf) on a black shield. */
   | { readonly type: 'disarmTrap'; readonly trapId: string; readonly success: boolean }
   | { readonly type: 'endTurn' }
@@ -265,6 +273,7 @@ export type GameEvent =
   | {
       readonly type: 'searchResult'
       readonly heroId: string
+      readonly lookedFor: 'traps' | 'secretDoors'
       readonly trapIds: readonly string[]
       readonly doorIds: readonly string[]
     }
@@ -401,4 +410,9 @@ export function actionError(state: GameState): string | null {
   if (state.movement) return 'Finish the movement first'
   if (state.heroTurn.acted) return 'This hero has already acted this turn'
   return null
+}
+
+/** Like actionError, for an attack: the second attack of a Heroic Brew comes after the action. */
+export function attackError(state: GameState): string | null {
+  return state.heroTurn.twoAttacks === 'second' ? heroPhaseError(state) : actionError(state)
 }

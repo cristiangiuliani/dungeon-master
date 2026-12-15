@@ -107,8 +107,10 @@ describe('log upgrades to the First Light rules', () => {
   it('a secret door found is opened by hand before stepping through it', () => {
     const secret = { id: 'secret', a: { x: 2, y: 1 }, b: { x: 2, y: 2 }, secret: true }
     const setup = setupWith({ doors: [secret] })
+    // Real old logs found the door with searchTraps, which now finds traps only: such games are
+    // deleted, not upgraded (DESIGN.md, Technical choices). This checks the door step alone.
     const oldLog: GameAction[] = [
-      { type: 'searchTraps' },
+      { type: 'searchSecretDoors' },
       { type: 'endTurn' },
       { type: 'startMovement', points: 4 },
       ...[{ x: 0, y: 1 }, { x: 1, y: 1 }, { x: 2, y: 1 }, { x: 2, y: 2 }].map((to): GameAction => ({ type: 'step', to })),

@@ -304,7 +304,7 @@ function EventList({ state, events }: { state: GameState; events: readonly GameE
             return `Secret door between ${squareLabel(door.a)} and ${squareLabel(door.b)}: place it (closed)`
           }),
         ]
-        if (found.length === 0) lines.push({ key: 'search-none', text: 'No traps or secret doors found.' })
+        if (found.length === 0) lines.push({ key: 'search-none', text: event.lookedFor === 'traps' ? 'No traps found.' : 'No secret doors found.' })
         found.forEach((text, i) => lines.push({ key: `search-${i}`, text, alert: true }))
         break
       }

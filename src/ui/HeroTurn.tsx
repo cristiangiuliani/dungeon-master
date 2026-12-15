@@ -5,6 +5,7 @@ import { monsterStats } from '../engine/rules'
 import {
   actionError,
   activeHero,
+  attackError,
   type AttackOption,
   attackOptions,
   castableSpells,
@@ -25,6 +26,7 @@ import {
   treasureSearchDrawsTwo,
   treasureSearchNeedsCard,
   unthreatenedPoints,
+  secretDoorSearchError,
   stepsLeft,
   trapSearchError,
   type TreasureDraw,
@@ -190,8 +192,10 @@ type ActionMode =
 function Action({ state, dispatch }: { state: GameState; dispatch: Dispatch }) {
   const [mode, setMode] = useState<ActionMode>(null)
 
-  if (state.heroTurn.acted) return <p className={styles.done}>Action done</p>
-  const error = actionError(state)
+  // With a Heroic Brew the first attack leaves a second one to make.
+  const secondAttack = state.heroTurn.twoAttacks === 'second'
+  if (state.heroTurn.acted && !secondAttack) return <p className={styles.done}>Action done</p>
+  const error = secondAttack ? attackError(state) : actionError(state)
   if (error) return <p className={styles.hint}>{error}</p>
 
   const run = (action: GameAction) => {
@@ -257,11 +261,33 @@ function Action({ state, dispatch }: { state: GameState; dispatch: Dispatch }) {
 
   const options = attackOptions(state)
   const monsters = state.monsters.filter((m) => options.some((o) => o.monsterId === m.id))
+  const attackButtons = monsters.map((m) => (
+    <button key={m.id} type="button" onClick={() => setMode({ kind: 'attack', monsterId: m.id })}>
+      Attack the {monsterName(m)}
+      {options.every((o) => o.monsterId !== m.id || o.ranged) ? ' (from a distance)' : ''}
+    </button>
+  ))
+
+  if (secondAttack) {
+    return (
+      <div className={styles.column}>
+        <p className={styles.hint}>
+          {monsters.length > 0
+            ? 'Second attack: choose the monster.'
+            : 'A second attack is left, but there is no monster to attack.'}
+          {state.heroTurn.moved ? '' : ' Moving now gives it up.'}
+        </p>
+        {attackButtons}
+      </div>
+    )
+  }
+
   const spells = castableSpells(state)
   const traps = disarmableTraps(state)
   const method = disarmMethod(state)
   const treasureError = treasureSearchError(state)
   const trapError = trapSearchError(state)
+  const doorError = secretDoorSearchError(state)
 
   const searchTreasure = () => {
     // A trapped piece of furniture springs, or a quest treasure is found, before any card is drawn.
@@ -271,12 +297,8 @@ function Action({ state, dispatch }: { state: GameState; dispatch: Dispatch }) {
 
   return (
     <div className={styles.column}>
-      {monsters.map((m) => (
-        <button key={m.id} type="button" onClick={() => setMode({ kind: 'attack', monsterId: m.id })}>
-          Attack the {monsterName(m)}
-          {options.every((o) => o.monsterId !== m.id || o.ranged) ? ' (from a distance)' : ''}
-        </button>
-      ))}
+      {state.heroTurn.twoAttacks === 'ready' && <p className={styles.hint}>Two attacks instead of one this turn.</p>}
+      {attackButtons}
 
       {spells.length > 0 && (
         <button type="button" onClick={() => setMode({ kind: 'spells' })}>
@@ -290,9 +312,14 @@ function Action({ state, dispatch }: { state: GameState; dispatch: Dispatch }) {
       {treasureError && <p className={styles.hint}>{treasureError}</p>}
 
       <button type="button" disabled={trapError !== null} onClick={() => run({ type: 'searchTraps' })}>
-        Search for traps and secret doors
+        Search for traps
       </button>
       {trapError && <p className={styles.hint}>{trapError}</p>}
+
+      <button type="button" disabled={doorError !== null} onClick={() => run({ type: 'searchSecretDoors' })}>
+        Search for secret doors
+      </button>
+      {doorError && doorError !== trapError && <p className={styles.hint}>{doorError}</p>}
 
       {traps.map((t) => (
         <div key={t.id} className={styles.subgroup}>

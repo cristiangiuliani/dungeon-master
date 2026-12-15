@@ -61,9 +61,13 @@ export function castableSpells(state: GameState): SpellStats[] {
   return heroSpells(state, hero).filter((s) => !isSpellCast(state, hero.id, s.id))
 }
 
+/** Who casts now: the active hero, or the hero at 0 body points saving themself, in the monsters' turn too. */
+const casterOf = (state: GameState): HeroState =>
+  state.heroes.find((h) => h.id === state.pendingDeath?.heroId) ?? activeHero(state)
+
 /** Whom (or what) the active hero can cast `spell` on: targets in line of fire, the caster included. */
 export function spellTargets(state: GameState, spell: SpellStats): SpellTarget[] {
-  const caster = activeHero(state).position
+  const caster = casterOf(state).position
   const heroes = (): SpellTarget[] =>
     livingHeroes(state)
       .filter((h) => inLineOfFire(state, caster, h.position))
@@ -113,7 +117,7 @@ const sameTarget = (a: SpellTarget, b: SpellTarget) =>
 export function castSpell(state: GameState, spellId: string, target: SpellTarget, damage: number | undefined): ActionResult {
   const error = state.pendingDeath ? dyingCastError(state, spellId, target) : actionError(state)
   if (error) return fail(error)
-  const hero = activeHero(state)
+  const hero = casterOf(state)
   const spell = heroSpells(state, hero).find((s) => s.id === spellId)
   if (!spell) return fail('The hero does not have this spell')
   if (isSpellCast(state, hero.id, spell.id)) return fail('This spell has already been cast in this quest')
@@ -157,14 +161,15 @@ export function castSpell(state: GameState, spellId: string, target: SpellTarget
 }
 
 /**
- * A hero at 0 body points may save themself with a healing spell, in their own turn and only if
- * they have not acted yet (First Light). Their movement may still be open, stopped by a trap.
+ * A hero at 0 body points may save themself with a healing spell: outside their own turn always, in
+ * their own turn only if they have not acted yet (decided with the user). Their movement may still
+ * be open, stopped by a trap.
  */
 function dyingCastError(state: GameState, spellId: string, target: SpellTarget): string | null {
   const dying = state.pendingDeath!
   const spell = allSpells(state).find((s) => s.id === spellId)
-  if (state.phase !== 'heroes' || state.activeHeroId !== dying.heroId || state.heroTurn.acted) {
-    return 'Only the dying hero can act now, and only with a healing spell in their own turn before acting'
+  if (state.phase === 'heroes' && state.activeHeroId === dying.heroId && state.heroTurn.acted) {
+    return 'A hero who has already acted this turn cannot cast a healing spell'
   }
   if (spell?.effect.kind !== 'heal' || target.kind !== 'hero' || target.heroId !== dying.heroId) {
     return 'The dying hero can only cast a healing spell on themself'
