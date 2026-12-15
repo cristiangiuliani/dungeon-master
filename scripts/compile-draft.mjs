@@ -1,8 +1,8 @@
 // Compiles a quest draft (.questdraft.json) into a quest file (.quest.json) that the app imports
-// with "Import quest files". Used by the generate-quest skill to check and fix drafts.
+// with "Import quest files". Used by the quest-writer agent to check and fix drafts.
 //
 //   npm run quest:compile -- <draft file> [--seed N] [--out <quest file>]
-//   npm run quest:compile -- --board     (the rooms and the types a draft may use)
+//   npm run quest:compile -- --board     (the rooms and types a draft may use, and the voice of its texts)
 //
 // Errors go to stderr with exit code 1, so whoever wrote the draft can fix it and try again.
 import { randomUUID } from 'node:crypto'
@@ -73,7 +73,8 @@ async function compile({ parseQuestDraft, compileDraft }, questToFile, board, ru
   return true
 }
 
-/** What a draft writer needs to know: the same summary the app's "Copy AI prompt" carries. */
-function printBoard(board, { boardSummary }, rules) {
+/** What a draft writer needs to know: the same summary and story voice the app's "Copy AI prompt" carries. */
+function printBoard(board, { boardSummary, STORY_VOICE }, rules) {
   console.log(boardSummary({ board, monsters: rules.MONSTER_TYPES, traps: rules.TRAP_TYPES, furniture: rules.FURNITURE_TYPES }))
+  console.log(`\n${STORY_VOICE}`)
 }

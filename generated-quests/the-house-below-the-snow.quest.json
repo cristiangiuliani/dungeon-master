@@ -1,0 +1,511 @@
+{
+  "format": "dungeon-master-quest",
+  "version": 1,
+  "quest": {
+    "id": "d24e0208-6c3a-4e91-919a-7b1c1a88339f",
+    "title": "The House Below the Snow",
+    "stairs": {
+      "x": 12,
+      "y": 17
+    },
+    "doors": [
+      {
+        "id": "door-1",
+        "a": {
+          "x": 14,
+          "y": 18
+        },
+        "b": {
+          "x": 14,
+          "y": 17
+        }
+      },
+      {
+        "id": "door-2",
+        "a": {
+          "x": 17,
+          "y": 13
+        },
+        "b": {
+          "x": 17,
+          "y": 12
+        }
+      },
+      {
+        "id": "door-3",
+        "a": {
+          "x": 17,
+          "y": 16
+        },
+        "b": {
+          "x": 18,
+          "y": 16
+        }
+      },
+      {
+        "id": "door-4",
+        "a": {
+          "x": 20,
+          "y": 15
+        },
+        "b": {
+          "x": 21,
+          "y": 15
+        }
+      },
+      {
+        "id": "door-5",
+        "a": {
+          "x": 19,
+          "y": 13
+        },
+        "b": {
+          "x": 19,
+          "y": 14
+        },
+        "secret": true
+      }
+    ],
+    "monsters": [
+      {
+        "id": "zombie-1",
+        "type": "zombie",
+        "at": {
+          "x": 14,
+          "y": 16
+        }
+      },
+      {
+        "id": "zombie-2",
+        "type": "zombie",
+        "at": {
+          "x": 14,
+          "y": 15
+        }
+      },
+      {
+        "id": "skeleton-1",
+        "type": "skeleton",
+        "at": {
+          "x": 15,
+          "y": 17
+        }
+      },
+      {
+        "id": "skeleton-2",
+        "type": "skeleton",
+        "at": {
+          "x": 17,
+          "y": 15
+        }
+      },
+      {
+        "id": "zombie-3",
+        "type": "zombie",
+        "at": {
+          "x": 20,
+          "y": 12
+        }
+      },
+      {
+        "id": "zombie-4",
+        "type": "zombie",
+        "at": {
+          "x": 19,
+          "y": 11
+        }
+      },
+      {
+        "id": "mummy-1",
+        "type": "mummy",
+        "at": {
+          "x": 17,
+          "y": 10
+        }
+      },
+      {
+        "id": "skeleton-3",
+        "type": "skeleton",
+        "at": {
+          "x": 19,
+          "y": 16
+        }
+      },
+      {
+        "id": "skeleton-4",
+        "type": "skeleton",
+        "at": {
+          "x": 20,
+          "y": 14
+        }
+      },
+      {
+        "id": "mummy-2",
+        "type": "mummy",
+        "at": {
+          "x": 24,
+          "y": 17
+        }
+      },
+      {
+        "id": "gargoyle-1",
+        "type": "gargoyle",
+        "at": {
+          "x": 23,
+          "y": 15
+        }
+      },
+      {
+        "id": "zombie-5",
+        "type": "zombie",
+        "at": {
+          "x": 23,
+          "y": 14
+        }
+      },
+      {
+        "id": "zombie-6",
+        "type": "zombie",
+        "at": {
+          "x": 21,
+          "y": 17
+        }
+      },
+      {
+        "id": "skeleton-5",
+        "type": "skeleton",
+        "at": {
+          "x": 13,
+          "y": 15
+        }
+      },
+      {
+        "id": "skeleton-6",
+        "type": "skeleton",
+        "at": {
+          "x": 16,
+          "y": 11
+        }
+      }
+    ],
+    "traps": [
+      {
+        "id": "trap-1",
+        "type": "spear",
+        "furnitureId": "chest-1"
+      },
+      {
+        "id": "trap-2",
+        "type": "fallingBlock",
+        "at": {
+          "x": 19,
+          "y": 15
+        }
+      },
+      {
+        "id": "trap-3",
+        "type": "pit",
+        "at": {
+          "x": 14,
+          "y": 12
+        }
+      }
+    ],
+    "furniture": [
+      {
+        "id": "table-1",
+        "type": "table",
+        "at": {
+          "x": 15,
+          "y": 13
+        },
+        "width": 2,
+        "height": 3
+      },
+      {
+        "id": "chest-1",
+        "type": "chest",
+        "at": {
+          "x": 20,
+          "y": 10
+        },
+        "width": 1,
+        "height": 1
+      },
+      {
+        "id": "cupboard-1",
+        "type": "cupboard",
+        "at": {
+          "x": 18,
+          "y": 17
+        },
+        "width": 3,
+        "height": 1
+      },
+      {
+        "id": "fireplace-1",
+        "type": "fireplace",
+        "at": {
+          "x": 24,
+          "y": 14
+        },
+        "width": 1,
+        "height": 3
+      },
+      {
+        "id": "throne-1",
+        "type": "throne",
+        "at": {
+          "x": 22,
+          "y": 17
+        },
+        "width": 1,
+        "height": 1
+      }
+    ],
+    "blocked": [],
+    "treasures": [
+      {
+        "id": "treasure-1",
+        "room": "V",
+        "description": "A purse of coins, left by travellers to pay for a night's shelter",
+        "gold": 60
+      },
+      {
+        "id": "treasure-2",
+        "room": "T",
+        "description": "The last ember, alive in an iron lantern",
+        "gold": 0
+      }
+    ],
+    "wanderingMonster": "zombie",
+    "objective": {
+      "text": "Find the last ember, then carry it back to the stairs.",
+      "goal": {
+        "kind": "treasure",
+        "treasureId": "treasure-2"
+      }
+    },
+    "notes": [
+      {
+        "id": "note-1",
+        "letter": "A",
+        "text": "The table is laid for supper, and frost has covered the bread. The guests turn their heads toward you slowly, as if you were the ones who came late.",
+        "squares": [
+          {
+            "x": 17,
+            "y": 13
+          }
+        ],
+        "shownWhen": "seen"
+      },
+      {
+        "id": "note-2",
+        "letter": "B",
+        "text": "Cloaks still hang along the wall, stiff with ice, each one waiting for its owner. Someone is breathing in the dark, but no mist rises from the breath.",
+        "squares": [
+          {
+            "x": 19,
+            "y": 10
+          }
+        ],
+        "shownWhen": "seen"
+      },
+      {
+        "id": "note-3",
+        "letter": "C",
+        "text": "Not one log is left. On the inner side of the door there are the marks of a heavy bar, and on the outer side, the marks of hands.",
+        "squares": [
+          {
+            "x": 19,
+            "y": 14
+          }
+        ],
+        "shownWhen": "seen"
+      },
+      {
+        "id": "note-4",
+        "letter": "D",
+        "text": "A red point of light trembles in the ashes. Beside it sits the keeper, who closed the door to save his fire, and has kept it ever since for no one.",
+        "squares": [
+          {
+            "x": 22,
+            "y": 14
+          }
+        ],
+        "shownWhen": "seen"
+      }
+    ],
+    "roomNames": {
+      "R": "The guests' hall",
+      "V": "The sleepers' room",
+      "S": "The wood store",
+      "T": "The keeper's hearth"
+    },
+    "intro": "There was once a house beneath the high pass, where a fire burned for anyone lost in the snow. Its keeper had sworn that the fire would never go out, and that the door would never be closed. Then came a winter that did not end, and one night the travellers on the road saw the light in the doorway grow thin, and vanish. No one has come down from the pass since. Now the same cold has reached the valley, and the hearths are dying one by one. But the old people say that an ember still glows in the house below the snow, and a single ember is enough to begin again.",
+    "generalNotes": "The hero who carries the ember moves and fights as usual.",
+    "rewardGold": 120,
+    "draft": {
+      "title": "The House Below the Snow",
+      "start": "corridor",
+      "wanderingMonster": "zombie",
+      "objective": {
+        "text": "Find the last ember, then carry it back to the stairs.",
+        "goal": "treasure"
+      },
+      "rooms": [
+        {
+          "room": "R",
+          "monsters": [
+            {
+              "type": "zombie",
+              "count": 2
+            },
+            {
+              "type": "skeleton",
+              "count": 2
+            }
+          ],
+          "furniture": [
+            {
+              "type": "table"
+            }
+          ],
+          "traps": [],
+          "name": "The guests' hall",
+          "note": "The table is laid for supper, and frost has covered the bread. The guests turn their heads toward you slowly, as if you were the ones who came late."
+        },
+        {
+          "room": "V",
+          "monsters": [
+            {
+              "type": "zombie",
+              "count": 2
+            },
+            {
+              "type": "mummy",
+              "count": 1
+            }
+          ],
+          "furniture": [
+            {
+              "type": "chest",
+              "trap": "spear"
+            }
+          ],
+          "traps": [],
+          "name": "The sleepers' room",
+          "note": "Cloaks still hang along the wall, stiff with ice, each one waiting for its owner. Someone is breathing in the dark, but no mist rises from the breath.",
+          "treasure": {
+            "description": "A purse of coins, left by travellers to pay for a night's shelter",
+            "gold": 60
+          }
+        },
+        {
+          "room": "S",
+          "monsters": [
+            {
+              "type": "skeleton",
+              "count": 2
+            }
+          ],
+          "furniture": [
+            {
+              "type": "cupboard"
+            }
+          ],
+          "traps": [
+            "fallingBlock"
+          ],
+          "name": "The wood store",
+          "note": "Not one log is left. On the inner side of the door there are the marks of a heavy bar, and on the outer side, the marks of hands."
+        },
+        {
+          "room": "T",
+          "monsters": [
+            {
+              "type": "mummy",
+              "count": 1
+            },
+            {
+              "type": "gargoyle",
+              "count": 1
+            },
+            {
+              "type": "zombie",
+              "count": 2
+            }
+          ],
+          "furniture": [
+            {
+              "type": "fireplace"
+            },
+            {
+              "type": "throne"
+            }
+          ],
+          "traps": [],
+          "name": "The keeper's hearth",
+          "note": "A red point of light trembles in the ashes. Beside it sits the keeper, who closed the door to save his fire, and has kept it ever since for no one.",
+          "treasure": {
+            "description": "The last ember, alive in an iron lantern",
+            "gold": 0,
+            "objective": true
+          }
+        }
+      ],
+      "doors": [
+        {
+          "between": [
+            "corridor",
+            "R"
+          ]
+        },
+        {
+          "between": [
+            "R",
+            "V"
+          ]
+        },
+        {
+          "between": [
+            "R",
+            "S"
+          ]
+        },
+        {
+          "between": [
+            "S",
+            "T"
+          ]
+        },
+        {
+          "between": [
+            "V",
+            "S"
+          ],
+          "secret": true
+        }
+      ],
+      "corridorMonsters": [
+        {
+          "type": "skeleton",
+          "near": "R"
+        },
+        {
+          "type": "skeleton",
+          "near": "V"
+        }
+      ],
+      "corridorTraps": [
+        {
+          "type": "pit",
+          "near": "R"
+        }
+      ],
+      "intro": "There was once a house beneath the high pass, where a fire burned for anyone lost in the snow. Its keeper had sworn that the fire would never go out, and that the door would never be closed. Then came a winter that did not end, and one night the travellers on the road saw the light in the doorway grow thin, and vanish. No one has come down from the pass since. Now the same cold has reached the valley, and the hearths are dying one by one. But the old people say that an ember still glows in the house below the snow, and a single ember is enough to begin again.",
+      "generalNotes": "The hero who carries the ember moves and fights as usual.",
+      "rewardGold": 120
+    }
+  }
+}

@@ -13,7 +13,7 @@ Before deciding or changing any game rule, run the `rules-lookup` skill: DESIGN.
 - `npm run dev`: dev server (exposed on the LAN for tablet testing; `vite.config.ts` denies `rules/`, `temp/` and `.claude/`, keep it so)
 - `npm test`: run all tests once (`npm run test:watch` for watch mode)
 - `npm run typecheck`, `npm run lint`, `npm run build`
-- `npm run quest:compile -- <draft> [--seed N] [--out <file>]`: compiles a quest draft into a `.quest.json` (`--board` lists rooms and type ids, the same summary as the app's AI prompt); used by the `generate-quest` skill, which writes to `generated-quests/`: the app loads every `.quest.json` there (`data/generatedQuests.ts`)
+- `npm run quest:compile -- <draft> [--seed N] [--out <file>]`: compiles a quest draft into a `.quest.json` (`--board` prints rooms, type ids and the voice of the texts, the same as in the app's AI prompt); used by the `quest-writer` agent, which writes to `generated-quests/`: the app loads every `.quest.json` there (`data/generatedQuests.ts`)
 
 Before considering a task done, run `npm run typecheck && npm run lint && npm test` (the `test-gate` skill also runs the build).
 
@@ -54,5 +54,5 @@ Key principles:
   2. only when the change touches `src/engine/`, `src/data/` or DESIGN.md: the `code-reviewer` and `rules-reviewer` agents in parallel, on the pending changes, told it is the pre-commit sequence (they skip the checks);
   3. fix what they find, or ask the user about it;
   4. the `test-gate` skill (all checks pass). If it fails, do not commit: stop and ask the user.
-- Skills work in the main conversation, where the user's decisions are known: `rules-lookup` before deciding a rule, `docs-check` and `test-gate` before a commit, `generate-quest`. Subagents in `.claude/agents/` start with an empty context and only review, read-only: `code-reviewer` (code and security) and `rules-reviewer` (code against DESIGN.md, DESIGN.md against the rulebook). Both read the rulebook as `.claude/skills/rules-lookup/reading-the-rulebook.md` says.
+- Skills work in the main conversation, where the user's decisions are known: `rules-lookup` before deciding a rule, `docs-check` and `test-gate` before a commit, `generate-quest` (asks the questions, then launches `quest-writer`). Subagents in `.claude/agents/` start with an empty context. `quest-writer` writes a quest in `generated-quests/` from a brief. The other two only review, read-only: `code-reviewer` (code and security) and `rules-reviewer` (code against DESIGN.md, DESIGN.md against the rulebook). Both reviewers read the rulebook as `.claude/skills/rules-lookup/reading-the-rulebook.md` says.
 - A project hook (`.claude/settings.json` → `.claude/hooks/check-before-commit.sh`) also runs every check before any `git commit` and blocks it on failure.

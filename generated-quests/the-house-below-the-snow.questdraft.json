@@ -1,0 +1,71 @@
+{
+  "format": "dungeon-master-quest-draft",
+  "version": 1,
+  "draft": {
+    "title": "The House Below the Snow",
+    "intro": "There was once a house beneath the high pass, where a fire burned for anyone lost in the snow. Its keeper had sworn that the fire would never go out, and that the door would never be closed. Then came a winter that did not end, and one night the travellers on the road saw the light in the doorway grow thin, and vanish. No one has come down from the pass since. Now the same cold has reached the valley, and the hearths are dying one by one. But the old people say that an ember still glows in the house below the snow, and a single ember is enough to begin again.",
+    "generalNotes": "The hero who carries the ember moves and fights as usual.",
+    "start": "corridor",
+    "wanderingMonster": "zombie",
+    "rewardGold": 120,
+    "objective": {
+      "text": "Find the last ember, then carry it back to the stairs.",
+      "goal": "treasure"
+    },
+    "rooms": [
+      {
+        "room": "R",
+        "name": "The guests' hall",
+        "note": "The table is laid for supper, and frost has covered the bread. The guests turn their heads toward you slowly, as if you were the ones who came late.",
+        "monsters": [
+          { "type": "zombie", "count": 2 },
+          { "type": "skeleton", "count": 2 }
+        ],
+        "furniture": ["table"]
+      },
+      {
+        "room": "V",
+        "name": "The sleepers' room",
+        "note": "Cloaks still hang along the wall, stiff with ice, each one waiting for its owner. Someone is breathing in the dark, but no mist rises from the breath.",
+        "monsters": [
+          { "type": "zombie", "count": 2 },
+          { "type": "mummy", "count": 1 }
+        ],
+        "furniture": [{ "type": "chest", "trap": "spear" }],
+        "treasure": { "description": "A purse of coins, left by travellers to pay for a night's shelter", "gold": 60 }
+      },
+      {
+        "room": "S",
+        "name": "The wood store",
+        "note": "Not one log is left. On the inner side of the door there are the marks of a heavy bar, and on the outer side, the marks of hands.",
+        "monsters": [{ "type": "skeleton", "count": 2 }],
+        "furniture": ["cupboard"],
+        "traps": ["fallingBlock"]
+      },
+      {
+        "room": "T",
+        "name": "The keeper's hearth",
+        "note": "A red point of light trembles in the ashes. Beside it sits the keeper, who closed the door to save his fire, and has kept it ever since for no one.",
+        "monsters": [
+          { "type": "mummy", "count": 1 },
+          { "type": "gargoyle", "count": 1 },
+          { "type": "zombie", "count": 2 }
+        ],
+        "furniture": ["fireplace", "throne"],
+        "treasure": { "description": "The last ember, alive in an iron lantern", "gold": 0, "objective": true }
+      }
+    ],
+    "doors": [
+      { "between": ["corridor", "R"] },
+      { "between": ["R", "V"] },
+      { "between": ["R", "S"] },
+      { "between": ["S", "T"] },
+      { "between": ["V", "S"], "secret": true }
+    ],
+    "corridorMonsters": [
+      { "type": "skeleton", "near": "R" },
+      { "type": "skeleton", "near": "V" }
+    ],
+    "corridorTraps": [{ "type": "pit", "near": "R" }]
+  }
+}

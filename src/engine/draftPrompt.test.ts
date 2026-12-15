@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { STANDARD_BOARD } from '../data/board'
 import { DEFAULT_RULES, FURNITURE_TYPES } from '../data/rules'
-import { boardSummary, draftErrorsMessage, draftPrompt } from './draftPrompt'
+import { boardSummary, draftErrorsMessage, draftPrompt, STORY_VOICE } from './draftPrompt'
 import { compileDraft, parseQuestDraft } from './questDraft'
 
 const ctx = { board: STANDARD_BOARD, monsters: DEFAULT_RULES.monsters, traps: DEFAULT_RULES.traps, furniture: FURNITURE_TYPES }
@@ -16,6 +16,10 @@ describe('AI prompt', () => {
 
   it('the prompt carries the board summary', () => {
     expect(draftPrompt(ctx)).toContain(boardSummary(ctx))
+  })
+
+  it('the prompt carries the voice of the story', () => {
+    expect(draftPrompt(ctx)).toContain(STORY_VOICE)
   })
 
   it('the example draft in the prompt compiles on the standard board', () => {

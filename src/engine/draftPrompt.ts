@@ -47,6 +47,16 @@ export function boardSummary(ctx: PromptContext): string {
   return lines.join('\n')
 }
 
+/** How the texts of a generated quest sound. The only copy: the app's prompt and `quest:compile -- --board` both carry it. */
+export const STORY_VOICE = `Voice of the texts:
+- An old narrator remembers things the world has almost forgotten: slow, solemn and dreamlike, like a legend told by firelight or the voice that opens an epic tale. Write for the ear, because the texts are read aloud: long calm sentences broken by short ones.
+- Distant times, omens and melancholy; images of mist, stone, water and fading light. One or two strong images per text, not a pile of adjectives.
+- Introduction: how the world was, what was broken, and why it now falls to the heroes.
+- Room notes: one or two sentences in the same voice, about what the heroes see, hear or sense.
+- The objective stays plain: what to do and how to leave must be clear at once. So do notes that matter for play.
+- The same voice in any language, easy to follow: no parody, no archaic words the players would not understand.
+- Every name, place and sentence is your own: the mood of old legends, never the words, names or events of existing books, films or games.`
+
 const EXAMPLE = {
   format: QUEST_DRAFT_FORMAT,
   version: QUEST_DRAFT_VERSION,
@@ -99,8 +109,10 @@ STEP 2. Then write the draft, following these rules:
 - Fit the contents to the room: small rooms (6 squares) take at most one small piece of furniture and 1–2 monsters; large furniture (3×2) needs a room of 15 squares or more.
 - Balance for 4 heroes: easy about 8–12 of the weaker monsters, normal 12–16 with a few strong ones, hard 16 or more, or a strong boss. Fewer heroes, fewer monsters. A few traps (in the corridor and in furniture), one or two treasures, a reward of 50–200 gold.
 - Objective "goal": "treasure" (mark exactly that treasure with "objective": true), "monster" (exactly one monster with "boss": true and "count": 1) or "other". Say in the objective text how to leave, e.g. "then go back to the stairs".
-- Texts: a title, an introduction read aloud (3–6 sentences), room names, and a short note for the rooms worth describing. Write original texts: never copy or paraphrase published quests, cards or their texts, and never use the names of commercial games.
+- Texts: a title, an introduction read aloud (3–6 sentences), room names, and a short note for the rooms worth describing. Write original texts: never copy or paraphrase published quests, cards or their texts, and never use the names of commercial games. Follow the voice described below.
 - Optional fields may be left out; "monsters", "furniture" and "traps" default to empty.
+
+${STORY_VOICE}
 
 STEP 3. Answer with the draft only, as one JSON block in exactly this format (the example shows every field):
 
