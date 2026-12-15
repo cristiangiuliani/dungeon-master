@@ -753,7 +753,7 @@ export function attackableMonsters(state: GameState): MonsterState[] {
 }
 
 /**
- * The last action can be undone (to fix input mistakes) only if it showed nothing hidden: undoing
+ * The last action can be undone (to fix input mistakes) only if it gave no hidden information: undoing
  * must never let players peek (decided with the user).
  */
 export function canUndoLast(history: readonly HistoryEntry[]): boolean {
@@ -767,9 +767,8 @@ function showsHidden(event: GameEvent): boolean {
     case 'trapSprung':
     case 'treasureFound':
     case 'noteShown':
+    case 'searchResult': // finding nothing is information too
       return true
-    case 'searchResult':
-      return event.trapIds.length > 0 || event.doorIds.length > 0
     default:
       return false
   }

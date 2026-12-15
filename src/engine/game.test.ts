@@ -207,15 +207,20 @@ describe('undo and replay', () => {
     expect(canUndoLast([reveal])).toBe(false)
     expect(canUndoLast([])).toBe(false)
 
-    const search = (trapIds: string[], doorIds: string[]) => ({
-      action: { type: 'searchTraps' } as const,
-      events: [{ type: 'searchResult', heroId: 'h1', lookedFor: 'traps', trapIds, doorIds } as const],
-    })
-    expect(canUndoLast([search([], [])])).toBe(true)
-    expect(canUndoLast([search(['t'], [])])).toBe(false)
-    expect(canUndoLast([search([], ['d'])])).toBe(false)
     expect(canUndoLast([{ ...quiet, events: [{ type: 'treasureFound', heroId: 'h1', treasureId: 't' }] }])).toBe(false)
     expect(canUndoLast([{ ...quiet, events: [{ type: 'noteShown', noteId: 'n' }] }])).toBe(false)
+  })
+
+  it('a search for traps or secret doors cannot be undone, even when nothing is found', () => {
+    for (const type of ['searchTraps', 'searchSecretDoors'] as const) {
+      expect(canUndoLast(replay(setupWith(), [{ type }]).history)).toBe(false)
+    }
+    const pit = setupWith({ traps: [{ id: 'pit', type: 'pit', at: { x: 3, y: 0 } }] })
+    expect(canUndoLast(replay(pit, [{ type: 'searchTraps' }]).history)).toBe(false)
+    const door = setupWith({ doors: [{ ...roomDoor, secret: true }] })
+    const found = replay(door, [{ type: 'searchSecretDoors' }])
+    expect(found.state.revealedDoors.has('door-a')).toBe(true)
+    expect(canUndoLast(found.history)).toBe(false)
   })
 
   it('replaying the log rebuilds the same state', () => {
