@@ -1,65 +1,37 @@
-import { useState } from 'react'
 import { trapType } from '../data/rules'
-import { type Coord, sameSquare, squareLabel } from '../engine/coords'
 import { fallingBlockExits, type GameAction, type GameState } from '../engine/game'
-import styles from './GamePanel.module.css'
-import { heroName, trapName } from './labels'
+import { heroName } from './labels'
+import type { Picking } from './mapTaps'
+import { Numbers } from './Numbers'
 
-const DAMAGE_VALUES = [0, 1, 2, 3, 4, 5, 6]
-
-/** A trap has just sprung: the players apply its effect, enter the body points lost, and the turn ends. */
-export function TrapEffect({ state, dispatch }: { state: GameState; dispatch: (action: GameAction) => void }) {
-  const [exit, setExit] = useState<Coord | null>(null)
+/**
+ * A trap has just sprung: the players apply its effect, enter the body points lost, and the turn
+ * ends. Out of a falling block the hero also steps to a square, picked on the map afterwards.
+ */
+export function TrapEffect({
+  state,
+  dispatch,
+  onPick,
+}: {
+  state: GameState
+  dispatch: (action: GameAction) => void
+  onPick: (picking: Picking) => void
+}) {
   const pending = state.pendingTrap
   if (!pending) return null
   const trap = state.setup.quest.traps.find((t) => t.id === pending.trapId)!
   const hero = heroName(state, pending.heroId)
-  const exits = fallingBlockExits(state)
-
-  const resolve = (damage: number) => {
-    // The hero steps out even when brought to 0: they may still be saved, and must not stay in the rubble.
-    const moveTo = exits.length > 0 ? (exit ?? undefined) : undefined
-    dispatch({ type: 'resolveTrap', damage, moveTo })
-    setExit(null)
-  }
+  // The hero steps out even when brought to 0: they may still be saved, and must not stay in the rubble.
+  const stepsOut = fallingBlockExits(state).length > 0
 
   return (
-    <section className={styles.monsterTurn}>
-      <h2>Trap!</h2>
-      <p className={styles.big}>{trapName(state, trap)}</p>
+    <>
       <p>
         It springs on the <strong>{hero}</strong>. {trapType(trap.type).effect || 'Apply its effect as the rules say.'} The {hero}&apos;s turn ends.
       </p>
-      {exits.length > 0 && (
-        <>
-          <p className={styles.hint}>The {hero} jumps out from under the block, ahead or back: where to?</p>
-          <div className={styles.row}>
-            {exits.map((c) => (
-              <button
-                key={squareLabel(c)}
-                type="button"
-                className={exit && sameSquare(exit, c) ? styles.primary : undefined}
-                onClick={() => setExit(c)}
-              >
-                {squareLabel(c)}
-              </button>
-            ))}
-          </div>
-        </>
-      )}
-      <p className={styles.hint}>Tap the body points the {hero} lost.</p>
-      <div className={styles.numbers}>
-        {DAMAGE_VALUES.map((n) => (
-          <button
-            key={n}
-            type="button"
-            disabled={exits.length > 0 && !exit}
-            onClick={() => resolve(n)}
-          >
-            {n}
-          </button>
-        ))}
-      </div>
-    </section>
+      <h3>Body points lost</h3>
+      <Numbers from={0} to={6} onPick={(damage) => (stepsOut ? onPick({ kind: 'blockExit', damage }) : dispatch({ type: 'resolveTrap', damage }))} />
+      {stepsOut && <p>Then tap where the {hero} jumps out from under the block.</p>}
+    </>
   )
 }

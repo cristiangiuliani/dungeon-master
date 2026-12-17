@@ -3,6 +3,7 @@
   "version": 1,
   "draft": {
     "title": "The Deep Vein",
+    "description": "Orcs have driven the miners out of Greystone. Go down into the mine and bring back the gem they left behind.",
     "intro": "The miners of Greystone dug too deep. Three days ago they broke into an old tunnel, and that same night orcs poured out of it and drove them from the mine. The foreman managed to escape, but he left behind the Heart of the Mountain, a fist-sized gem the miners had just pulled from the rock. Without it the village cannot pay its debts before winter. Go down into the mine, find the gem and bring it back.",
     "generalNotes": "The foreman lends the group a miner's lamp: it changes nothing in the rules, but the heroes will not go down in the dark.",
     "start": "corridor",

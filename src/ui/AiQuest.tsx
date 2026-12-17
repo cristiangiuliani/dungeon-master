@@ -40,39 +40,50 @@ export function AiQuest({ onDraft }: { onDraft: (draft: QuestDraft) => Promise<D
   }
 
   return (
-    <section className={styles.section}>
-      <h2>Create with AI</h2>
-      <p className={styles.hint}>
-        Copy the prompt into a chat with any AI, answer its questions, then paste its answer here: the app places everything on the board.
-      </p>
-      <div className={styles.row}>
-        <button type="button" onClick={() => copy(PROMPT, 'Prompt')}>
-          Copy AI prompt
-        </button>
-        <button type="button" onClick={() => setShowPrompt(!showPrompt)}>
-          {showPrompt ? 'Hide prompt' : 'Show prompt'}
-        </button>
-      </div>
-      {showPrompt && <textarea readOnly value={PROMPT} aria-label="AI prompt" onFocus={(e) => e.target.select()} />}
-      <textarea value={answer} placeholder="Paste the AI's answer here" aria-label="AI answer" onChange={(e) => setAnswer(e.target.value)} />
-      <div className={styles.row}>
-        <button type="button" className={styles.primary} disabled={answer.trim() === ''} onClick={create}>
-          Create quest
-        </button>
-        {errors.length > 0 && (
-          <button type="button" onClick={() => copy(draftErrorsMessage(errors), 'Errors')}>
-            Copy errors for the AI
+    <>
+      <p className={styles.hint}>Any AI chat can write a quest: the app gives it the instructions, then places everything on the board.</p>
+      <section className={styles.section}>
+        <h2 className={styles.stepTitle}>1. Copy the prompt</h2>
+        <p className={styles.hint}>Paste it into the chat and answer its questions.</p>
+        <div className={styles.row}>
+          <button type="button" className={styles.primary} onClick={() => copy(PROMPT, 'Prompt')}>
+            Copy AI prompt
           </button>
+          <button type="button" onClick={() => setShowPrompt(!showPrompt)}>
+            {showPrompt ? 'Hide prompt' : 'Show prompt'}
+          </button>
+        </div>
+        {showPrompt && <textarea readOnly value={PROMPT} aria-label="AI prompt" onFocus={(e) => e.target.select()} />}
+      </section>
+      <section className={styles.section}>
+        <h2 className={styles.stepTitle}>2. Paste the answer</h2>
+        <textarea value={answer} placeholder="Paste the AI's answer here" aria-label="AI answer" onChange={(e) => setAnswer(e.target.value)} />
+      </section>
+      <section className={styles.section}>
+        <h2 className={styles.stepTitle}>3. Create the quest</h2>
+        <div className={styles.row}>
+          <button type="button" className={styles.primary} disabled={answer.trim() === ''} onClick={create}>
+            Create quest
+          </button>
+          {errors.length > 0 && (
+            <button type="button" onClick={() => copy(draftErrorsMessage(errors), 'Errors')}>
+              Copy errors for the AI
+            </button>
+          )}
+        </div>
+        {message && (
+          <p className={styles.hint} role="status">
+            {message}
+          </p>
         )}
-      </div>
-      {message && <p className={styles.hint}>{message}</p>}
-      {errors.length > 0 && (
-        <ul className={styles.error}>
-          {errors.map((e, i) => (
-            <li key={i}>{e}</li>
-          ))}
-        </ul>
-      )}
-    </section>
+        {errors.length > 0 && (
+          <ul className={styles.error}>
+            {errors.map((e, i) => (
+              <li key={i}>{e}</li>
+            ))}
+          </ul>
+        )}
+      </section>
+    </>
   )
 }

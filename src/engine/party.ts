@@ -53,3 +53,31 @@ export function suggestedSpellElements(heroes: readonly HeroSetup[], rules: Rule
     .sort((a, b) => a.groups - b.groups)
   return new Map(casters.map((c) => [c.hero.id, free.splice(0, c.groups)]))
 }
+
+/** Spell elements chosen by hand, by hero id. */
+export type ElementChoices = Readonly<Record<string, readonly string[]>>
+
+/** The party with its spell elements: those chosen by hand, and for the other casters a suggestion among what is left. */
+export function withSpellElements(heroes: readonly HeroSetup[], choices: ElementChoices, rules: RulesPack): HeroSetup[] {
+  const taken = new Set(heroes.flatMap((h) => choices[h.id] ?? []))
+  const left = { ...rules, spellElements: (rules.spellElements ?? []).filter((e) => !taken.has(e)) }
+  const suggested = suggestedSpellElements(
+    heroes.filter((h) => !choices[h.id]),
+    left,
+  )
+  return heroes.map((h) => {
+    const elements = choices[h.id] ?? suggested.get(h.id)
+    return elements ? { ...h, spellElements: elements } : h
+  })
+}
+
+/**
+ * Adds or removes an element of one hero. A teammate who had chosen that element by hand goes back
+ * to the suggestion, so it is never left with two heroes.
+ */
+export function toggleElement(party: readonly HeroSetup[], choices: ElementChoices, heroId: string, element: string): ElementChoices {
+  const current = party.find((h) => h.id === heroId)?.spellElements ?? []
+  if (current.includes(element)) return { ...choices, [heroId]: current.filter((e) => e !== element) }
+  const others = Object.entries(choices).filter(([id, elements]) => id !== heroId && !elements.includes(element))
+  return { ...Object.fromEntries(others), [heroId]: [...current, element] }
+}

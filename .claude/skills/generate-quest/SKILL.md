@@ -16,7 +16,7 @@ This skill asks the questions here, in the main conversation; the `quest-writer`
    4. difficulty: easy, normal, hard (for 1–4 heroes, default 4);
    5. language of the quest texts (default English, like the app).
 2. **Launch the `quest-writer` agent** (a new one for each quest) with a brief in English that holds only the answers: theme, objective, length, difficulty, number of heroes, language of the texts. Where the user said "decidi tu", say that the choice is the agent's. Add nothing else from this conversation.
-3. **Report** in Italian: title, introduction and objective as the agent returned them, the path of the `.quest.json`, and how to play it: reload the app, the quest is under Quests → "Generated quests" and in "New game" (no import needed); "Shuffle" there makes a new copy with everything in other rooms and squares, to play it again without knowing the map. Do not reveal rooms, monsters, traps or the map unless the user asks: the players may not want spoilers. If it did not compile, show the remaining errors.
+3. **Report** in Italian: title, introduction and objective as the agent returned them, the path of the `.quest.json`, and how to play it: reload the app, the quest is under Quests → "Generated" and in "New game" (no import needed); "Shuffle" there makes a new copy with everything in other rooms and squares, to play it again without knowing the map. Do not reveal rooms, monsters, traps or the map unless the user asks: the players may not want spoilers. If it did not compile, show the remaining errors.
 4. **Changes asked afterwards** (tone, length, a harder boss…): send them to the same agent, which still knows its quest, and tell it that it may overwrite its own two files.
 
 ## Shuffle from here

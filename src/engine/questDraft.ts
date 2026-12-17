@@ -74,6 +74,7 @@ export interface DraftCorridorItem {
 
 export interface QuestDraft {
   readonly title: string
+  readonly description?: string
   readonly intro?: string
   readonly generalNotes?: string
   /** Area of the entrance stairs: a room letter or "corridor". */
@@ -126,6 +127,7 @@ export function readDraft(v: unknown): QuestDraft {
     corridorTraps: list(r.corridorTraps, 'A corridor trap', readCorridorItem, true),
   }
   return withOptional(base, {
+    description: optStr(r.description, 'The short description'),
     intro: optStr(r.intro, 'The introduction'),
     generalNotes: optStr(r.generalNotes, 'The general notes'),
     exit: optStr(r.exit, 'The exit'),
@@ -273,6 +275,7 @@ class DraftCompiler {
       objective: { text: draft.objective.text, goal: objective },
       notes: this.notes,
       roomNames: this.roomNames,
+      ...(draft.description !== undefined && { description: draft.description }),
       ...(draft.intro !== undefined && { intro: draft.intro }),
       ...(draft.generalNotes !== undefined && { generalNotes: draft.generalNotes }),
       ...(draft.rewardGold !== undefined && { rewardGold: draft.rewardGold }),

@@ -19,6 +19,7 @@ const ctx = (seed = 1) => ({
 
 const DRAFT: QuestDraft = {
   title: 'The Sunken Shrine',
+  description: 'Something lives under the water.',
   intro: 'Water drips from the ceiling.',
   start: 'corridor',
   wanderingMonster: 'goblin',
@@ -220,6 +221,7 @@ describe('shuffling a quest', () => {
       expect(validateQuest(STANDARD_BOARD, QUEST_TYPES, shuffled)).toEqual([])
       expect(contents(shuffled)).toEqual(contents(quest))
       expect(links(shuffled)).toEqual(links(quest))
+      expect(shuffled.description).toBe(named.description)
       expect(shuffled.intro).toBe(quest.intro)
       expect(shuffled.draft).toEqual(named)
       Object.keys(shuffled.roomNames ?? {}).forEach((room) => moved.add(room))

@@ -1,13 +1,14 @@
 import { squareLabel } from '../engine/coords'
 import { type GameAction, type GameState, heroPhaseError, isQuestOver, objectiveItem } from '../engine/game'
 import { exitSquares } from '../engine/quest'
-import styles from './GamePanel.module.css'
+import { rewardEach } from '../engine/questFlow'
+import styles from './Panel.module.css'
 
 /**
- * The quest's texts during play: the introduction to read aloud before the first action, the
- * objective with its state, the general notes and the notes already read.
+ * The quest's texts during play: the objective with its state, the introduction, the general notes
+ * and the notes already read.
  */
-export function QuestInfo({ state, started, dispatch }: { state: GameState; started: boolean; dispatch: (a: GameAction) => void }) {
+export function QuestInfo({ state, dispatch }: { state: GameState; dispatch: (a: GameAction) => void }) {
   const { quest } = state.setup
   const notesRead = (quest.notes ?? []).filter((n) => state.notesRead.has(n.id))
   const notesLeft = (quest.notes ?? []).filter((n) => !state.notesRead.has(n.id))
@@ -16,21 +17,7 @@ export function QuestInfo({ state, started, dispatch }: { state: GameState; star
   const exit = exitSquares(quest)[0]
 
   return (
-    <section>
-      <h2>Quest</h2>
-      {quest.intro &&
-        (started ? (
-          <details>
-            <summary className={styles.meta}>Introduction</summary>
-            <p className={styles.readAloud}>{quest.intro}</p>
-          </details>
-        ) : (
-          <div className={styles.readAloudBox}>
-            <h3>Read aloud</h3>
-            <p className={styles.readAloud}>{quest.intro}</p>
-          </div>
-        ))}
-
+    <section className={styles.column}>
       <p>
         <strong>Objective: </strong>
         {quest.objective?.text || 'not set'}{' '}
@@ -45,6 +32,13 @@ export function QuestInfo({ state, started, dispatch }: { state: GameState; star
         <button type="button" onClick={() => dispatch({ type: 'confirmObjective' })}>
           The objective is achieved
         </button>
+      )}
+
+      {quest.intro && (
+        <details open>
+          <summary className={styles.meta}>Introduction</summary>
+          <p className={styles.readAloud}>{quest.intro}</p>
+        </details>
       )}
 
       {quest.generalNotes && (
@@ -106,40 +100,28 @@ function ObjectiveItem({ state }: { state: GameState }) {
   )
 }
 
-/** The end of the quest: victory, unfinished or defeat. */
-export function QuestEnd({ state }: { state: GameState }) {
-  const { quest } = state.setup
+/** The end of the quest: victory, unfinished or defeat, and what to do next. */
+export function QuestEnd({ state, onHome, onPlayAgain }: { state: GameState; onHome: () => void; onPlayAgain: () => void }) {
   const survivors = state.heroes.filter((h) => !h.dead)
-  switch (state.phase) {
-    case 'victory': {
-      const each = Math.floor((quest.rewardGold ?? 0) / Math.max(1, survivors.length))
-      return (
-        <section className={styles.victory}>
-          <h2>Quest completed!</h2>
-          <p>{survivors.map((h) => h.name).join(', ')} made it out with the objective achieved.</p>
-          {each > 0 && <p>Each surviving hero receives {each} gold as a reward.</p>}
-        </section>
-      )
-    }
-    case 'unfinished':
-      return (
-        <section className={styles.defeat}>
-          <h2>Quest unfinished</h2>
-          <p>
-            {state.objectiveDone && objectiveItem(state) !== undefined
-              ? `The heroes did not take this out through the exit: ${objectiveItem(state)}.`
-              : 'The heroes left the dungeon without achieving the objective.'}
-          </p>
-        </section>
-      )
-    case 'defeat':
-      return (
-        <section className={styles.defeat}>
-          <h2>Quest lost</h2>
-          <p>All heroes have fallen.</p>
-        </section>
-      )
-    default:
-      return null
-  }
+  const each = rewardEach(state)
+  return (
+    <>
+      {state.phase === 'victory' && <p>{survivors.map((h) => h.name).join(', ')} made it out with the objective achieved.</p>}
+      {each > 0 && <p>Each surviving hero receives {each} gold as a reward.</p>}
+      {state.phase === 'unfinished' && (
+        <p>
+          {state.objectiveDone && objectiveItem(state) !== undefined
+            ? `The heroes did not take this out through the exit: ${objectiveItem(state)}.`
+            : 'The heroes left the dungeon without achieving the objective.'}
+        </p>
+      )}
+      {state.phase === 'defeat' && <p>All heroes have fallen.</p>}
+      <button type="button" className={styles.primary} onClick={onHome}>
+        Back to home
+      </button>
+      <button type="button" onClick={onPlayAgain}>
+        Play again
+      </button>
+    </>
+  )
 }

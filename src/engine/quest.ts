@@ -100,6 +100,8 @@ export interface Quest {
   /** Monster type id that appears when a wandering monster card is drawn. */
   readonly wanderingMonster: string
   // Texts and goal: optional so that quests saved before them still load.
+  /** One or two sentences shown when choosing a quest. */
+  readonly description?: string
   /** Read aloud at the start. */
   readonly intro?: string
   /** What holds for the whole quest: shown at the start, always at hand. */

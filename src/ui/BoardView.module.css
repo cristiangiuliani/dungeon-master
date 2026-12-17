@@ -112,6 +112,33 @@
   animation: blink 0.6s steps(2, jump-none) infinite;
 }
 
+/* A known trap next to a hero who can jump or disarm it. */
+.trapKnown {
+  fill: #f1c40f;
+  stroke: #7d6608;
+  stroke-width: 0.05;
+}
+
+.tapTarget {
+  fill: none;
+  stroke: #ffffff;
+  stroke-width: 0.09;
+  stroke-dasharray: 0.22 0.13;
+  pointer-events: none;
+}
+
+.tapDoor {
+  stroke: #ffffff;
+  stroke-width: 0.08;
+}
+
+.selected {
+  fill: none;
+  stroke: #ffffff;
+  stroke-width: 0.12;
+  pointer-events: none;
+}
+
 @keyframes blink {
   50% {
     opacity: 0.15;

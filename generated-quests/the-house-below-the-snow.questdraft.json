@@ -3,6 +3,7 @@
   "version": 1,
   "draft": {
     "title": "The House Below the Snow",
+    "description": "The fire that guided lost travellers has gone out, and the cold has reached the valley. Find the last ember and bring it back.",
     "intro": "There was once a house beneath the high pass, where a fire burned for anyone lost in the snow. Its keeper had sworn that the fire would never go out, and that the door would never be closed. Then came a winter that did not end, and one night the travellers on the road saw the light in the doorway grow thin, and vanish. No one has come down from the pass since. Now the same cold has reached the valley, and the hearths are dying one by one. But the old people say that an ember still glows in the house below the snow, and a single ember is enough to begin again.",
     "generalNotes": "The hero who carries the ember moves and fights as usual.",
     "start": "corridor",

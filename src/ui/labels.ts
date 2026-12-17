@@ -1,6 +1,6 @@
 import { monsterType, POTIONS, trapType } from '../data/rules'
 import { squareLabel } from '../engine/coords'
-import type { DroppedItems, GameState, MonsterState, SpellTarget } from '../engine/game'
+import type { DroppedItems, GameState, MonsterState, MovementPowers, SpellTarget } from '../engine/game'
 import type { QuestTrap } from '../engine/quest'
 import type { PotionStats } from '../engine/rules'
 
@@ -33,3 +33,13 @@ export const potionDescription = (potion: PotionStats) => POTIONS.find((p) => p.
 
 export const dropText = (drop: Pick<DroppedItems, 'gold' | 'items'>) =>
   [...(drop.gold > 0 ? [`${drop.gold} gold`] : []), ...drop.items].join(', ')
+
+/** What a spell lets the hero move through in this movement. */
+export function powersText(powers: MovementPowers): string {
+  const through = [...(powers.walls ? ['walls, closed doors and rubble'] : []), ...(powers.monsters ? ['monsters'] : [])].join(', and through ')
+  const noStop = [...(powers.walls ? ['rubble'] : []), ...(powers.monsters ? ['a monster'] : [])].join(' or on ')
+  return `In this movement the hero can move through ${through}, but cannot stop on ${noStop}.`
+}
+
+export const questEndTitle = (state: GameState): string =>
+  state.phase === 'victory' ? 'Quest completed!' : state.phase === 'unfinished' ? 'Quest unfinished' : 'Quest lost'

@@ -3,6 +3,7 @@
   "version": 1,
   "draft": {
     "title": "The Drowned Chapel",
+    "description": "A bell rings under the ground at night, and the graves are empty. Find the drowned priest and put him to rest.",
     "intro": "When the river burst its banks last spring, the old chapel on the hill sank into the mud. Now the villagers hear a bell ringing under the ground at night, and the dead from the churchyard are missing from their graves. The village elder begs you to go down through the crypt stairs, find the drowned priest who rings the bell, and put him to rest for good.",
     "generalNotes": "The floor is wet and slippery, but this changes nothing in the rules.",
     "start": "corridor",

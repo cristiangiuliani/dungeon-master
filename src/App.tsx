@@ -15,7 +15,7 @@ function App() {
   const home = () => setScreen({ name: 'home' })
   const quests = () => setScreen({ name: 'quests' })
 
-  if (game) return <GameScreen game={game} />
+  if (game) return <GameScreen key={game.id} game={game} />
   switch (screen.name) {
     case 'newGame':
       return <NewGameScreen onBack={home} />

@@ -1,0 +1,89 @@
+.screen {
+  display: grid;
+  grid-template-columns: 1fr 22rem;
+  height: 100vh;
+  height: 100dvh;
+  background: #0e0c0a;
+  color: #eee4d0;
+}
+
+.boardArea {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  min-width: 0;
+  min-height: 0;
+}
+
+.board {
+  min-width: 0;
+  min-height: 0;
+  padding: 0.5rem;
+}
+
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  border-top: 1px solid #5c4f3d;
+  background: #211c17;
+}
+
+.bar button {
+  min-height: 2.75rem;
+  padding: 0.4rem 0.8rem;
+  border: 1px solid #5c4f3d;
+  border-radius: 0.4rem;
+  background: #3a3128;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.bar button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bar .ready {
+  color: #82e0aa;
+}
+
+.bar .problems {
+  color: #f5b041;
+}
+
+/* The tabs stay in sight while the panel scrolls. */
+.tabs {
+  position: sticky;
+  z-index: 1;
+  top: -1rem;
+  display: grid;
+  grid-template-columns: repeat(4, auto);
+  gap: 0.35rem;
+  margin: -1rem -1rem 0;
+  padding: 1rem 1rem 0.75rem;
+  border-bottom: 1px solid #5c4f3d;
+  background: #211c17;
+}
+
+.tabs button {
+  padding-inline: 0.4rem;
+}
+
+@media (orientation: portrait) {
+  .screen {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto 1fr;
+  }
+}

@@ -131,6 +131,7 @@ export function readQuest(v: unknown): Quest {
     wanderingMonster: str(r.wanderingMonster, 'The wandering monster'),
   }
   return withOptional(base, {
+    description: optStr(r.description, 'The short description'),
     intro: optStr(r.intro, 'The introduction'),
     generalNotes: optStr(r.generalNotes, 'The general notes'),
     notes: r.notes === undefined ? undefined : list(r.notes, 'A note', readNote),

@@ -46,28 +46,6 @@
   font-size: 1.3rem;
 }
 
-.heroes {
-  display: grid;
-  gap: 0.35rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.hero {
-  padding: 0.4rem 0.6rem;
-  border: 1px solid #5c4f3d;
-  border-left-width: 0.4rem;
-  border-radius: 0.4rem;
-}
-
-.heroLine {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 0.5rem;
-}
-
 .items {
   margin-top: 0.2rem;
   font-size: 0.8rem;
@@ -91,22 +69,6 @@
   background: #15120f;
   color: inherit;
   font: inherit;
-}
-
-.active {
-  background: #5c4f3d;
-  font-weight: 700;
-}
-
-.dead {
-  opacity: 0.45;
-  text-decoration: line-through;
-}
-
-.stats {
-  font-size: 0.8rem;
-  font-weight: 400;
-  color: #b3a58a;
 }
 
 .numbers {
@@ -151,33 +113,12 @@
   color: #82e0aa;
 }
 
-.monsterTurn {
-  padding: 0.75rem;
-  border: 1px solid #e67e22;
-  border-radius: 0.4rem;
-  background: #2e2017;
-}
-
-.defeat {
-  padding: 0.75rem;
-  border: 1px solid #c0392b;
-  border-radius: 0.4rem;
-  background: #2e1717;
-}
-
-.events {
-  padding: 0.75rem;
-  border: 1px solid #f1c40f;
-  border-radius: 0.4rem;
-  background: #2e2717;
-}
-
-.events ul {
+.newsList {
   margin: 0;
   padding-left: 1.1rem;
 }
 
-.events li {
+.newsList li {
   margin: 0.2rem 0;
 }
 
@@ -188,10 +129,6 @@
 
 .error {
   color: #ec7063;
-}
-
-.footer {
-  margin-top: auto;
 }
 
 .confirm {
@@ -233,13 +170,6 @@
   opacity: 0.6;
 }
 
-.victory {
-  padding: 0.75rem;
-  border: 1px solid #27ae60;
-  border-radius: 0.4rem;
-  background: #172e1f;
-}
-
 /* Text the players read aloud: introduction and quest notes. */
 .readAloud {
   font-style: italic;
@@ -261,4 +191,65 @@
   padding-left: 1rem;
   font-size: 0.85rem;
   white-space: pre-line;
+}
+
+/* Looks disabled, but a tap tells why. */
+.panel .blocked {
+  opacity: 0.4;
+}
+
+.dice {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+}
+
+.dice span > strong {
+  font-size: 2rem;
+  line-height: 1;
+}
+
+.step {
+  padding: 0.6rem 0.75rem;
+  border: 1px solid #b9873e;
+  border-radius: 0.4rem;
+}
+
+.line {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.monsterStats {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  margin: 0;
+  padding: 0.4rem;
+  border: 1px solid #5c4f3d;
+  border-radius: 0.4rem;
+  text-align: center;
+}
+
+.monsterStats div {
+  display: flex;
+  flex-direction: column-reverse;
+}
+
+.monsterStats dt {
+  font-size: 0.75rem;
+  color: #b3a58a;
+}
+
+.monsterStats dd {
+  margin: 0;
+  font-size: 1.4rem;
+  font-weight: 700;
+}
+
+.itemNote {
+  display: block;
+  font-size: 0.8rem;
+  color: #b3a58a;
 }

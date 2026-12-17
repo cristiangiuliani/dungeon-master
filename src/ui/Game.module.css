@@ -1,0 +1,196 @@
+.screen {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  height: 100vh;
+  height: 100dvh;
+  background: #0e0c0a;
+  color: #eee4d0;
+}
+
+/* Top bar */
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  background: #211c17;
+  border-bottom: 1px solid #5c4f3d;
+}
+
+.bar button,
+.zoom button,
+.hint button {
+  min-height: 2.75rem;
+  padding: 0.4rem 0.8rem;
+  border: 1px solid #5c4f3d;
+  border-radius: 0.4rem;
+  background: #3a3128;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.bar button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.round {
+  margin-right: 0.25rem;
+  white-space: nowrap;
+}
+
+.bar .chip {
+  border-left: 0.4rem solid;
+  font-size: 0.9rem;
+}
+
+.bar .chipActive {
+  background: #eee4d0;
+  color: #1b1510;
+}
+
+.chipGone {
+  opacity: 0.5;
+}
+
+.spacer {
+  flex: 1;
+}
+
+.bar .main,
+.hint .main {
+  border-color: #b9873e;
+  background: #6e4b1f;
+  font-weight: 700;
+}
+
+/* Map */
+.stage {
+  position: relative;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.map {
+  position: absolute;
+  inset: 0;
+}
+
+.map svg {
+  display: block;
+}
+
+.labels {
+  pointer-events: none;
+}
+
+.labels rect {
+  fill: #0e0c0ae0;
+}
+
+.labels text {
+  fill: #b3a58a;
+  text-anchor: middle;
+}
+
+.zoom {
+  position: absolute;
+  left: 2.25rem;
+  bottom: 0.75rem;
+  display: flex;
+  gap: 0.35rem;
+}
+
+.zoom .zoomOn {
+  border-color: #b9873e;
+  background: #6e4b1f;
+  font-weight: 700;
+}
+
+/* Lines at the bottom */
+.hints {
+  position: absolute;
+  left: 50%;
+  bottom: 0.75rem;
+  z-index: 1;
+  display: grid;
+  justify-items: center;
+  gap: 0.4rem;
+  width: max-content;
+  max-width: calc(100% - 26rem);
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.hint {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  min-height: 3.25rem;
+  padding: 0.25rem 1.25rem;
+  border: 1px solid #b9873e;
+  border-radius: 1.75rem;
+  background: #211c17f2;
+  pointer-events: auto;
+}
+
+.error {
+  border-color: #c0392b;
+  color: #ec7063;
+}
+
+/* Popup: doubled class names, to win over the panel styles they are combined with. */
+.popup.popup {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 2;
+  gap: 0.75rem;
+  max-width: calc(100% - 1.5rem);
+  max-height: calc(100% - 1.5rem);
+  border: 1px solid #b9873e;
+  border-radius: 0.75rem;
+  box-shadow: 0 0.5rem 2.5rem #000c;
+  transform: translate(-50%, -50%);
+}
+
+.popup.stop {
+  border: 0.4rem solid #c0392b;
+}
+
+.popupHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+}
+
+.popup .popupHead h2 {
+  margin: 0;
+  font-size: 1.35rem;
+  letter-spacing: 0;
+  text-transform: none;
+  color: inherit;
+}
+
+.popup .popupHead button {
+  border-color: transparent;
+  background: none;
+  text-decoration: underline;
+}
+
+.popup h3,
+.popup p {
+  margin: 0;
+}
+
+@media (max-width: 50rem) {
+  .hints {
+    bottom: 4.25rem;
+    max-width: calc(100% - 1.5rem);
+  }
+}

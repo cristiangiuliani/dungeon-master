@@ -9,24 +9,38 @@ import { useGameStore } from '../store/gameStore'
 import { downloadFile } from './files'
 import { ImportButton } from './ImportButton'
 import styles from './Menu.module.css'
+import { MoreActions } from './MoreActions'
+import { ENDED, isEnded } from './questGames'
 
 // The game's own rules pack: a class may have been renamed since.
 const className = (game: SavedGame, id: string) => game.setup.rules.heroClasses.find((c) => c.id === id)?.name ?? id
 
-/** Opening screen: saved games to continue, and the way to a new game. */
-const ENDED: Partial<Record<string, string>> = { defeat: 'Lost', victory: 'Won', unfinished: 'Unfinished' }
+/** The heroes, with the class of those whose name does not say it. */
+const party = (game: SavedGame) =>
+  game.setup.heroes
+    .map((h) => {
+      const cls = className(game, h.heroClass)
+      return h.name === cls ? h.name : `${h.name} (${cls})`
+    })
+    .join(', ')
 
+const gameStatus = (game: SavedGame) =>
+  `${ENDED[game.summary.phase] ?? `Round ${game.summary.round}`} · ${new Date(game.updatedAt).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })}`
+
+/** Opening screen: the last game to go on with, the way to a new one, the other saved games. */
 export function HomeScreen({ onNewGame, onQuests }: { onNewGame: () => void; onQuests: () => void }) {
   const openGame = useGameStore((s) => s.openGame)
   const [games, setGames] = useState<SavedGame[] | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const [deleting, setDeleting] = useState<string | null>(null)
   const [imported, setImported] = useState<string[]>([])
 
   const reload = useCallback(() => {
     listGames(db)
       .then(setGames)
-      .catch(() => setError('Could not read the saved games'))
+      .catch(() => {
+        setGames([])
+        setError('Could not read the saved games')
+      })
   }, [])
 
   useEffect(reload, [reload])
@@ -57,10 +71,28 @@ export function HomeScreen({ onNewGame, onQuests }: { onNewGame: () => void; onQ
   }
 
   const remove = async (id: string) => {
-    await deleteGame(db, id)
-    setDeleting(null)
+    try {
+      await deleteGame(db, id)
+      setError(null)
+    } catch {
+      setError('Could not delete the game')
+    }
     reload()
   }
+
+  const more = (g: SavedGame) => (
+    <MoreActions
+      of={g.setup.quest.title}
+      actions={[
+        { name: 'Export', run: () => downloadFile(gameFileName(g.setup, g.createdAt), gameToFile(g)) },
+        { name: 'Delete', confirm: 'Delete this saved game?', run: () => void remove(g.id) },
+      ]}
+    />
+  )
+
+  // The games are listed from the most recently played.
+  const last = games?.find((g) => !isEnded(g))
+  const others = games?.filter((g) => g !== last) ?? []
 
   return (
     <div className={styles.page}>
@@ -70,56 +102,53 @@ export function HomeScreen({ onNewGame, onQuests }: { onNewGame: () => void; onQ
           <p className={styles.subtitle}>Virtual game master compatible with HeroQuest</p>
         </header>
 
-        <div className={styles.row}>
-          <button type="button" className={`${styles.primary} ${styles.grow}`} onClick={onNewGame}>
-            New game
-          </button>
-          <button type="button" onClick={onQuests}>
-            Quests
-          </button>
-        </div>
-
         {error && <p className={styles.error}>{error}</p>}
 
-        <ImportButton label="Import saved games" report={imported} onFiles={importFiles} />
+        {last && (
+          <section className={`${styles.card} ${styles.lastGame}`} aria-label="Last game">
+            <div className={styles.cardMain}>
+              <div className={styles.cardText}>
+                <h2 className={styles.cardTitle}>{last.setup.quest.title}</h2>
+                <p>{party(last)}</p>
+                <p className={styles.meta}>{gameStatus(last)}</p>
+              </div>
+              <button type="button" className={`${styles.primary} ${styles.big}`} onClick={() => open(last.id)}>
+                Continue
+              </button>
+              {more(last)}
+            </div>
+          </section>
+        )}
+
+        {games && (
+          <div className={styles.pair}>
+            <button type="button" className={last ? undefined : `${styles.primary} ${styles.big}`} onClick={onNewGame}>
+              New game
+            </button>
+            <button type="button" onClick={onQuests}>
+              Quests
+            </button>
+          </div>
+        )}
 
         <section className={styles.section}>
-          <h2>Saved games</h2>
-          {games?.length === 0 && <p className={styles.hint}>No saved games yet.</p>}
+          <div className={styles.row}>
+            <h2 className={styles.grow}>{last ? 'Other saved games' : 'Saved games'}</h2>
+            <ImportButton label="Import" report={imported} onFiles={importFiles} />
+          </div>
+          {games && others.length === 0 && <p className={styles.hint}>{last ? 'No other saved games.' : 'No saved games yet.'}</p>}
           <ul className={styles.list}>
-            {games?.map((g) => (
-              <li key={g.id} className={styles.item}>
+            {others.map((g) => (
+              <li key={g.id} className={`${styles.item} ${styles.wrap}`}>
                 <div className={styles.grow}>
                   <div className={styles.name}>{g.setup.quest.title}</div>
-                  <div className={styles.meta}>
-                    {g.setup.heroes.map((h) => `${h.name} (${className(g, h.heroClass)})`).join(', ')}
-                  </div>
-                  <div className={styles.meta}>
-                    {ENDED[g.summary.phase] ?? `Round ${g.summary.round}`} · {new Date(g.updatedAt).toLocaleString()}
-                  </div>
+                  <div className={styles.meta}>{party(g)}</div>
+                  <div className={styles.meta}>{gameStatus(g)}</div>
                 </div>
-                {deleting === g.id ? (
-                  <>
-                    <button type="button" className={styles.danger} onClick={() => remove(g.id)}>
-                      Delete
-                    </button>
-                    <button type="button" onClick={() => setDeleting(null)}>
-                      Keep
-                    </button>
-                  </>
-                ) : (
-                  <>
-                    <button type="button" className={styles.primary} onClick={() => open(g.id)}>
-                      Continue
-                    </button>
-                    <button type="button" onClick={() => downloadFile(gameFileName(g.setup, g.createdAt), gameToFile(g))}>
-                      Export
-                    </button>
-                    <button type="button" onClick={() => setDeleting(g.id)}>
-                      Delete
-                    </button>
-                  </>
-                )}
+                <button type="button" onClick={() => open(g.id)}>
+                  {isEnded(g) ? 'View' : 'Continue'}
+                </button>
+                {more(g)}
               </li>
             ))}
           </ul>

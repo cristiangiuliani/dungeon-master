@@ -4,7 +4,7 @@ import { furnitureType, MONSTER_TYPES, QUEST_TYPES } from '../data/rules'
 import { db } from '../db'
 import { saveQuest } from '../db/quests'
 import { areaAt } from '../engine/board'
-import { sameSquare, squareLabel } from '../engine/coords'
+import { type Coord, sameSquare, squareLabel } from '../engine/coords'
 import { largeMonsterTail, type Quest } from '../engine/quest'
 import {
   addNote,
@@ -27,9 +27,9 @@ import {
 import { validateQuest } from '../engine/questValidation'
 import { type EditorTap, EditorBoard } from './EditorBoard'
 import { EditorPalette, type Selection, type Tool } from './EditorPalette'
-import panel from './GamePanel.module.css'
+import panel from './Panel.module.css'
 import { QuestNotes, QuestTexts } from './QuestTexts'
-import screen from './GameScreen.module.css'
+import screen from './EditorScreen.module.css'
 
 const board = STANDARD_BOARD
 
@@ -45,11 +45,21 @@ const HINTS: Record<Tool, string> = {
   entranceDoor:
     'Tap a square on the edge of the board: the heroes line up outside that door, open from the start, and come in there instead of the stairs. Tap it again to go back to the stairs.',
   exitDoor: 'Tap a square on the edge of the board: the heroes leave through that door after the objective. Tap it again to remove it.',
-  note:
-    'Tap a square to write a new letter there; with a note picked, taps add or take away its squares (the same letter can stand in several places). "Done" ends the note.',
   room: 'Tap a room to name it (written on the map) and to add its treasure, found by the first hero who searches it.',
   erase: 'Tap a square to remove what is on it: a monster, a trap, furniture, rubble, the exit.',
 }
+
+const NOTE_HINT =
+  'Tap a square to write a new letter there; with a note open, taps add or take away its squares (the same letter can stand in several places). "Done" ends the note.'
+
+type Tab = 'board' | 'texts' | 'notes' | 'check'
+
+const TABS: readonly { id: Tab; name: string }[] = [
+  { id: 'board', name: 'Board' },
+  { id: 'texts', name: 'Texts' },
+  { id: 'notes', name: 'Notes' },
+  { id: 'check', name: 'Check' },
+]
 
 const persist = (quest: Quest) =>
   void saveQuest(db, quest, Date.now()).catch((error) => console.error('Could not save the quest', error))
@@ -58,6 +68,7 @@ const persist = (quest: Quest) =>
 export function QuestEditor({ initial, onBack }: { initial: Quest; onBack: () => void }) {
   const [quest, setQuest] = useState(initial)
   const [past, setPast] = useState<Quest[]>([])
+  const [tab, setTab] = useState<Tab>('board')
   const [selection, setSelection] = useState<Selection>({ tool: 'monster', type: MONSTER_TYPES[0].id })
   const [turned, setTurned] = useState(false)
   const [room, setRoom] = useState<string | null>(null)
@@ -86,7 +97,20 @@ export function QuestEditor({ initial, onBack }: { initial: Quest; onBack: () =>
   const { tool, type = '' } = selection
   const notes = quest.notes ?? []
 
+  const onNoteTap = (square: Coord) => {
+    const editing = notes.find((n) => n.id === selectedNote)
+    if (editing) return apply(toggleNoteSquare(board, quest, editing.id, square))
+    const existing = notes.find((n) => n.squares.some((c) => sameSquare(c, square)))
+    if (existing) return setSelectedNote(existing.id)
+    const result = addNote(board, quest, square)
+    apply(result)
+    if (result.ok) setSelectedNote(result.quest.notes!.at(-1)!.id)
+  }
+
   const onTap = ({ square, edge }: EditorTap) => {
+    if (tab === 'notes') return onNoteTap(square)
+    // With the pieces out of sight a tap only brings them back: it must not place one by surprise.
+    if (tab !== 'board') return openTab('board')
     switch (tool) {
       case 'door':
       case 'secretDoor':
@@ -113,16 +137,6 @@ export function QuestEditor({ initial, onBack }: { initial: Quest; onBack: () =>
         return apply(placeEntranceDoor(board, quest, square))
       case 'exitDoor':
         return apply(placeExitDoor(board, quest, square))
-      case 'note': {
-        const editing = notes.find((n) => n.id === selectedNote)
-        if (editing) return apply(toggleNoteSquare(board, quest, editing.id, square))
-        const existing = notes.find((n) => n.squares.some((c) => sameSquare(c, square)))
-        if (existing) return setSelectedNote(existing.id)
-        const result = addNote(board, quest, square)
-        apply(result)
-        if (result.ok) setSelectedNote(result.quest.notes!.at(-1)!.id)
-        return
-      }
       case 'erase':
         return apply(eraseAt(quest, square))
       case 'room': {
@@ -135,105 +149,106 @@ export function QuestEditor({ initial, onBack }: { initial: Quest; onBack: () =>
 
   const problems = validateQuest(board, QUEST_TYPES, quest)
 
+  const openTab = (next: Tab) => {
+    setTab(next)
+    setMessage(null)
+    setSelectedNote(null)
+  }
+
   return (
     <div className={screen.screen}>
       <main className={screen.boardArea}>
-        <EditorBoard
-          board={board}
-          quest={quest}
-          selectedRoom={tool === 'room' ? room : null}
-          selectedNote={selectedNote}
-          onTap={onTap}
-        />
-      </main>
-      <aside className={panel.panel}>
-        <div className={panel.row}>
+        <div className={screen.board}>
+          <EditorBoard
+            board={board}
+            quest={quest}
+            selectedRoom={tab === 'board' && tool === 'room' ? room : null}
+            selectedNote={selectedNote}
+            onTap={onTap}
+          />
+        </div>
+        <div className={screen.bar}>
           <button type="button" onClick={onBack}>
             ← Quests
           </button>
           <button type="button" disabled={past.length === 0} onClick={undo}>
-            Undo
+            ↶ Undo
+          </button>
+          <strong className={screen.title}>{quest.title || 'Untitled'}</strong>
+          <button type="button" className={problems.length === 0 ? screen.ready : screen.problems} onClick={() => openTab('check')}>
+            {problems.length === 0 ? 'Ready to play' : `⚠ ${problems.length} problem${problems.length === 1 ? '' : 's'}`}
           </button>
         </div>
+      </main>
+      <aside className={panel.panel}>
+        <div className={screen.tabs} role="tablist" aria-label="Quest editor">
+          {TABS.map((t) => (
+            <button key={t.id} type="button" role="tab" aria-selected={t.id === tab} className={t.id === tab ? panel.primary : undefined} onClick={() => openTab(t.id)}>
+              {t.name}
+              {t.id === 'check' && problems.length > 0 && ` (${problems.length})`}
+            </button>
+          ))}
+        </div>
 
-        <section>
-          <h2>Quest</h2>
-          <div className={panel.column}>
-            <input
-              className={panel.input}
-              type="text"
-              aria-label="Title"
-              placeholder="Title"
-              value={quest.title}
-              onChange={(e) => change({ ...quest, title: e.target.value }, false)}
-            />
-            <label className={panel.meta}>
-              Wandering monster{' '}
-              <select
-                className={panel.input}
-                value={quest.wanderingMonster}
-                onChange={(e) => change({ ...quest, wanderingMonster: e.target.value })}
-              >
-                {MONSTER_TYPES.filter((m) => m.size !== 2 || m.id === quest.wanderingMonster).map((m) => (
-                  <option key={m.id} value={m.id}>
-                    {m.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
-        </section>
-
-        <section>
-          <h2>Texts</h2>
-          <QuestTexts quest={quest} onChange={change} />
-        </section>
-
-        <section>
-          <h2>Tools</h2>
-          <p className={panel.hint}>{HINTS[tool]}</p>
-          {message && <p className={panel.error}>{message}</p>}
-          {tool === 'room' && room && (
-            <RoomTreasure
-              quest={quest}
-              room={room}
-              onRename={(name) => change(setRoomName(quest, room, name), false)}
-              onAdd={(description, gold) => {
-                const result = addTreasure(board, quest, room, description, gold)
-                apply(result)
-                return result.ok
+        {tab === 'board' && (
+          <div role="tabpanel" aria-label="Board">
+            <p className={panel.hint}>{HINTS[selection.tool]}</p>
+            {message && <p className={panel.error}>{message}</p>}
+            {tool === 'room' && room && (
+              <RoomTreasure
+                quest={quest}
+                room={room}
+                onRename={(name) => change(setRoomName(quest, room, name), false)}
+                onAdd={(description, gold) => {
+                  const result = addTreasure(board, quest, room, description, gold)
+                  apply(result)
+                  return result.ok
+                }}
+                onRemove={(id) => change(removeTreasure(quest, id))}
+              />
+            )}
+            <EditorPalette
+              selection={selection}
+              turned={turned}
+              onTurned={setTurned}
+              onSelect={(next) => {
+                setSelection(next)
+                setMessage(null)
               }}
-              onRemove={(id) => change(removeTreasure(quest, id))}
             />
-          )}
-          <EditorPalette
-            selection={selection}
-            turned={turned}
-            onTurned={setTurned}
-            onSelect={(next) => {
-              setSelection(next)
-              setMessage(null)
-            }}
-          />
-        </section>
+          </div>
+        )}
 
-        <section>
-          <h2>Notes</h2>
-          <QuestNotes quest={quest} selected={selectedNote} onSelect={setSelectedNote} onChange={change} />
-        </section>
+        {tab === 'texts' && (
+          <div role="tabpanel" aria-label="Texts">
+            <QuestTexts quest={quest} onChange={change} />
+          </div>
+        )}
 
-        <section>
-          <h2>Check</h2>
-          {problems.length === 0 ? (
-            <p className={panel.done}>Ready to play</p>
-          ) : (
-            <ul className={panel.hint}>
-              {problems.map((p) => (
-                <li key={p}>{p}</li>
-              ))}
-            </ul>
-          )}
-        </section>
+        {tab === 'notes' && (
+          <div role="tabpanel" aria-label="Notes">
+            <p className={panel.hint}>{NOTE_HINT}</p>
+            {message && <p className={panel.error}>{message}</p>}
+            <QuestNotes quest={quest} selected={selectedNote} onSelect={setSelectedNote} onChange={change} />
+          </div>
+        )}
+
+        {tab === 'check' && (
+          <div role="tabpanel" aria-label="Check">
+            {problems.length === 0 ? (
+              <p className={panel.done}>Ready to play</p>
+            ) : (
+              <>
+                <p>To fix before the quest can be played:</p>
+                <ul className={panel.hint}>
+                  {problems.map((p) => (
+                    <li key={p}>{p}</li>
+                  ))}
+                </ul>
+              </>
+            )}
+          </div>
+        )}
       </aside>
     </div>
   )

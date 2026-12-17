@@ -2,13 +2,12 @@ import { type ReactNode, useState } from 'react'
 import { FURNITURE_TYPES, MONSTER_TYPES, TRAP_TYPES } from '../data/rules'
 import { largeMonsterTail } from '../engine/quest'
 import boardStyles from './BoardView.module.css'
-import panel from './GamePanel.module.css'
+import panel from './Panel.module.css'
 import styles from './QuestEditor.module.css'
 import {
   DoorShape,
   FurnitureShape,
   MonsterShape,
-  NoteMark,
   RubbleShape,
   StairsShape,
   TrapShape,
@@ -27,7 +26,6 @@ export type Tool =
   | 'entranceDoor'
   | 'exitDoor'
   | 'room'
-  | 'note'
   | 'erase'
 
 /** The tool in use and, for monsters, furniture and traps, the type it places. */
@@ -48,7 +46,7 @@ const ORIGIN = { x: 0, y: 0 }
 /** Pixels per board square on the buttons, so pieces keep their size relative to each other. */
 const SQUARE = 22
 
-/** Every piece the editor can place, one category at a time, each drawn with its real footprint in squares. */
+/** Every piece the editor can place (the notes have a tab of their own), one category at a time, each drawn with its real footprint in squares. */
 export function EditorPalette({ selection, turned, onTurned, onSelect }: PaletteProps) {
   const item = (key: string, choice: Selection, label: string, width: number, height: number, shape: ReactNode) => (
     <button
@@ -137,12 +135,6 @@ export function EditorPalette({ selection, turned, onTurned, onSelect }: Palette
         </>
       ),
     },
-    {
-      id: 'notes',
-      title: 'Notes',
-      tools: ['note'],
-      pieces: item('note', { tool: 'note' }, 'Note letter', 1, 1, <NoteMark at={ORIGIN} letter="A" />),
-    },
   ]
   const [open, setOpen] = useState(() => categories.find((c) => c.tools.includes(selection.tool))?.id ?? categories[0].id)
   // Erase is a tab too, with no pieces: while it is in use no category is shown open.
@@ -194,7 +186,6 @@ const firstChoice: Record<string, Selection> = {
   monsters: { tool: 'monster', type: MONSTER_TYPES[0].id },
   traps: { tool: 'trap', type: TRAP_TYPES[0].id },
   map: { tool: 'rubble' },
-  notes: { tool: 'note' },
 }
 
 const isSelected = (current: Selection, choice: Selection) => current.tool === choice.tool && current.type === choice.type

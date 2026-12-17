@@ -40,6 +40,7 @@ export const SAMPLE_QUEST: Quest = {
   ],
   treasures: [{ id: 'cellar-gold', room: 'F', description: 'Pouch of old coins', gold: 60 }],
   wanderingMonster: 'orc',
+  description: 'Something has broken out of the cellar under the old inn. Go down and bring back the pouch of coins hidden there.',
   intro:
     'For years nobody has gone down into the cellar under the old inn. Last night the cellar door was found broken ' +
     'from the inside, and the innkeeper swears he heard bones rattling below. He asks you to go down and bring ' +

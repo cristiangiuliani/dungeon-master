@@ -1,8 +1,8 @@
-import { type PointerEvent, useRef } from 'react'
+import { memo } from 'react'
 import { CORRIDOR_COLOR, ROOM_COLORS } from '../data/board'
 import { heroClass, monsterType } from '../data/rules'
 import { hasBoardWall, isOnBoard } from '../engine/board'
-import { type Coord, edgeKey, fromSquareKey, sameSquare, squareKey } from '../engine/coords'
+import { type Coord, edgeKey, sameSquare, squareKey } from '../engine/coords'
 import { type DroppedItems, type GameState, isInDungeon, rubbleSquares } from '../engine/game'
 import { trapStats, weaponNamed } from '../engine/rules'
 import { exitSquares, type QuestDoor, stairsSquares } from '../engine/quest'
@@ -10,56 +10,30 @@ import { EdgeDoorShape, MonsterShape, RoomName, StairsShape } from './editorShap
 import styles from './BoardView.module.css'
 import { dropText } from './labels'
 
-interface BoardViewProps {
+interface BoardPiecesProps {
   readonly state: GameState
   readonly validSteps: readonly Coord[]
-  /** Ids of doors, monsters and furniture to highlight as "place on the board". */
+  /** Ids of doors, monsters, furniture and traps to highlight as "place on the board". */
   readonly highlightIds: ReadonlySet<string>
-  /** Called on tap, and while dragging a finger across squares. */
-  readonly onSquare: (square: Coord, dragging: boolean) => void
+  /** Known traps the hero can jump or disarm now: shown only then, otherwise the players must remember them. */
+  readonly trapIds: ReadonlySet<string>
+  /** Squares and doors that can be tapped to pick a target. */
+  readonly tapSquares: readonly Coord[]
+  readonly tapDoorIds: ReadonlySet<string>
+  /** Squares of what the open popup is about. */
+  readonly selected: readonly Coord[]
 }
 
-const COLUMN_LABELS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'
 /** Width of the title strip on the right of column Z, as on the physical board. */
 const TITLE_STRIP = 2.2
 
-export function BoardView({ state, validSteps, highlightIds, onSquare }: BoardViewProps) {
+/** Everything on the board as the players know it, in board squares. Redrawn only when the game changes, not when the map moves. */
+export const BoardPieces = memo(function BoardPieces({ state, validSteps, highlightIds, trapIds, tapSquares, tapDoorIds, selected }: BoardPiecesProps) {
   const { board, quest } = state.setup
-  const svgRef = useRef<SVGSVGElement>(null)
-  const drag = useRef<{ last: string } | null>(null)
 
   const revealed = (c: Coord) => state.revealedSquares.has(squareKey(c))
   const doorByEdge = new Map(quest.doors.map((d) => [edgeKey(d.a, d.b), d]))
   const visibleDoor = (d: QuestDoor | undefined) => (d && state.revealedDoors.has(d.id) ? d : undefined)
-
-  const squareFromEvent = (e: PointerEvent<SVGSVGElement>): Coord | null => {
-    const ctm = svgRef.current?.getScreenCTM()
-    if (!ctm) return null
-    const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(ctm.inverse())
-    const c = { x: Math.floor(p.x), y: Math.floor(p.y) }
-    return isOnBoard(board, c) ? c : null
-  }
-
-  const onPointerDown = (e: PointerEvent<SVGSVGElement>) => {
-    const c = squareFromEvent(e)
-    if (!c) return
-    e.currentTarget.setPointerCapture(e.pointerId)
-    drag.current = { last: squareKey(c) }
-    onSquare(c, false)
-  }
-
-  const onPointerMove = (e: PointerEvent<SVGSVGElement>) => {
-    if (!drag.current) return
-    const c = squareFromEvent(e)
-    if (!c || squareKey(c) === drag.current.last) return
-    // Fast drags can skip squares between two pointer events: walk through them in order.
-    for (const square of orthogonalWalk(fromSquareKey(drag.current.last), c)) onSquare(square, true)
-    drag.current.last = squareKey(c)
-  }
-
-  const endDrag = () => {
-    drag.current = null
-  }
 
   const squares: Coord[] = board.areaIds.flatMap((row, y) => row.map((_, x) => ({ x, y })))
 
@@ -108,33 +82,16 @@ export function BoardView({ state, validSteps, highlightIds, onSquare }: BoardVi
         : null
       : justNow && !state.disarmedTraps.has(trap.id)
         ? styles.trapFound
-        : null
+        : trapIds.has(trap.id)
+          ? styles.trapKnown
+          : null
     if (!look) return []
     const at = trap.at ?? quest.furniture.find((f) => f.id === trap.furnitureId)?.at
     return at ? [{ trap, at, look }] : []
   })
 
   return (
-    <svg
-      ref={svgRef}
-      className={styles.board}
-      viewBox={`-0.8 -0.8 ${board.width + TITLE_STRIP + 1} ${board.height + 1}`}
-      onPointerDown={onPointerDown}
-      onPointerMove={onPointerMove}
-      onPointerUp={endDrag}
-      onPointerCancel={endDrag}
-    >
-      {[...COLUMN_LABELS.slice(0, board.width)].map((label, x) => (
-        <text key={label} className={styles.coordLabel} x={x + 0.5} y={-0.3}>
-          {label}
-        </text>
-      ))}
-      {Array.from({ length: board.height }, (_, y) => (
-        <text key={y} className={styles.coordLabel} x={-0.4} y={y + 0.62}>
-          {y + 1}
-        </text>
-      ))}
-
+    <>
       {squares.map((c) => {
         const areaId = board.areaIds[c.y][c.x]
         const fill = !revealed(c) ? undefined : (ROOM_COLORS[areaId] ?? CORRIDOR_COLOR)
@@ -213,7 +170,7 @@ export function BoardView({ state, validSteps, highlightIds, onSquare }: BoardVi
 
       {doors.map(({ door, vertical, x, y }) => {
         const open = state.openDoors.has(door.id)
-        const className = `${open ? styles.doorOpen : styles.doorClosed} ${highlightIds.has(door.id) ? styles.highlight : ''}`
+        const className = `${open ? styles.doorOpen : styles.doorClosed} ${highlightIds.has(door.id) ? styles.highlight : ''} ${tapDoorIds.has(door.id) ? styles.tapDoor : ''}`
         return vertical ? (
           <rect key={door.id} className={className} x={x - 0.12} y={y + 0.1} width={0.24} height={0.8} />
         ) : (
@@ -285,23 +242,15 @@ export function BoardView({ state, validSteps, highlightIds, onSquare }: BoardVi
           Dungeon Master
         </text>
       </g>
-    </svg>
+      {selected.map((c) => (
+        <rect key={squareKey(c)} className={styles.selected} x={c.x} y={c.y} width={1} height={1} rx={0.15} />
+      ))}
+      {tapSquares.map((c) => (
+        <rect key={squareKey(c)} className={styles.tapTarget} x={c.x} y={c.y} width={1} height={1} rx={0.15} />
+      ))}
+    </>
   )
-}
-
-/** Squares from `from` (excluded) to `to` (included), one orthogonal step at a time, close to the straight line. */
-function orthogonalWalk(from: Coord, to: Coord): Coord[] {
-  const squares: Coord[] = []
-  let { x, y } = from
-  while (x !== to.x || y !== to.y) {
-    const dx = to.x - x
-    const dy = to.y - y
-    if (Math.abs(dx) >= Math.abs(dy)) x += Math.sign(dx)
-    else y += Math.sign(dy)
-    squares.push({ x, y })
-  }
-  return squares
-}
+})
 
 /**
  * Something left on the floor, in the corner of its square: a blade for thrown weapons, a bag for a

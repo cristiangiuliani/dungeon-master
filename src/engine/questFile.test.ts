@@ -14,6 +14,7 @@ const fullQuest: Quest = emptyQuest({
   furniture: [{ id: 'f1', type: 'chest', at: { x: 1, y: 2 }, width: 1, height: 1 }],
   blocked: [{ x: 5, y: 0 }],
   treasures: [{ id: 'g', room: 'A', description: 'Gold idol', gold: 50 }],
+  description: 'An idol is lost in a tomb.',
   intro: 'Long ago…',
   generalNotes: 'No wandering monsters.',
   notes: [{ id: 'n1', letter: 'A', text: 'A cold wind.', squares: [{ x: 2, y: 2 }], shownWhen: 'seen' }],

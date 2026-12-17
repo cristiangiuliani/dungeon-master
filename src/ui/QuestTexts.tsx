@@ -1,8 +1,8 @@
-import { monsterType } from '../data/rules'
+import { MONSTER_TYPES, monsterType } from '../data/rules'
 import { squareLabel } from '../engine/coords'
 import type { NoteTrigger, ObjectiveGoal, Quest } from '../engine/quest'
 import { removeNote, setObjective, updateNote } from '../engine/questEdit'
-import panel from './GamePanel.module.css'
+import panel from './Panel.module.css'
 import styles from './QuestEditor.module.css'
 
 /** `undoable` is false for typing, so Undo is not filled with single letters. */
@@ -18,16 +18,30 @@ function parseGoal(value: string): ObjectiveGoal {
   return { kind: 'other' }
 }
 
-/** Introduction, general notes, objective and reward of a quest. */
+/** Title, short description, introduction, general notes, objective, reward and wandering monster of a quest. */
 export function QuestTexts({ quest, onChange }: { quest: Quest; onChange: OnChange }) {
   const objective = quest.objective ?? { text: '', goal: { kind: 'other' } as const }
   return (
     <div className={panel.column}>
       <label className={`${panel.meta} ${styles.field}`}>
-        Introduction, read aloud at the start
+        Title
+        <input className={panel.input} type="text" value={quest.title} onChange={(e) => onChange({ ...quest, title: e.target.value }, false)} />
+      </label>
+      <label className={`${panel.meta} ${styles.field}`}>
+        Short description, shown when choosing a quest
         <textarea
           className={panel.input}
           rows={4}
+          maxLength={200}
+          value={quest.description ?? ''}
+          onChange={(e) => onChange({ ...quest, description: e.target.value }, false)}
+        />
+      </label>
+      <label className={`${panel.meta} ${styles.field}`}>
+        Introduction, read aloud at the start
+        <textarea
+          className={panel.input}
+          rows={9}
           value={quest.intro ?? ''}
           onChange={(e) => onChange({ ...quest, intro: e.target.value }, false)}
         />
@@ -83,6 +97,16 @@ export function QuestTexts({ quest, onChange }: { quest: Quest; onChange: OnChan
           }}
         />
       </label>
+      <label className={`${panel.meta} ${styles.field}`}>
+        Wandering monster, when the treasure card calls it
+        <select className={panel.input} value={quest.wanderingMonster} onChange={(e) => onChange({ ...quest, wanderingMonster: e.target.value }, true)}>
+          {MONSTER_TYPES.filter((m) => m.size !== 2 || m.id === quest.wanderingMonster).map((m) => (
+            <option key={m.id} value={m.id}>
+              {m.name}
+            </option>
+          ))}
+        </select>
+      </label>
     </div>
   )
 }
@@ -107,7 +131,7 @@ export function QuestNotes({
   onChange: OnChange
 }) {
   const notes = quest.notes ?? []
-  if (notes.length === 0) return <p className={panel.hint}>No notes yet: pick the note tool and tap the board.</p>
+  if (notes.length === 0) return <p className={panel.hint}>No notes yet.</p>
   return (
     <div className={panel.column}>
       {notes.map((note) => {
