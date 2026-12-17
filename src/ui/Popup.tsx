@@ -7,6 +7,8 @@ export const WIDE_POPUP_WIDTH = 520
 
 interface PopupProps {
   readonly title: string
+  /** Who it is about: a hero's portrait or a monster. */
+  readonly figure?: ReactNode
   readonly wide?: boolean
   /** The game cannot go on until the players answer. */
   readonly stop?: boolean
@@ -17,7 +19,7 @@ interface PopupProps {
 }
 
 /** What to do now, in the middle of the screen. The map around it can be dragged and zoomed; a tap there closes the popup. */
-export function Popup({ title, wide, stop, button, onClose, children }: PopupProps) {
+export function Popup({ title, figure, wide, stop, button, onClose, children }: PopupProps) {
   const ref = useRef<HTMLElement>(null)
   // Keyboard and screen reader users land on the new popup.
   useEffect(() => ref.current?.focus({ preventScroll: true }), [])
@@ -34,6 +36,7 @@ export function Popup({ title, wide, stop, button, onClose, children }: PopupPro
       }}
     >
       <header className={styles.popupHead}>
+        {figure}
         <h2>{title}</h2>
         {button && (
           <button type="button" onClick={onClose}>

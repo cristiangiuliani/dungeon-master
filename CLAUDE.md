@@ -18,7 +18,7 @@ Before deciding or changing any game rule, run the `rules-lookup` skill: DESIGN.
 Before considering a task done, run `npm run typecheck && npm run lint && npm test` (the `test-gate` skill also runs the build).
 
 ## Stack
-TypeScript (strict) + React 19 + Vite, Zustand (app state), Dexie (IndexedDB), CSS Modules, Vitest, oxlint. Frontend only: no backend, data stays on the device.
+TypeScript (strict) + React 19 + Vite, Zustand (app state), Dexie (IndexedDB), CSS Modules, Vitest, oxlint; fonts from `@fontsource`. Frontend only: no backend, data stays on the device.
 
 ## Architecture
 Layout under `src/`:
@@ -26,7 +26,7 @@ Layout under `src/`:
 - `data/`: static data: the board layout and the default rules pack (monsters, traps, spells, potions, weapons, hero classes). Editable data, never hard-coded in engine logic.
 - `db/`: Dexie database and persistence. A saved game stores its whole setup (quest, heroes, rules, seed) plus the action log, and is resumed by replaying it. The hero roster and the quests made in the editor are stored here too. **A rule change that makes old logs invalid needs a log upgrade** (`db/migrations.ts` plus a new Dexie version), so games in progress can still be resumed. For now, during development, the user prefers to delete old test games instead (see DESIGN.md, Technical choices); say which games a change breaks.
 - `store/`: Zustand stores that wrap the engine for the UI.
-- `ui/`: React components; the map is rendered in **SVG**.
+- `ui/`: React components; the map is rendered in **SVG**. The drawings (heroes, monsters, furniture) are SVG in code: `figures.tsx`, `furnitureArt.tsx`; colours and fonts are CSS variables in `src/index.css`.
 
 Outside `src/`, `scripts/` holds Node scripts that load the engine through Vite (no build step), such as `compile-draft.mjs` behind `npm run quest:compile`.
 

@@ -1,14 +1,27 @@
 import { memo } from 'react'
-import { CORRIDOR_COLOR, ROOM_COLORS } from '../data/board'
-import { heroClass, monsterType } from '../data/rules'
+import { monsterType } from '../data/rules'
 import { hasBoardWall, isOnBoard } from '../engine/board'
 import { type Coord, edgeKey, sameSquare, squareKey } from '../engine/coords'
-import { type DroppedItems, type GameState, isInDungeon, rubbleSquares } from '../engine/game'
+import { type DroppedItems, type GameState, type HeroState, isInDungeon, rubbleSquares } from '../engine/game'
 import { trapStats, weaponNamed } from '../engine/rules'
 import { exitSquares, type QuestDoor, stairsSquares } from '../engine/quest'
-import { EdgeDoorShape, MonsterShape, RoomName, StairsShape } from './editorShapes'
+import {
+  DoorShape,
+  EdgeDoorShape,
+  FurnitureShape,
+  HeroShape,
+  MonsterShape,
+  RoomName,
+  RubbleShape,
+  StairsShape,
+  TitleStrip,
+  TrapShape,
+  Walls,
+} from './boardShapes'
 import styles from './BoardView.module.css'
+import { Floor, TorchLight } from './Floor'
 import { dropText } from './labels'
+import { portraitsOf } from './portraits'
 
 interface BoardPiecesProps {
   readonly state: GameState
@@ -24,9 +37,6 @@ interface BoardPiecesProps {
   readonly selected: readonly Coord[]
 }
 
-/** Width of the title strip on the right of column Z, as on the physical board. */
-const TITLE_STRIP = 2.2
-
 /** Everything on the board as the players know it, in board squares. Redrawn only when the game changes, not when the map moves. */
 export const BoardPieces = memo(function BoardPieces({ state, validSteps, highlightIds, trapIds, tapSquares, tapDoorIds, selected }: BoardPiecesProps) {
   const { board, quest } = state.setup
@@ -39,10 +49,14 @@ export const BoardPieces = memo(function BoardPieces({ state, validSteps, highli
 
   // Walls are always drawn so the whole layout is readable, as on the physical board.
   // Walls touching only unexplored squares are drawn dimmed.
-  const walls: { key: string; x1: number; y1: number; x2: number; y2: number; explored: boolean }[] = []
+  let walls = ''
+  let dimWalls = ''
   const doors: { door: QuestDoor; vertical: boolean; x: number; y: number }[] = []
-  const addWall = (key: string, x1: number, y1: number, x2: number, y2: number, explored: boolean) =>
-    walls.push({ key, x1, y1, x2, y2, explored })
+  const addWall = (x1: number, y1: number, x2: number, y2: number, explored: boolean) => {
+    const d = `M${x1} ${y1}L${x2} ${y2}`
+    if (explored) walls += d
+    else dimWalls += d
+  }
   for (const c of squares) {
     const right = { x: c.x + 1, y: c.y }
     const down = { x: c.x, y: c.y + 1 }
@@ -59,16 +73,15 @@ export const BoardPieces = memo(function BoardPieces({ state, validSteps, highli
         continue
       }
       if (!isOnBoard(board, n) || hasBoardWall(board, c, n)) {
-        addWall(`${squareKey(c)}${vertical ? 'r' : 'd'}`, x, y, vertical ? x : x + 1, vertical ? y + 1 : y, explored)
+        addWall(x, y, vertical ? x : x + 1, vertical ? y + 1 : y, explored)
       }
     }
-    if (c.x === 0) addWall(`${squareKey(c)}l`, 0, c.y, 0, c.y + 1, revealed(c))
-    if (c.y === 0) addWall(`${squareKey(c)}u`, c.x, 0, c.x + 1, 0, revealed(c))
+    if (c.x === 0) addWall(0, c.y, 0, c.y + 1, revealed(c))
+    if (c.y === 0) addWall(c.x, 0, c.x + 1, 0, revealed(c))
   }
 
   const plan = state.monsterPlan
   const movement = state.movement
-  const mover = movement ? state.heroes.find((h) => h.id === movement.heroId) : undefined
   // As at the table, a trap found by searching is only pointed at: it flashes until the next action and
   // then the players must remember it. Once sprung, a pit stays, a falling block becomes rubble and
   // other traps are removed after the action. A disarmed trap is gone (First Light). Furniture traps are drawn on the furniture.
@@ -90,98 +103,63 @@ export const BoardPieces = memo(function BoardPieces({ state, validSteps, highli
     return at ? [{ trap, at, look }] : []
   })
 
+  const portraits = portraitsOf(state.setup.heroes)
+  const inDungeon = state.heroes.filter(isInDungeon)
+  const isActive = (h: HeroState) => state.phase === 'heroes' && h.id === state.activeHeroId
+  const furniture = quest.furniture.filter((f) => state.revealedFurniture.has(f.id))
+  const piece = (f: (typeof furniture)[number], className?: string) => (
+    <FurnitureShape key={f.id} type={f.type} at={f.at} width={f.width} height={f.height} className={className} />
+  )
+
   return (
     <>
-      {squares.map((c) => {
-        const areaId = board.areaIds[c.y][c.x]
-        const fill = !revealed(c) ? undefined : (ROOM_COLORS[areaId] ?? CORRIDOR_COLOR)
-        return (
-          <rect
-            key={squareKey(c)}
-            className={revealed(c) ? styles.square : styles.hidden}
-            fill={fill}
-            x={c.x}
-            y={c.y}
-            width={1}
-            height={1}
-          />
-        )
-      })}
+      <Floor board={board} revealed={state.revealedSquares} />
 
+      {stairsSquares(quest).some(revealed) && (
+        <StairsShape at={quest.stairs} label={quest.exit || quest.exitDoor ? 'In' : undefined} />
+      )}
+      {quest.exit && exitSquares(quest).some(revealed) && <StairsShape at={quest.exit} label="Out" />}
+
+      {rubbleSquares(state).filter(revealed).map((c) => (
+        <RubbleShape key={squareKey(c)} at={c} />
+      ))}
+
+      {furniture.filter((f) => !highlightIds.has(f.id)).map((f) => piece(f))}
+      <Walls d={dimWalls} dim />
+      <Walls d={walls} />
+      <TorchLight board={board} revealed={state.revealedSquares} torches={inDungeon.map((h) => ({ at: h.position, active: isActive(h) }))} />
+
+      {quest.entranceDoor && <EdgeDoorShape board={board} at={quest.entranceDoor} label="In" />}
+      {quest.exitDoor && revealed(quest.exitDoor) && <EdgeDoorShape board={board} at={quest.exitDoor} label="Out" />}
+
+      {/* Above the dark: what the players must see or tap. */}
+      {furniture.filter((f) => highlightIds.has(f.id)).map((f) => piece(f, styles.highlight))}
       {Object.entries(quest.roomNames ?? {})
         .filter(([room]) => board.areas.get(room)?.squares.some(revealed))
         .map(([room, name]) => (
           <RoomName key={`name-${room}`} board={board} room={room} name={name} />
         ))}
 
-      {stairsSquares(quest).some(revealed) && (
-        <StairsShape at={quest.stairs} label={quest.exit || quest.exitDoor ? 'In' : undefined} />
-      )}
-      {quest.entranceDoor && <EdgeDoorShape board={board} at={quest.entranceDoor} label="In" />}
-      {quest.exit && exitSquares(quest).some(revealed) && <StairsShape at={quest.exit} label="Out" />}
-      {quest.exitDoor && revealed(quest.exitDoor) && <EdgeDoorShape board={board} at={quest.exitDoor} label="Out" />}
-
-      {rubbleSquares(state).filter(revealed).map((c) => (
-        <g key={squareKey(c)} className={styles.rubble}>
-          <rect x={c.x + 0.08} y={c.y + 0.08} width={0.84} height={0.84} />
-        </g>
-      ))}
-
-      {state.droppedItems.map((d) => (
-        <DropShape key={`drop-${d.heroId}-${squareKey(d.at)}`} drop={d} weaponsOnly={d.gold === 0 && d.items.every((i) => weaponNamed(state.setup.rules, i))} />
-      ))}
-
-      {quest.furniture
-        .filter((f) => state.revealedFurniture.has(f.id))
-        .map((f) => (
-          <rect
-            key={f.id}
-            className={`${styles.furniture} ${highlightIds.has(f.id) ? styles.highlight : ''}`}
-            x={f.at.x + 0.1}
-            y={f.at.y + 0.1}
-            width={f.width - 0.2}
-            height={f.height - 0.2}
-            rx={0.1}
-          />
-        ))}
-
       {visibleTraps.map(({ trap, at, look }) => (
-        <path
-          key={trap.id}
-          className={look}
-          d={`M ${at.x + 0.5} ${at.y + 0.15} L ${at.x + 0.85} ${at.y + 0.8} L ${at.x + 0.15} ${at.y + 0.8} Z`}
-        />
+        <g key={trap.id} className={look === styles.trapFound ? styles.flash : undefined}>
+          {trap.at && <TrapShape at={at} type={trap.type} />}
+          <rect className={look} x={at.x + 0.06} y={at.y + 0.06} width={0.88} height={0.88} rx={0.12} />
+        </g>
       ))}
 
       {validSteps.map((c) => (
         <rect key={squareKey(c)} className={styles.validStep} x={c.x + 0.04} y={c.y + 0.04} width={0.92} height={0.92} rx={0.1} />
       ))}
 
-      {walls.map((w) => (
-        <line
-          key={w.key}
-          className={w.explored ? styles.wall : styles.wallUnexplored}
-          x1={w.x1}
-          y1={w.y1}
-          x2={w.x2}
-          y2={w.y2}
-        />
-      ))}
-
       {doors.map(({ door, vertical, x, y }) => {
         const open = state.openDoors.has(door.id)
-        const className = `${open ? styles.doorOpen : styles.doorClosed} ${highlightIds.has(door.id) ? styles.highlight : ''} ${tapDoorIds.has(door.id) ? styles.tapDoor : ''}`
-        return vertical ? (
-          <rect key={door.id} className={className} x={x - 0.12} y={y + 0.1} width={0.24} height={0.8} />
-        ) : (
-          <rect key={door.id} className={className} x={x + 0.1} y={y - 0.12} width={0.8} height={0.24} />
-        )
+        const className = `${highlightIds.has(door.id) ? styles.highlight : ''} ${tapDoorIds.has(door.id) ? styles.tapDoor : ''}`
+        return <DoorShape key={door.id} x={x} y={y} vertical={vertical} open={open} className={className} />
       })}
 
-      {movement && mover && movement.path.length > 1 && (
+      {movement && movement.path.length > 1 && (
         <polyline
           className={styles.path}
-          stroke={heroClass(mover.heroClass).color}
           points={movement.path.map((c) => `${c.x + 0.5},${c.y + 0.5}`).join(' ')}
         />
       )}
@@ -204,44 +182,31 @@ export const BoardPieces = memo(function BoardPieces({ state, validSteps, highli
             key={m.id}
             className={highlightIds.has(m.id) || plan?.monsterId === m.id ? styles.highlight : undefined}
           >
-            <MonsterShape at={m.position} tail={m.tail} label={monsterType(m.type).abbreviation} />
+            <MonsterShape type={m.type} at={m.position} tail={m.tail} label={monsterType(m.type).abbreviation} />
           </g>
         ))}
 
-      {state.heroes
-        .filter(isInDungeon)
+      {[...inDungeon]
         .sort((a, b) => Number(a.id === state.activeHeroId) - Number(b.id === state.activeHeroId))
         .map((h) => {
-          const active = state.phase === 'heroes' && h.id === state.activeHeroId
-          const sharing = state.heroes.some((o) => isInDungeon(o) && o.id !== h.id && sameSquare(o.position, h.position))
-          const targeted = plan?.targetHeroId === h.id
-          const r = sharing && !active ? 0.25 : 0.38
+          const active = isActive(h)
+          // Heroes in the same pit stand around its middle, smaller.
+          const here = inDungeon.filter((o) => sameSquare(o.position, h.position))
+          const shared = here.length > 1
+          const angle = Math.PI * (1.25 + (2 * here.indexOf(h)) / here.length)
+          const aside = shared ? { x: 0.25 * Math.cos(angle), y: 0.25 * Math.sin(angle) } : { x: 0, y: 0 }
+          const ring = plan?.targetHeroId === h.id ? styles.ringTargeted : active ? styles.ringActive : undefined
           return (
-            <g key={h.id}>
-              <circle
-                className={targeted ? styles.heroTargeted : active ? styles.heroActive : styles.hero}
-                fill={heroClass(h.heroClass).color}
-                cx={h.position.x + 0.5}
-                cy={h.position.y + 0.5}
-                r={r}
-              />
-              <text className={styles.tokenLabel} x={h.position.x + 0.5} y={h.position.y + 0.62}>
-                {h.name[0]}
-              </text>
-            </g>
+            <HeroShape key={h.id} classId={h.heroClass} portrait={portraits.get(h.id)} name={h.name} at={{ x: h.position.x + aside.x, y: h.position.y + aside.y }} size={shared ? (here.length > 2 ? 0.5 : 0.62) : 1} ring={ring} />
           )
         })}
 
-      <g className={styles.titleStrip}>
-        <rect x={board.width + 0.3} y={0} width={TITLE_STRIP - 0.3} height={board.height} rx={0.15} />
-        <text
-          x={board.width + 0.15 + TITLE_STRIP / 2}
-          y={board.height / 2}
-          transform={`rotate(90 ${board.width + 0.15 + TITLE_STRIP / 2} ${board.height / 2})`}
-        >
-          Dungeon Master
-        </text>
-      </g>
+      {/* Above the pits and the heroes, which would cover them. */}
+      {state.droppedItems.map((d) => (
+        <DropShape key={`drop-${d.heroId}-${squareKey(d.at)}`} drop={d} weaponsOnly={d.gold === 0 && d.items.every((i) => weaponNamed(state.setup.rules, i))} />
+      ))}
+
+      <TitleStrip board={board} />
       {selected.map((c) => (
         <rect key={squareKey(c)} className={styles.selected} x={c.x} y={c.y} width={1} height={1} rx={0.15} />
       ))}

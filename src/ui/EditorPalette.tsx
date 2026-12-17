@@ -12,7 +12,7 @@ import {
   StairsShape,
   TrapShape,
   TreasureShape,
-} from './editorShapes'
+} from './boardShapes'
 
 export type Tool =
   | 'door'
@@ -44,7 +44,7 @@ interface PaletteProps {
 
 const ORIGIN = { x: 0, y: 0 }
 /** Pixels per board square on the buttons, so pieces keep their size relative to each other. */
-const SQUARE = 22
+const SQUARE = 28
 
 /** Every piece the editor can place (the notes have a tab of their own), one category at a time, each drawn with its real footprint in squares. */
 export function EditorPalette({ selection, turned, onTurned, onSelect }: PaletteProps) {
@@ -70,7 +70,7 @@ export function EditorPalette({ selection, turned, onTurned, onSelect }: Palette
       tools: ['door', 'secretDoor'],
       pieces: (
         <>
-          {item('door', { tool: 'door' }, 'Door', 2, 1, <DoorShape x={1} y={0} vertical secret={false} />)}
+          {item('door', { tool: 'door' }, 'Door', 2, 1, <DoorShape x={1} y={0} vertical />)}
           {item('secretDoor', { tool: 'secretDoor' }, 'Secret door', 2, 1, <DoorShape x={1} y={0} vertical secret />)}
         </>
       ),
@@ -92,7 +92,7 @@ export function EditorPalette({ selection, turned, onTurned, onSelect }: Palette
           f.name,
           width,
           height,
-          <FurnitureShape at={ORIGIN} width={width} height={height} />,
+          <FurnitureShape type={f.id} at={ORIGIN} width={width} height={height} />,
         )
       }),
     },
@@ -107,11 +107,11 @@ export function EditorPalette({ selection, turned, onTurned, onSelect }: Palette
       ),
       pieces: MONSTER_TYPES.map((m) => {
         if (m.size !== 2) {
-          return item(m.id, { tool: 'monster', type: m.id }, m.name, 1, 1, <MonsterShape at={ORIGIN} label={m.abbreviation} />)
+          return item(m.id, { tool: 'monster', type: m.id }, m.name, 1, 1, <MonsterShape type={m.id} at={ORIGIN} label={m.abbreviation} />)
         }
         const tail = largeMonsterTail(ORIGIN, turned)
         const [width, height] = turned ? [1, 2] : [2, 1]
-        return item(m.id, { tool: 'monster', type: m.id }, m.name, width, height, <MonsterShape at={ORIGIN} tail={tail} label={m.abbreviation} />)
+        return item(m.id, { tool: 'monster', type: m.id }, m.name, width, height, <MonsterShape type={m.id} at={ORIGIN} tail={tail} label={m.abbreviation} />)
       }),
     },
     {
@@ -213,7 +213,7 @@ function Footprint({ width, height, children }: { width: number; height: number;
 function EdgeDoorPiece({ label }: { label: string }) {
   return (
     <>
-      <DoorShape x={0.12} y={0} vertical secret={false} />
+      <DoorShape x={0.12} y={0} vertical />
       <text className={boardStyles.edgeDoorLabel} x={0.56} y={0.62}>
         {label}
       </text>

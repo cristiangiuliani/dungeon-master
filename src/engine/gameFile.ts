@@ -109,7 +109,7 @@ function readHero(v: unknown, what: string): HeroSetup {
   const r = record(v, what)
   return withOptional(
     { id: str(r.id, what), name: str(r.name, what), heroClass: str(r.heroClass, what) },
-    { spellElements: r.spellElements === undefined ? undefined : list(r.spellElements, what, str) },
+    { portrait: optStr(r.portrait, what), spellElements: r.spellElements === undefined ? undefined : list(r.spellElements, what, str) },
   )
 }
 

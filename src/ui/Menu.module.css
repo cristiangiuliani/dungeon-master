@@ -2,8 +2,8 @@
   min-height: 100vh;
   min-height: 100dvh;
   padding: 2rem 1rem;
-  background: #0e0c0a;
-  color: #eee4d0;
+  background: var(--page);
+  color: var(--ink);
 }
 
 .content {
@@ -15,47 +15,48 @@
 
 .title {
   margin: 0;
-  font-family: Georgia, 'Times New Roman', serif;
-  font-size: 2.2rem;
-  font-style: italic;
-  color: #e9d9b4;
+  font-family: var(--font-title);
+  font-size: 2.8rem;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--ink);
 }
 
 .subtitle {
   margin: 0.25rem 0 0;
-  color: #9d917c;
-  font-size: 0.85rem;
+  color: var(--soft);
+  font-size: 0.95rem;
 }
 
 .section {
   display: grid;
   gap: 0.6rem;
   padding: 1rem;
-  border: 1px solid #3b3229;
+  border: 1px solid var(--line);
   border-radius: 0.6rem;
-  background: #211c17;
+  background: var(--panel);
 }
 
 .section h2 {
   margin: 0;
-  font-size: 0.8rem;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: #b3a58a;
+  font-family: var(--font-title);
+  font-size: 1.5rem;
+  font-weight: 600;
+  line-height: 1.1;
 }
 
 .hint {
   margin: 0;
-  font-size: 0.85rem;
-  color: #9d917c;
+  font-size: 0.95rem;
+  color: var(--soft);
 }
 
 .error {
   margin: 0;
   padding: 0.5rem 0.75rem;
   border-radius: 0.4rem;
-  background: #4a1d17;
-  color: #f2c4bb;
+  background: #4a1a1f;
+  color: #ffd0c6;
 }
 
 .list {
@@ -71,15 +72,14 @@
   align-items: center;
   gap: 0.6rem;
   padding: 0.5rem 0.6rem;
-  border: 1px solid #3b3229;
-  border-left-width: 0.4rem;
+  border: 1px solid var(--line);
   border-radius: 0.4rem;
-  background: #2a231d;
+  background: var(--raised);
 }
 
 .itemSelected {
-  background: #3e3327;
-  border-color: #8a6d3b;
+  background: var(--raised);
+  border-color: var(--accent);
 }
 
 .grow {
@@ -88,12 +88,12 @@
 }
 
 .name {
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .meta {
-  font-size: 0.8rem;
-  color: #9d917c;
+  font-size: 0.95rem;
+  color: var(--soft);
 }
 
 .row {
@@ -108,9 +108,9 @@
 .page input {
   min-height: 2.75rem;
   padding: 0.5rem 0.75rem;
-  border: 1px solid #5c4f3d;
+  border: 1px solid var(--edge);
   border-radius: 0.4rem;
-  background: #3a3128;
+  background: var(--button);
   color: inherit;
   font: inherit;
 }
@@ -119,19 +119,19 @@
   width: 100%;
   min-height: 8rem;
   padding: 0.5rem 0.75rem;
-  border: 1px solid #5c4f3d;
+  border: 1px solid var(--edge);
   border-radius: 0.4rem;
-  background: #15120f;
+  background: var(--field);
   color: inherit;
   font: inherit;
-  font-size: 0.85rem;
+  font-size: 0.95rem;
   resize: vertical;
 }
 
 .page input[type='text'] {
   flex: 1;
   min-width: 10rem;
-  background: #15120f;
+  background: var(--field);
 }
 
 .page input[type='checkbox'] {
@@ -154,14 +154,15 @@
 }
 
 .primary {
-  background: #6e4b1f !important;
-  border-color: #b9873e !important;
-  font-weight: 700;
+  background: var(--main) !important;
+  border-color: var(--main-edge) !important;
+  color: var(--main-ink) !important;
+  font-weight: 600;
 }
 
 .danger {
-  background: #8e2b20 !important;
-  border-color: #c0392b !important;
+  background: var(--danger) !important;
+  border-color: var(--danger-edge) !important;
 }
 
 .check {
@@ -177,13 +178,14 @@
   width: 1.8rem;
   height: 1.8rem;
   border-radius: 50%;
-  background: #5c4f3d;
-  font-weight: 700;
+  background: var(--edge);
+  font-weight: 600;
 }
 
 .page .on {
-  background: #eee4d0;
-  color: #1b1510;
+  border-color: var(--accent);
+  background: var(--button);
+  box-shadow: inset 0 0 0 1px var(--accent);
 }
 
 .wide {
@@ -197,12 +199,12 @@
   margin: 0;
   padding: 0;
   list-style: none;
-  color: #9d917c;
+  color: var(--soft);
 }
 
 .steps [aria-current] {
-  color: #eee4d0;
-  font-weight: 700;
+  color: var(--ink);
+  font-weight: 600;
 }
 
 .columns {
@@ -216,9 +218,9 @@
   display: grid;
   gap: 0.75rem;
   padding: 0.9rem 1rem;
-  border: 1px solid #3b3229;
+  border: 1px solid var(--line);
   border-radius: 0.6rem;
-  background: #211c17;
+  background: var(--panel);
 }
 
 .cardMain {
@@ -242,7 +244,10 @@
 
 .cardTitle {
   margin: 0;
-  font-size: 1.15rem;
+  font-family: var(--font-title);
+  font-size: 1.5rem;
+  font-weight: 600;
+  line-height: 1.1;
   overflow-wrap: anywhere;
 }
 
@@ -260,7 +265,7 @@
 }
 
 .wrap .grow {
-  flex-basis: 9rem;
+  flex-basis: 6rem;
 }
 
 .below {
@@ -273,9 +278,9 @@
 .emptyPlace {
   margin: 0;
   padding: 0.75rem;
-  border: 1px dashed #5c4f3d;
+  border: 1px dashed var(--edge);
   border-radius: 0.4rem;
-  color: #9d917c;
+  color: var(--soft);
 }
 
 /* Under a row that wraps: what its "⋯" button opens. */
@@ -290,12 +295,12 @@
 
 .lastGame {
   padding: 1.25rem;
-  border-color: #8a6d3b;
-  background: #2e2517;
+  border-color: var(--accent);
+  background: var(--raised);
 }
 
 .lastGame .cardTitle {
-  font-size: 1.6rem;
+  font-size: 2rem;
 }
 
 .big {
@@ -318,4 +323,78 @@
 /* A title never shrinks under the buttons next to it: they go to the next line. */
 .row .title {
   min-width: max-content;
+}
+
+/* Portraits */
+.face {
+  flex: none;
+  width: 3.5rem;
+  height: 3.5rem;
+}
+
+.page .faceButton {
+  flex: none;
+  width: 3.5rem;
+  height: 3.5rem;
+  padding: 0.1rem;
+  border-radius: 50%;
+  background: none;
+}
+
+.faceButton svg,
+.portraits svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.portraits {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 6.5rem));
+  gap: 0.5rem;
+  width: 100%;
+}
+
+.page .portraits button {
+  padding: 0.3rem;
+  background: var(--panel);
+}
+
+.page .portraits .portraitOn {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent);
+}
+
+/* Home: the way down into the dungeon beside the games. */
+.home {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+.picture {
+  position: sticky;
+  top: 0;
+  display: block;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+}
+
+.home .content {
+  align-content: center;
+  min-height: 100%;
+}
+
+@media (max-width: 56rem) {
+  .home {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+  }
+
+  .picture {
+    position: static;
+    height: 14rem;
+  }
 }

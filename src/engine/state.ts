@@ -12,6 +12,8 @@ export interface HeroSetup {
   readonly name: string
   /** Hero class id from the rules pack. */
   readonly heroClass: string
+  /** Which picture the app shows for the hero; it has no effect on the rules. */
+  readonly portrait?: string
   /** Spell elements chosen for this quest, for spellcasting classes. */
   readonly spellElements?: readonly string[]
 }

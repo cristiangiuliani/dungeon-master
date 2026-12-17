@@ -10,6 +10,11 @@ export async function addHero(db: DungeonDatabase, hero: SavedHero): Promise<voi
   await db.heroes.add({ ...hero, name: hero.name.trim() })
 }
 
+/** Games already started keep the portrait they began with. */
+export async function setHeroPortrait(db: DungeonDatabase, id: string, portrait: string): Promise<void> {
+  await db.heroes.update(id, { portrait })
+}
+
 /** Removes a hero from the roster. Games already started keep their own copy of the hero. */
 export async function deleteHero(db: DungeonDatabase, id: string): Promise<void> {
   await db.heroes.delete(id)

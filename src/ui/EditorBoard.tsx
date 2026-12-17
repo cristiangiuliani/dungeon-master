@@ -1,6 +1,5 @@
 import { type PointerEvent, useRef } from 'react'
-import { CORRIDOR_COLOR, ROOM_COLORS } from '../data/board'
-import { furnitureType, monsterType } from '../data/rules'
+import { monsterType } from '../data/rules'
 import { type Board, hasBoardWall, isOnBoard } from '../engine/board'
 import { type Coord, edgeKey, squareKey } from '../engine/coords'
 import type { Quest, QuestDoor } from '../engine/quest'
@@ -15,8 +14,12 @@ import {
   StairsShape,
   EdgeDoorShape,
   TrapShape,
+  TITLE_STRIP,
+  TitleStrip,
   TreasureShape,
-} from './editorShapes'
+  Walls,
+} from './boardShapes'
+import { Floor } from './Floor'
 
 /** A tap on the editor board: the square, and the wall next to it when the tap is close to an edge. */
 export interface EditorTap {
@@ -35,7 +38,6 @@ interface EditorBoardProps {
 }
 
 const COLUMN_LABELS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'
-const TITLE_STRIP = 2.2
 /** How close to an edge (in squares) a tap must be to pick the wall rather than the square. */
 const EDGE_ZONE = 0.25
 
@@ -64,7 +66,7 @@ export function EditorBoard({ board, quest, selectedRoom, selectedNote, onTap }:
 
   const squares: Coord[] = board.areaIds.flatMap((row, y) => row.map((_, x) => ({ x, y })))
   const doorByEdge = new Map(quest.doors.map((d) => [edgeKey(d.a, d.b), d]))
-  const walls: { key: string; x1: number; y1: number; x2: number; y2: number }[] = []
+  let walls = ''
   const doors: { door: QuestDoor; vertical: boolean; x: number; y: number }[] = []
   for (const c of squares) {
     for (const [n, vertical] of [
@@ -76,11 +78,11 @@ export function EditorBoard({ board, quest, selectedRoom, selectedNote, onTap }:
       const door = isOnBoard(board, n) ? doorByEdge.get(edgeKey(c, n)) : undefined
       if (door) doors.push({ door, vertical, x, y })
       else if (!isOnBoard(board, n) || hasBoardWall(board, c, n)) {
-        walls.push({ key: `${squareKey(c)}${vertical ? 'r' : 'd'}`, x1: x, y1: y, x2: vertical ? x : x + 1, y2: vertical ? y + 1 : y })
+        walls += vertical ? `M${x} ${y}v1` : `M${x} ${y}h1`
       }
     }
-    if (c.x === 0) walls.push({ key: `${squareKey(c)}l`, x1: 0, y1: c.y, x2: 0, y2: c.y + 1 })
-    if (c.y === 0) walls.push({ key: `${squareKey(c)}u`, x1: c.x, y1: 0, x2: c.x + 1, y2: 0 })
+    if (c.x === 0) walls += `M0 ${c.y}v1`
+    if (c.y === 0) walls += `M${c.x} 0h1`
   }
 
   const treasureRooms = [...new Set(quest.treasures.map((t) => t.room))]
@@ -104,45 +106,36 @@ export function EditorBoard({ board, quest, selectedRoom, selectedNote, onTap }:
         </text>
       ))}
 
-      {squares.map((c) => (
-        <rect
-          key={squareKey(c)}
-          className={styles.square}
-          fill={ROOM_COLORS[board.areaIds[c.y][c.x]] ?? CORRIDOR_COLOR}
-          x={c.x}
-          y={c.y}
-          width={1}
-          height={1}
-        />
-      ))}
+      <Floor board={board} />
 
       {selectedSquares.map((c) => (
         <rect key={`sel-${squareKey(c)}`} className={styles.validStep} x={c.x + 0.04} y={c.y + 0.04} width={0.92} height={0.92} />
       ))}
 
-      {Object.entries(quest.roomNames ?? {}).map(([room, name]) => (
-        <RoomName key={`name-${room}`} board={board} room={room} name={name} />
-      ))}
-
-      {quest.entranceDoor ? (
-        <EdgeDoorShape board={board} at={quest.entranceDoor} label="In" />
-      ) : (
-        <StairsShape at={quest.stairs} label={quest.exit || quest.exitDoor ? 'In' : undefined} />
-      )}
+      {!quest.entranceDoor && <StairsShape at={quest.stairs} label={quest.exit || quest.exitDoor ? 'In' : undefined} />}
       {quest.exit && <StairsShape at={quest.exit} label="Out" />}
-      {quest.exitDoor && <EdgeDoorShape board={board} at={quest.exitDoor} label="Out" />}
 
       {quest.blocked.map((c) => (
         <RubbleShape key={squareKey(c)} at={c} />
       ))}
 
       {quest.furniture.map((f) => (
-        <FurnitureShape key={f.id} at={f.at} width={f.width} height={f.height} name={furnitureType(f.type).name} />
+        <FurnitureShape key={f.id} type={f.type} at={f.at} width={f.width} height={f.height} />
+      ))}
+
+      {Object.entries(quest.roomNames ?? {}).map(([room, name]) => (
+        <RoomName key={`name-${room}`} board={board} room={room} name={name} />
       ))}
 
       {quest.traps.map((t) => {
-        const at = t.at ?? quest.furniture.find((f) => f.id === t.furnitureId)?.at
-        return at ? <TrapShape key={t.id} at={at} type={t.type} /> : null
+        if (t.at) return <TrapShape key={t.id} at={t.at} type={t.type} />
+        // A trap inside a piece of furniture is a small mark in its corner.
+        const at = quest.furniture.find((f) => f.id === t.furnitureId)?.at
+        return at ? (
+          <g key={t.id} transform={`translate(${at.x + 0.5} ${at.y}) scale(0.5)`}>
+            <TrapShape at={{ x: 0, y: 0 }} type={t.type} />
+          </g>
+        ) : null
       })}
 
       {treasureRooms.map((room) => {
@@ -151,16 +144,16 @@ export function EditorBoard({ board, quest, selectedRoom, selectedNote, onTap }:
         return <TreasureShape key={`treasure-${room}`} at={first} />
       })}
 
-      {walls.map((w) => (
-        <line key={w.key} className={styles.wall} x1={w.x1} y1={w.y1} x2={w.x2} y2={w.y2} />
-      ))}
+      <Walls d={walls} />
+      {quest.entranceDoor && <EdgeDoorShape board={board} at={quest.entranceDoor} label="In" />}
+      {quest.exitDoor && <EdgeDoorShape board={board} at={quest.exitDoor} label="Out" />}
 
       {doors.map(({ door, vertical, x, y }) => (
         <DoorShape key={door.id} x={x} y={y} vertical={vertical} secret={door.secret ?? false} />
       ))}
 
       {quest.monsters.map((m) => (
-        <MonsterShape key={m.id} at={m.at} tail={m.tail} label={monsterType(m.type).abbreviation} />
+        <MonsterShape key={m.id} type={m.type} at={m.at} tail={m.tail} label={monsterType(m.type).abbreviation} />
       ))}
 
       {(quest.notes ?? []).flatMap((note) =>
@@ -169,16 +162,7 @@ export function EditorBoard({ board, quest, selectedRoom, selectedNote, onTap }:
         )),
       )}
 
-      <g className={styles.titleStrip}>
-        <rect x={board.width + 0.3} y={0} width={TITLE_STRIP - 0.3} height={board.height} rx={0.15} />
-        <text
-          x={board.width + 0.15 + TITLE_STRIP / 2}
-          y={board.height / 2}
-          transform={`rotate(90 ${board.width + 0.15 + TITLE_STRIP / 2} ${board.height / 2})`}
-        >
-          Dungeon Master
-        </text>
-      </g>
+      <TitleStrip board={board} />
     </svg>
   )
 }

@@ -8,7 +8,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: 0.25rem;
-  border-bottom: 1px solid #5c4f3d;
+  border-bottom: 1px solid var(--edge);
   padding-bottom: 0.4rem;
 }
 
@@ -18,9 +18,10 @@
 }
 
 .tabOpen {
-  background: #6e4b1f !important;
-  border-color: #b9873e !important;
-  font-weight: 700;
+  background: var(--main) !important;
+  border-color: var(--main-edge) !important;
+  color: var(--main-ink) !important;
+  font-weight: 600;
 }
 
 .categoryExtra {
@@ -54,8 +55,8 @@
 }
 
 .footprintSquare {
-  fill: #d9c9a3;
-  stroke: #8a7a5c;
+  fill: #2a3556;
+  stroke: #56648f;
   stroke-width: 0.04;
 }
 

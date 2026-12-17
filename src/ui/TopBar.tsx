@@ -2,6 +2,8 @@ import { heroClass } from '../data/rules'
 import { endMovementError, type GameAction, type GameState, heroPhaseError, type HeroState, stepsLeft } from '../engine/game'
 import { heroClassStats } from '../engine/rules'
 import styles from './Game.module.css'
+import { portraitsOf } from './portraits'
+import { HeroFace } from './tokens'
 
 function heroStatus(state: GameState, hero: HeroState): string {
   if (hero.dead) return 'Dead'
@@ -22,6 +24,7 @@ interface TopBarProps {
 
 /** Always in sight: round, heroes with their body points, undo, the end of the movement or turn, quest, menu. */
 export function TopBar({ state, canUndo, onUndo, onQuest, onMenu, onHero, dispatch }: TopBarProps) {
+  const portraits = portraitsOf(state.setup.heroes)
   return (
     <header className={styles.bar}>
       <span className={styles.round}>Round {state.round}</span>
@@ -34,10 +37,16 @@ export function TopBar({ state, canUndo, onUndo, onQuest, onMenu, onHero, dispat
             aria-label={`${h.name}, body points ${heroStatus(state, h)}`}
             aria-current={active || undefined}
             className={`${styles.chip} ${active ? styles.chipActive : ''} ${h.dead || h.left ? styles.chipGone : ''}`}
-            style={{ borderLeftColor: heroClass(h.heroClass).color }}
             onClick={() => onHero(h.id)}
           >
-            <strong>{h.name}</strong> {heroStatus(state, h)}
+            <HeroFace classId={h.heroClass} portrait={portraits.get(h.id)} name={h.name} />
+            <span className={styles.chipText}>
+              <strong>{h.name}</strong>
+              <span className={styles.life}>
+                <span style={{ width: `${(h.body / heroClassStats(state.setup.rules, h.heroClass).body) * 100}%`, background: heroClass(h.heroClass).color }} />
+              </span>
+            </span>
+            <span className={styles.points}>{heroStatus(state, h)}</span>
           </button>
         )
       })}

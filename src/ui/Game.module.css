@@ -3,8 +3,8 @@
   grid-template-rows: auto 1fr;
   height: 100vh;
   height: 100dvh;
-  background: #0e0c0a;
-  color: #eee4d0;
+  background: var(--page);
+  color: var(--ink);
 }
 
 /* Top bar */
@@ -14,8 +14,8 @@
   align-items: center;
   gap: 0.5rem;
   padding: 0.5rem 0.75rem;
-  background: #211c17;
-  border-bottom: 1px solid #5c4f3d;
+  background: var(--bar);
+  border-bottom: 1px solid var(--line);
 }
 
 .bar button,
@@ -23,9 +23,9 @@
 .hint button {
   min-height: 2.75rem;
   padding: 0.4rem 0.8rem;
-  border: 1px solid #5c4f3d;
+  border: 1px solid var(--edge);
   border-radius: 0.4rem;
-  background: #3a3128;
+  background: var(--button);
   color: inherit;
   font: inherit;
   cursor: pointer;
@@ -37,18 +37,55 @@
 }
 
 .round {
+  font-family: var(--font-title);
+  font-size: 1.5rem;
+  font-weight: 600;
   margin-right: 0.25rem;
   white-space: nowrap;
 }
 
 .bar .chip {
-  border-left: 0.4rem solid;
-  font-size: 0.9rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.1rem 0.7rem 0.1rem 0.25rem;
+  line-height: 1.1;
+  text-align: left;
+}
+
+.chip svg {
+  flex: none;
+  width: 2.6rem;
+  height: 2.6rem;
+}
+
+.chipText {
+  display: grid;
+  gap: 0.3rem;
+}
+
+.life {
+  display: block;
+  width: 4.6rem;
+  height: 0.45rem;
+  overflow: hidden;
+  border-radius: 0.25rem;
+  background: #0007;
+}
+
+.life span {
+  display: block;
+  height: 100%;
+}
+
+.points {
+  font-size: 1.15rem;
+  font-weight: 600;
 }
 
 .bar .chipActive {
-  background: #eee4d0;
-  color: #1b1510;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent);
 }
 
 .chipGone {
@@ -61,9 +98,10 @@
 
 .bar .main,
 .hint .main {
-  border-color: #b9873e;
-  background: #6e4b1f;
-  font-weight: 700;
+  border-color: var(--main-edge);
+  background: var(--main);
+  color: var(--main-ink);
+  font-weight: 600;
 }
 
 /* Map */
@@ -87,11 +125,11 @@
 }
 
 .labels rect {
-  fill: #0e0c0ae0;
+  fill: #080b14e0;
 }
 
 .labels text {
-  fill: #b3a58a;
+  fill: var(--soft);
   text-anchor: middle;
 }
 
@@ -104,9 +142,10 @@
 }
 
 .zoom .zoomOn {
-  border-color: #b9873e;
-  background: #6e4b1f;
-  font-weight: 700;
+  border-color: var(--main-edge);
+  background: var(--main);
+  color: var(--main-ink);
+  font-weight: 600;
 }
 
 /* Lines at the bottom */
@@ -132,15 +171,15 @@
   gap: 0.75rem;
   min-height: 3.25rem;
   padding: 0.25rem 1.25rem;
-  border: 1px solid #b9873e;
+  border: 1px solid var(--accent);
   border-radius: 1.75rem;
-  background: #211c17f2;
+  background: #121a2ef2;
   pointer-events: auto;
 }
 
 .error {
-  border-color: #c0392b;
-  color: #ec7063;
+  border-color: var(--danger-edge);
+  color: var(--bad);
 }
 
 /* Popup: doubled class names, to win over the panel styles they are combined with. */
@@ -152,14 +191,17 @@
   gap: 0.75rem;
   max-width: calc(100% - 1.5rem);
   max-height: calc(100% - 1.5rem);
-  border: 1px solid #b9873e;
-  border-radius: 0.75rem;
-  box-shadow: 0 0.5rem 2.5rem #000c;
+  padding: 1.25rem 1.4rem;
+  border: 2px solid var(--edge);
+  border-radius: 0.6rem;
+  box-shadow:
+    0 0 3.5rem #f2a03c2e,
+    0 1rem 3rem #000;
   transform: translate(-50%, -50%);
 }
 
 .popup.stop {
-  border: 0.4rem solid #c0392b;
+  border: 0.4rem solid var(--danger-edge);
 }
 
 .popupHead {
@@ -169,12 +211,18 @@
   gap: 1rem;
 }
 
+.popupHead svg {
+  flex: none;
+  width: auto;
+  height: 4.25rem;
+  margin: -0.25rem 0;
+}
+
 .popup .popupHead h2 {
+  flex: 1;
   margin: 0;
-  font-size: 1.35rem;
-  letter-spacing: 0;
-  text-transform: none;
-  color: inherit;
+  font-size: 1.9rem;
+  line-height: 1;
 }
 
 .popup .popupHead button {
@@ -192,5 +240,11 @@
   .hints {
     bottom: 4.25rem;
     max-width: calc(100% - 1.5rem);
+  }
+}
+
+@media (max-width: 64rem) {
+  .bar .chipText {
+    display: none;
   }
 }

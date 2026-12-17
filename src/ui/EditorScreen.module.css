@@ -3,8 +3,8 @@
   grid-template-columns: 1fr 22rem;
   height: 100vh;
   height: 100dvh;
-  background: #0e0c0a;
-  color: #eee4d0;
+  background: var(--page);
+  color: var(--ink);
 }
 
 .boardArea {
@@ -26,16 +26,16 @@
   align-items: center;
   gap: 0.5rem;
   padding: 0.5rem 0.75rem;
-  border-top: 1px solid #5c4f3d;
-  background: #211c17;
+  border-top: 1px solid var(--edge);
+  background: var(--panel);
 }
 
 .bar button {
   min-height: 2.75rem;
   padding: 0.4rem 0.8rem;
-  border: 1px solid #5c4f3d;
+  border: 1px solid var(--edge);
   border-radius: 0.4rem;
-  background: #3a3128;
+  background: var(--button);
   color: inherit;
   font: inherit;
   cursor: pointer;
@@ -56,11 +56,11 @@
 }
 
 .bar .ready {
-  color: #82e0aa;
+  color: var(--good);
 }
 
 .bar .problems {
-  color: #f5b041;
+  color: var(--accent);
 }
 
 /* The tabs stay in sight while the panel scrolls. */
@@ -73,8 +73,8 @@
   gap: 0.35rem;
   margin: -1rem -1rem 0;
   padding: 1rem 1rem 0.75rem;
-  border-bottom: 1px solid #5c4f3d;
-  background: #211c17;
+  border-bottom: 1px solid var(--edge);
+  background: var(--panel);
 }
 
 .tabs button {

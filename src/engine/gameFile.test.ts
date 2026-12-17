@@ -14,7 +14,7 @@ const realSetup: GameSetup = {
   board: STANDARD_BOARD,
   quest: QUESTS[0],
   heroes: [
-    { id: 'b', name: 'Barbarian', heroClass: 'barbarian' },
+    { id: 'b', name: 'Barbarian', heroClass: 'barbarian', portrait: 'f1' },
     { id: 'w', name: 'Wizard', heroClass: 'wizard', spellElements: ['fire', 'water', 'air'] },
   ],
   rules: DEFAULT_RULES,

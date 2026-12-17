@@ -14,6 +14,8 @@
     "quest:compile": "node scripts/compile-draft.mjs"
   },
   "dependencies": {
+    "@fontsource-variable/grenze-gotisch": "^5.3.1",
+    "@fontsource/grenze": "^5.3.1",
     "dexie": "^4.4.7",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

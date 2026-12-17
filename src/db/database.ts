@@ -29,6 +29,8 @@ export interface SavedHero {
   readonly id: string
   readonly name: string
   readonly heroClass: string
+  /** The picture chosen for the hero; without one, the first of the class. */
+  readonly portrait?: string
   readonly createdAt: number
 }
 

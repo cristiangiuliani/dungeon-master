@@ -4,21 +4,22 @@
   gap: 1rem;
   padding: 1rem;
   overflow-y: auto;
-  background: #211c17;
-  color: #eee4d0;
+  background: var(--panel);
+  color: var(--ink);
 }
 
 .panel h2 {
   margin: 0 0 0.5rem;
-  font-size: 0.8rem;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: #b3a58a;
+  font-family: var(--font-title);
+  font-size: 1.4rem;
+  font-weight: 600;
+  line-height: 1.1;
 }
 
 .panel h3 {
   margin: 0.75rem 0 0.4rem;
-  font-size: 0.95rem;
+  font-size: 1.05rem;
+  font-weight: 600;
 }
 
 .panel p {
@@ -28,9 +29,9 @@
 .panel button {
   min-height: 2.75rem;
   padding: 0.5rem 0.75rem;
-  border: 1px solid #5c4f3d;
+  border: 1px solid var(--edge);
   border-radius: 0.4rem;
-  background: #3a3128;
+  background: var(--button);
   color: inherit;
   font: inherit;
   cursor: pointer;
@@ -48,14 +49,14 @@
 
 .items {
   margin-top: 0.2rem;
-  font-size: 0.8rem;
+  font-size: 0.95rem;
   font-weight: 400;
-  color: #d4c08a;
+  color: var(--soft);
 }
 
 .subgroup {
   padding: 0.5rem;
-  border: 1px dashed #5c4f3d;
+  border: 1px dashed var(--edge);
   border-radius: 0.4rem;
 }
 
@@ -64,9 +65,9 @@
   min-width: 0;
   min-height: 2.75rem;
   padding: 0.5rem;
-  border: 1px solid #5c4f3d;
+  border: 1px solid var(--edge);
   border-radius: 0.4rem;
-  background: #15120f;
+  background: var(--field);
   color: inherit;
   font: inherit;
 }
@@ -76,6 +77,12 @@
   grid-template-columns: repeat(4, 1fr);
   gap: 0.4rem;
   margin-bottom: 0.5rem;
+}
+
+.panel .numbers button {
+  min-height: 3rem;
+  font-size: 1.35rem;
+  font-weight: 600;
 }
 
 .row {
@@ -94,23 +101,24 @@
 }
 
 .primary {
-  background: #6e4b1f !important;
-  border-color: #b9873e !important;
-  font-weight: 700 !important;
+  background: var(--main) !important;
+  border-color: var(--main-edge) !important;
+  color: var(--main-ink) !important;
+  font-weight: 600 !important;
 }
 
 .big {
   font-size: 1.3rem;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .hint {
-  font-size: 0.85rem;
-  color: #b3a58a;
+  font-size: 0.95rem;
+  color: var(--soft);
 }
 
 .done {
-  color: #82e0aa;
+  color: var(--good);
 }
 
 .newsList {
@@ -123,12 +131,12 @@
 }
 
 .alert {
-  color: #f5b041;
-  font-weight: 700;
+  color: var(--accent);
+  font-weight: 600;
 }
 
 .error {
-  color: #ec7063;
+  color: var(--bad);
 }
 
 .confirm {
@@ -139,13 +147,13 @@
 
 .confirm p {
   margin: 0;
-  color: #e8a598;
+  color: var(--bad);
 }
 
 .panel .danger {
-  background: #8e2b20;
-  border-color: #c0392b;
-  font-weight: 700;
+  background: var(--danger);
+  border-color: var(--danger-edge);
+  font-weight: 600;
 }
 
 .panel .spell {
@@ -161,8 +169,8 @@
 }
 
 .meta {
-  font-size: 0.8rem;
-  color: #b3a58a;
+  font-size: 0.95rem;
+  color: var(--soft);
 }
 
 .used {
@@ -172,15 +180,24 @@
 
 /* Text the players read aloud: introduction and quest notes. */
 .readAloud {
+  font-size: 1.25rem;
   font-style: italic;
+  line-height: 1.4;
   white-space: pre-line;
+}
+
+.readAloud::first-letter {
+  float: left;
+  padding: 0.3rem 0.4rem 0 0;
+  font: 600 3.2rem/0.8 var(--font-title);
+  color: var(--accent);
 }
 
 .readAloudBox {
   padding: 0.6rem 0.75rem;
-  border: 1px solid #b9873e;
+  border: 1px solid var(--accent);
   border-radius: 0.4rem;
-  background: #2e2517;
+  background: var(--raised);
 }
 
 .readAloudBox h3 {
@@ -189,7 +206,7 @@
 
 .notes {
   padding-left: 1rem;
-  font-size: 0.85rem;
+  font-size: 0.95rem;
   white-space: pre-line;
 }
 
@@ -211,7 +228,7 @@
 
 .step {
   padding: 0.6rem 0.75rem;
-  border: 1px solid #b9873e;
+  border: 1px solid var(--accent);
   border-radius: 0.4rem;
 }
 
@@ -227,8 +244,7 @@
   grid-template-columns: repeat(5, 1fr);
   margin: 0;
   padding: 0.4rem;
-  border: 1px solid #5c4f3d;
-  border-radius: 0.4rem;
+  border-block: 1px solid var(--edge);
   text-align: center;
 }
 
@@ -238,18 +254,18 @@
 }
 
 .monsterStats dt {
-  font-size: 0.75rem;
-  color: #b3a58a;
+  font-size: 0.9rem;
+  color: var(--soft);
 }
 
 .monsterStats dd {
   margin: 0;
   font-size: 1.4rem;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .itemNote {
   display: block;
-  font-size: 0.8rem;
-  color: #b3a58a;
+  font-size: 0.95rem;
+  color: var(--soft);
 }

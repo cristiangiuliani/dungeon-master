@@ -1,4 +1,4 @@
-import { damaged, FileError, list, readFile, record, str } from './fileRead'
+import { damaged, FileError, list, optStr, readFile, record, str, withOptional } from './fileRead'
 
 /** Marks a file as the heroes' roster exported by this app. */
 export const HEROES_FILE_FORMAT = 'dungeon-master-heroes'
@@ -8,10 +8,12 @@ export const HEROES_FILE_VERSION = 1
 export interface HeroEntry {
   readonly name: string
   readonly heroClass: string
+  /** The picture chosen for the hero, if any. */
+  readonly portrait?: string
 }
 
 export function heroesToFile(heroes: readonly HeroEntry[]): string {
-  const entries = heroes.map(({ name, heroClass }) => ({ name, heroClass }))
+  const entries = heroes.map(({ name, heroClass, portrait }) => ({ name, heroClass, portrait }))
   return JSON.stringify({ format: HEROES_FILE_FORMAT, version: HEROES_FILE_VERSION, heroes: entries }, null, 2)
 }
 
@@ -28,7 +30,7 @@ export function parseHeroesFile(text: string, classIds: readonly string[]): Hero
       const heroClass = str(r.heroClass, 'A hero class')
       if (name === '' || name.length > 100) throw new FileError('A hero has no valid name')
       if (!classIds.includes(heroClass)) throw new FileError(`the class "${heroClass}" is unknown`)
-      return { name, heroClass }
+      return withOptional({ name, heroClass }, { portrait: optStr(r.portrait, 'A hero portrait') })
     })
     return { ok: true, heroes }
   } catch (e) {

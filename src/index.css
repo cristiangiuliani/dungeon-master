@@ -1,3 +1,33 @@
+/* The colours and fonts of the whole app. */
+:root {
+  --font-title: 'Grenze Gotisch Variable', Georgia, serif;
+  --font-text: 'Grenze', Georgia, serif;
+
+  --page: #080b14;
+  --bar: #0d1220;
+  --panel: #121a2e;
+  --raised: #1a2440;
+  --field: #0a0f1e;
+  --line: #2f3c62;
+  --edge: #4d5f90;
+  --button: #222d4a;
+
+  --ink: #eef1fb;
+  --soft: #a9b4d2;
+  --accent: #ffb454;
+  --good: #82e0aa;
+  --bad: #ff8b78;
+
+  /* The main button of a screen or popup. */
+  --main: linear-gradient(#f2a03c, #d9701f);
+  --main-ink: #1c0d02;
+  --main-edge: #ffc477;
+  --danger: #a3301f;
+  --danger-edge: #e0604a;
+
+  color-scheme: dark;
+}
+
 *,
 *::before,
 *::after {
@@ -6,6 +36,20 @@
 
 body {
   margin: 0;
-  font-family: system-ui, sans-serif;
-  background: #0e0c0a;
+  font-family: var(--font-text);
+  font-size: 1.0625rem;
+  font-weight: 500;
+  font-variant-numeric: lining-nums;
+  color: var(--ink);
+  background: var(--page);
+}
+
+strong,
+b {
+  font-weight: 600;
+}
+
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
 }

@@ -35,8 +35,10 @@ import { eventLines, newsLines } from './newsLines'
 import { Numbers } from './Numbers'
 import panel from './Panel.module.css'
 import { Popup, POPUP_WIDTH, WIDE_POPUP_WIDTH } from './Popup'
+import { portraitsOf } from './portraits'
 import { DyingHero } from './Potions'
 import { QuestEnd, QuestInfo } from './QuestInfo'
+import { HeroFace, MonsterFace } from './tokens'
 import { TopBar } from './TopBar'
 import { TrapEffect } from './TrapEffect'
 import { TurnPopup } from './TurnPopup'
@@ -58,6 +60,7 @@ type Opened =
 interface PopupContent {
   readonly title: string
   readonly body: ReactNode
+  readonly figure?: ReactNode
   readonly wide?: boolean
   readonly stop?: boolean
   readonly closable?: boolean
@@ -115,12 +118,19 @@ export function GameScreen({ game }: { game: ActiveGame }) {
   const steps = useMemo(() => validSteps(state), [state])
   const targets = useMemo(() => (picking ? pickTargets(state, picking) : null), [state, picking])
 
+  const portraits = useMemo(() => portraitsOf(state.setup.heroes), [state.setup.heroes])
+  const heroFigure = (id: string) => {
+    const { heroClass, name } = state.heroes.find((h) => h.id === id)!
+    return <HeroFace classId={heroClass} portrait={portraits.get(id)} name={name} />
+  }
+  const monsterFigure = (type: string) => <MonsterFace type={type} label={monsterType(type).abbreviation} large={monsterType(type).size === 2} />
+
   // --- What each popup says -------------------------------------------------
 
   const autoContent = (popup: AutoPopup): PopupContent => {
     switch (popup.kind) {
       case 'dying':
-        return { title: `The ${heroName(state, state.pendingDeath!.heroId)} is dying`, stop: true, body: <DyingHero state={state} dispatch={dispatch} /> }
+        return { title: `The ${heroName(state, state.pendingDeath!.heroId)} is dying`, figure: heroFigure(state.pendingDeath!.heroId), stop: true, body: <DyingHero state={state} dispatch={dispatch} /> }
       case 'trap': {
         const trap = state.setup.quest.traps.find((t) => t.id === state.pendingTrap!.trapId)!
         return { title: `${trapName(state, trap)}!`, stop: true, body: <TrapEffect state={state} dispatch={dispatch} onPick={pick} /> }
@@ -131,7 +141,7 @@ export function GameScreen({ game }: { game: ActiveGame }) {
       }
       case 'monster': {
         const monster = state.monsters.find((m) => m.id === state.monsterPlan!.monsterId)!
-        return { title: `Monsters: ${monsterType(monster.type).name} on ${squareLabel(state.monsterPlan!.from)}`, body: <MonsterTurn state={state} dispatch={dispatch} /> }
+        return { title: `Monsters: ${monsterType(monster.type).name} on ${squareLabel(state.monsterPlan!.from)}`, figure: monsterFigure(monster.type), body: <MonsterTurn state={state} dispatch={dispatch} /> }
       }
       case 'turn': {
         const step = turnStep?.key === popup.key ? turnStep.step : firstStep(state)
@@ -139,6 +149,7 @@ export function GameScreen({ game }: { game: ActiveGame }) {
         const titles: Record<TurnStep, string> = { roll: `${name}'s turn`, act: `${name}'s action`, spells: 'Cast a spell', treasure: 'Search for treasure' }
         return {
           title: titles[step],
+          figure: heroFigure(state.activeHeroId),
           wide: step === 'spells',
           body: (
             <TurnPopup
@@ -188,7 +199,7 @@ export function GameScreen({ game }: { game: ActiveGame }) {
         return { title: state.setup.quest.title, closable: true, body: <QuestInfo state={state} dispatch={dispatch} /> }
       case 'hero': {
         const hero = state.heroes.find((h) => h.id === popup.heroId)!
-        return { title: hero.name, closable: true, body: <HeroSheet state={state} hero={hero} dispatch={dispatch} onPick={pick} /> }
+        return { title: hero.name, figure: heroFigure(hero.id), closable: true, body: <HeroSheet state={state} hero={hero} dispatch={dispatch} onPick={pick} /> }
       }
       case 'door':
         return {
@@ -207,7 +218,7 @@ export function GameScreen({ game }: { game: ActiveGame }) {
         }
       case 'monster': {
         const monster = state.monsters.find((m) => m.id === popup.monsterId)!
-        return { title: monsterType(monster.type).name, body: <MonsterPopup state={state} monster={monster} dispatch={dispatch} onCancel={close} /> }
+        return { title: monsterType(monster.type).name, figure: monsterFigure(monster.type), body: <MonsterPopup state={state} monster={monster} dispatch={dispatch} onCancel={close} /> }
       }
       case 'trap': {
         const option = trapOptions(state).find((t) => t.trap.id === popup.trapId)
@@ -450,6 +461,7 @@ export function GameScreen({ game }: { game: ActiveGame }) {
           <Popup
             key={contentKey}
             title={content.title}
+            figure={content.figure}
             wide={content.wide}
             stop={content.stop}
             button={openContent ? (content.closable ? 'Close' : undefined) : 'Show map'}

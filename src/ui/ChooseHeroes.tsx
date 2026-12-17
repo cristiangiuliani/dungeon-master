@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { DEFAULT_RULES, elementName, HERO_CLASSES, heroClass, SPELL_ELEMENTS, SPELLS } from '../data/rules'
 import { db } from '../db'
 import type { SavedHero } from '../db/database'
-import { addHero, deleteHero } from '../db/heroes'
+import { addHero, deleteHero, setHeroPortrait } from '../db/heroes'
 import type { HeroSetup } from '../engine/game'
 import { heroesToFile, parseHeroesFile } from '../engine/heroFile'
 import { uniqueName } from '../engine/names'
@@ -12,7 +12,9 @@ import { downloadFile } from './files'
 import { ImportButton } from './ImportButton'
 import styles from './Menu.module.css'
 import type { PartyChoice } from './partyChoice'
+import { portraitIds, portraitsOf } from './portraits'
 import { questDescription } from './questGames'
+import { HeroFace } from './tokens'
 
 const MAX_HEROES = 4
 
@@ -40,8 +42,10 @@ export function ChooseHeroes({
 
   const chosen = party.heroIds.flatMap((id) => roster.find((h) => h.id === id) ?? [])
   const others = roster.filter((h) => !party.heroIds.includes(h.id))
+  // Two heroes of the same class get different portraits, and the game starts with the ones shown here.
+  const portraits = portraitsOf(chosen)
   const setups = withSpellElements(
-    chosen.map(({ id, name, heroClass }) => ({ id, name, heroClass })),
+    chosen.map(({ id, name, heroClass }) => ({ id, name, heroClass, portrait: portraits.get(id) })),
     party.elements,
     DEFAULT_RULES,
   )
@@ -63,8 +67,18 @@ export function ChooseHeroes({
       return { ...p, heroIds }
     })
 
-  const create = async (name: string, heroClassId: string) => {
-    const hero = { id: crypto.randomUUID(), name, heroClass: heroClassId, createdAt: Date.now() }
+  const choosePortrait = async (id: string, portrait: string) => {
+    try {
+      await setHeroPortrait(db, id, portrait)
+      setError(null)
+      onRosterChange()
+    } catch {
+      setError('Could not save the portrait')
+    }
+  }
+
+  const create = async (name: string, heroClassId: string, portrait: string | undefined) => {
+    const hero = { id: crypto.randomUUID(), name, heroClass: heroClassId, portrait, createdAt: Date.now() }
     try {
       await addHero(db, hero)
       setError(null)
@@ -105,6 +119,8 @@ export function ChooseHeroes({
                 last={i === setups.length - 1}
                 onMove={(delta) => move(i, delta)}
                 onRemove={() => remove(h.id)}
+                takenPortraits={setups.flatMap((o) => (o.id !== h.id && o.heroClass === h.heroClass && o.portrait ? [o.portrait] : []))}
+                onPortrait={(portrait) => void choosePortrait(h.id, portrait)}
                 onElement={(element) => onParty((p) => ({ ...p, elements: toggleElement(setups, p.elements, h.id, element) }))}
               />
             ))}
@@ -134,7 +150,8 @@ export function ChooseHeroes({
               {others.map((h) => {
                 const cls = heroClass(h.heroClass)
                 return (
-                  <li key={h.id} className={styles.item} style={{ borderLeftColor: cls.color }}>
+                  <li key={h.id} className={styles.item}>
+                    <HeroFace className={styles.face} classId={h.heroClass} portrait={portraitsOf([h]).get(h.id)} name={h.name} />
                     <div className={styles.grow}>
                       <HeroName name={h.name} className={cls.name} />
                       <div className={styles.meta}>
@@ -187,6 +204,8 @@ function PartyHero({
   last,
   onMove,
   onRemove,
+  takenPortraits,
+  onPortrait,
   onElement,
 }: {
   hero: HeroSetup
@@ -194,20 +213,33 @@ function PartyHero({
   last: boolean
   onMove: (delta: number) => void
   onRemove: () => void
+  /** Portraits of the other heroes of the same class. */
+  takenPortraits: readonly string[]
+  onPortrait: (portrait: string) => void
   onElement: (element: string) => void
 }) {
-  const [choosing, setChoosing] = useState(false)
+  const [choosing, setChoosing] = useState<'spells' | 'portrait' | null>(null)
+  const toggle = (what: 'spells' | 'portrait') => setChoosing((c) => (c === what ? null : what))
   const cls = heroClass(hero.heroClass)
   const { spellElements } = hero
   return (
-    <li className={`${styles.item} ${styles.wrap}`} style={{ borderLeftColor: cls.color }}>
+    <li className={`${styles.item} ${styles.wrap}`}>
       <span className={styles.position}>{position}</span>
+      <button
+        type="button"
+        className={styles.faceButton}
+        aria-expanded={choosing === 'portrait'}
+        aria-label={`Change the portrait of ${hero.name}`}
+        onClick={() => toggle('portrait')}
+      >
+        <HeroFace classId={hero.heroClass} portrait={hero.portrait} name={hero.name} />
+      </button>
       <div className={styles.grow}>
         <HeroName name={hero.name} className={cls.name} />
         {spellElements && <div className={styles.meta}>Spells: {spellElements.map(elementName).join(', ') || 'none'}</div>}
       </div>
       {spellElements && (
-        <button type="button" aria-expanded={choosing} onClick={() => setChoosing((c) => !c)}>
+        <button type="button" aria-expanded={choosing === 'spells'} onClick={() => toggle('spells')}>
           Spells
         </button>
       )}
@@ -220,7 +252,13 @@ function PartyHero({
       <button type="button" className={styles.small} onClick={onRemove} aria-label={`Remove ${hero.name} from the party`}>
         ✕
       </button>
-      {spellElements && choosing && (
+      {choosing === 'portrait' && (
+        <div className={styles.below}>
+          <PortraitPicker heroClassId={hero.heroClass} chosen={hero.portrait} taken={takenPortraits} onChoose={onPortrait} />
+          {takenPortraits.length > 0 && <p className={styles.hint}>Two heroes of the same class cannot have the same portrait.</p>}
+        </div>
+      )}
+      {spellElements && choosing === 'spells' && (
         <div className={styles.below}>
           <p className={styles.hint}>
             {cls.spellGroups} element{cls.spellGroups === 1 ? '' : 's'}; none goes to two heroes.
@@ -241,6 +279,36 @@ function PartyHero({
         </div>
       )}
     </li>
+  )
+}
+
+function PortraitPicker({
+  heroClassId,
+  chosen,
+  taken = [],
+  onChoose,
+}: {
+  heroClassId: string
+  chosen: string | undefined
+  taken?: readonly string[]
+  onChoose: (portrait: string) => void
+}) {
+  return (
+    <div className={styles.portraits} role="group" aria-label="Portrait">
+      {portraitIds(heroClassId).map((id, i) => (
+        <button
+          key={id}
+          type="button"
+          aria-label={`Portrait ${i + 1}`}
+          aria-pressed={id === chosen}
+          disabled={taken.includes(id)}
+          className={id === chosen ? styles.portraitOn : undefined}
+          onClick={() => onChoose(id)}
+        >
+          <HeroFace classId={heroClassId} portrait={id} name="" />
+        </button>
+      ))}
+    </div>
   )
 }
 
@@ -290,7 +358,7 @@ function ManageHeroes({
         for (const hero of result.heroes) {
           const name = uniqueName(hero.name, names)
           names.push(name)
-          await addHero(db, { id: crypto.randomUUID(), name, heroClass: hero.heroClass, createdAt: Date.now() })
+          await addHero(db, { id: crypto.randomUUID(), name, heroClass: hero.heroClass, portrait: hero.portrait, createdAt: Date.now() })
         }
         lines.push(`${file.name}: ${result.heroes.length} hero${result.heroes.length === 1 ? '' : 'es'} imported`)
       } catch {
@@ -314,7 +382,8 @@ function ManageHeroes({
         {roster.map((h) => {
           const cls = heroClass(h.heroClass)
           return (
-            <li key={h.id} className={styles.item} style={{ borderLeftColor: cls.color }}>
+            <li key={h.id} className={styles.item}>
+              <HeroFace className={styles.face} classId={h.heroClass} portrait={portraitsOf([h]).get(h.id)} name={h.name} />
               <div className={styles.grow}>
                 <HeroName name={h.name} className={cls.name} />
               </div>
@@ -350,25 +419,31 @@ function ManageHeroes({
   )
 }
 
-function NewHeroForm({ onAdd, onCancel }: { onAdd: (name: string, heroClass: string) => void; onCancel: () => void }) {
+function NewHeroForm({ onAdd, onCancel }: { onAdd: (name: string, heroClass: string, portrait: string | undefined) => void; onCancel: () => void }) {
   const [name, setName] = useState('')
   const [cls, setCls] = useState(HERO_CLASSES[0].id)
+  const [chosen, setChosen] = useState<string | null>(null)
+  const portrait = chosen ?? portraitIds(cls)[0]
   return (
     <form
       className={styles.row}
       onSubmit={(e) => {
         e.preventDefault()
-        if (name.trim() !== '') onAdd(name, cls)
+        if (name.trim() !== '') onAdd(name, cls, portrait)
       }}
     >
       <input type="text" placeholder="New hero's name" aria-label="New hero's name" autoFocus value={name} onChange={(e) => setName(e.target.value)} />
-      <select value={cls} onChange={(e) => setCls(e.target.value)} aria-label="Class">
+      <select value={cls} onChange={(e) => {
+          setCls(e.target.value)
+          setChosen(null)
+        }} aria-label="Class">
         {HERO_CLASSES.map((c) => (
           <option key={c.id} value={c.id}>
             {c.name}
           </option>
         ))}
       </select>
+      <PortraitPicker heroClassId={cls} chosen={portrait} onChoose={setChosen} />
       <button type="submit" disabled={name.trim() === ''}>
         Add hero
       </button>

@@ -6,6 +6,7 @@ import type { SavedGame } from '../db/database'
 import { deleteGame, listGames, saveGame } from '../db/games'
 import { gameFileName, gameToFile, parseGameFile } from '../engine/gameFile'
 import { useGameStore } from '../store/gameStore'
+import { Archway } from './Archway'
 import { downloadFile } from './files'
 import { ImportButton } from './ImportButton'
 import styles from './Menu.module.css'
@@ -95,64 +96,67 @@ export function HomeScreen({ onNewGame, onQuests }: { onNewGame: () => void; onQ
   const others = games?.filter((g) => g !== last) ?? []
 
   return (
-    <div className={styles.page}>
-      <div className={styles.content}>
-        <header>
-          <h1 className={styles.title}>Dungeon Master</h1>
-          <p className={styles.subtitle}>Virtual game master compatible with HeroQuest</p>
-        </header>
+    <div className={styles.home}>
+      <Archway className={styles.picture} />
+      <div className={styles.page}>
+        <div className={styles.content}>
+          <header>
+            <h1 className={styles.title}>Dungeon Master</h1>
+            <p className={styles.subtitle}>Virtual game master compatible with HeroQuest</p>
+          </header>
 
-        {error && <p className={styles.error}>{error}</p>}
+          {error && <p className={styles.error}>{error}</p>}
 
-        {last && (
-          <section className={`${styles.card} ${styles.lastGame}`} aria-label="Last game">
-            <div className={styles.cardMain}>
-              <div className={styles.cardText}>
-                <h2 className={styles.cardTitle}>{last.setup.quest.title}</h2>
-                <p>{party(last)}</p>
-                <p className={styles.meta}>{gameStatus(last)}</p>
-              </div>
-              <button type="button" className={`${styles.primary} ${styles.big}`} onClick={() => open(last.id)}>
-                Continue
-              </button>
-              {more(last)}
-            </div>
-          </section>
-        )}
-
-        {games && (
-          <div className={styles.pair}>
-            <button type="button" className={last ? undefined : `${styles.primary} ${styles.big}`} onClick={onNewGame}>
-              New game
-            </button>
-            <button type="button" onClick={onQuests}>
-              Quests
-            </button>
-          </div>
-        )}
-
-        <section className={styles.section}>
-          <div className={styles.row}>
-            <h2 className={styles.grow}>{last ? 'Other saved games' : 'Saved games'}</h2>
-            <ImportButton label="Import" report={imported} onFiles={importFiles} />
-          </div>
-          {games && others.length === 0 && <p className={styles.hint}>{last ? 'No other saved games.' : 'No saved games yet.'}</p>}
-          <ul className={styles.list}>
-            {others.map((g) => (
-              <li key={g.id} className={`${styles.item} ${styles.wrap}`}>
-                <div className={styles.grow}>
-                  <div className={styles.name}>{g.setup.quest.title}</div>
-                  <div className={styles.meta}>{party(g)}</div>
-                  <div className={styles.meta}>{gameStatus(g)}</div>
+          {last && (
+            <section className={`${styles.card} ${styles.lastGame}`} aria-label="Last game">
+              <div className={styles.cardMain}>
+                <div className={styles.cardText}>
+                  <h2 className={styles.cardTitle}>{last.setup.quest.title}</h2>
+                  <p>{party(last)}</p>
+                  <p className={styles.meta}>{gameStatus(last)}</p>
                 </div>
-                <button type="button" onClick={() => open(g.id)}>
-                  {isEnded(g) ? 'View' : 'Continue'}
+                <button type="button" className={`${styles.primary} ${styles.big}`} onClick={() => open(last.id)}>
+                  Continue
                 </button>
-                {more(g)}
-              </li>
-            ))}
-          </ul>
-        </section>
+                {more(last)}
+              </div>
+            </section>
+          )}
+
+          {games && (
+            <div className={styles.pair}>
+              <button type="button" className={last ? undefined : `${styles.primary} ${styles.big}`} onClick={onNewGame}>
+                New game
+              </button>
+              <button type="button" onClick={onQuests}>
+                Quests
+              </button>
+            </div>
+          )}
+
+          <section className={styles.section}>
+            <div className={styles.row}>
+              <h2 className={styles.grow}>{last ? 'Other saved games' : 'Saved games'}</h2>
+              <ImportButton label="Import" report={imported} onFiles={importFiles} />
+            </div>
+            {games && others.length === 0 && <p className={styles.hint}>{last ? 'No other saved games.' : 'No saved games yet.'}</p>}
+            <ul className={styles.list}>
+              {others.map((g) => (
+                <li key={g.id} className={`${styles.item} ${styles.wrap}`}>
+                  <div className={styles.grow}>
+                    <div className={styles.name}>{g.setup.quest.title}</div>
+                    <div className={styles.meta}>{party(g)}</div>
+                    <div className={styles.meta}>{gameStatus(g)}</div>
+                  </div>
+                  <button type="button" onClick={() => open(g.id)}>
+                    {isEnded(g) ? 'View' : 'Continue'}
+                  </button>
+                  {more(g)}
+                </li>
+              ))}
+            </ul>
+          </section>
+        </div>
       </div>
     </div>
   )

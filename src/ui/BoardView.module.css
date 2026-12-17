@@ -8,61 +8,27 @@
 
 .coordLabel {
   font-size: 0.4px;
-  fill: #8a8070;
+  fill: var(--soft);
   text-anchor: middle;
 }
 
-.hidden {
-  fill: #2f2d2b;
-  stroke: #3a3836;
-  stroke-width: 0.02;
-}
-
-.square {
-  stroke: #00000030;
-  stroke-width: 0.02;
-}
-
-.wall {
-  stroke: #2b1b0e;
-  stroke-width: 0.14;
+.wall,
+.wallTop,
+.wallDim {
+  fill: none;
+  stroke: #05070d;
+  stroke-width: 0.24;
   stroke-linecap: square;
 }
 
-.wallUnexplored {
-  stroke: #111010;
+.wallTop {
+  stroke: #56648f;
+  stroke-width: 0.08;
+}
+
+.wallDim {
+  stroke: #04060b;
   stroke-width: 0.12;
-  stroke-linecap: square;
-}
-
-.doorClosed {
-  fill: #7b4a1e;
-  stroke: #2b1b0e;
-  stroke-width: 0.04;
-}
-
-.doorOpen {
-  fill: #d8d2c6;
-  stroke: #7b4a1e;
-  stroke-width: 0.05;
-  stroke-dasharray: 0.1 0.08;
-}
-
-.stairs rect {
-  fill: #7f8c8d;
-  stroke: #4d5656;
-  stroke-width: 0.05;
-}
-
-.stairs line {
-  stroke: #4d5656;
-  stroke-width: 0.06;
-}
-
-.rubble rect {
-  fill: #5f5a52;
-  stroke: #3a3631;
-  stroke-width: 0.05;
 }
 
 .drop {
@@ -99,42 +65,38 @@
   stroke-width: 0.05;
 }
 
-.trapSprung {
-  fill: #c0392b;
-  stroke: #641e16;
-  stroke-width: 0.05;
-}
-
-.trapFound {
-  fill: #f1c40f;
-  stroke: #7d6608;
-  stroke-width: 0.05;
-  animation: blink 0.6s steps(2, jump-none) infinite;
-}
-
-/* A known trap next to a hero who can jump or disarm it. */
+.trapSprung,
+.trapFound,
 .trapKnown {
-  fill: #f1c40f;
-  stroke: #7d6608;
-  stroke-width: 0.05;
+  fill: none;
+  stroke: #ff5a3c;
+  stroke-width: 0.1;
+}
+
+.trapFound,
+.trapKnown {
+  stroke: #ffc477;
+}
+
+.flash {
+  animation: blink 0.6s steps(2, jump-none) infinite;
 }
 
 .tapTarget {
   fill: none;
-  stroke: #ffffff;
+  stroke: #ffc477;
   stroke-width: 0.09;
-  stroke-dasharray: 0.22 0.13;
+  stroke-dasharray: 0.24 0.14;
   pointer-events: none;
 }
 
 .tapDoor {
-  stroke: #ffffff;
-  stroke-width: 0.08;
+  filter: drop-shadow(0 0 0.06px #ffc477) drop-shadow(0 0 0.14px #ffc477);
 }
 
 .selected {
   fill: none;
-  stroke: #ffffff;
+  stroke: #ffc477;
   stroke-width: 0.12;
   pointer-events: none;
 }
@@ -146,43 +108,30 @@
 }
 
 .validStep {
-  fill: #2ecc7166;
-  stroke: #27ae60;
+  fill: #ffd68a55;
+  stroke: #ffd68a;
   stroke-width: 0.05;
 }
 
 .path {
   fill: none;
-  stroke-width: 0.12;
-  stroke-dasharray: 0.2 0.12;
+  stroke: #ffb454;
+  stroke-width: 0.14;
+  stroke-dasharray: 0.01 0.32;
   stroke-linecap: round;
   stroke-linejoin: round;
-  opacity: 0.85;
 }
 
 /* Green like the monster symbols of the quest maps. */
-.monster {
-  fill: #4f6b3a;
-  stroke: #e8f0dc;
-  stroke-width: 0.06;
+.ringActive,
+.ringTargeted {
+  fill: none;
+  stroke: #ffb454;
+  stroke-width: 7;
 }
 
-.hero {
-  stroke: #1b0f05;
-  stroke-width: 0.05;
-}
-
-.heroActive {
-  stroke: #ffffff;
-  stroke-width: 0.1;
-}
-
-.tokenLabel {
-  font-size: 0.34px;
-  font-weight: 700;
-  fill: #ffffff;
-  text-anchor: middle;
-  pointer-events: none;
+.ringTargeted {
+  stroke: #ff4a36;
 }
 
 .highlight {
@@ -194,11 +143,6 @@
   50% {
     opacity: 0.55;
   }
-}
-
-.heroTargeted {
-  stroke: #e74c3c;
-  stroke-width: 0.12;
 }
 
 .plan rect {
@@ -216,65 +160,37 @@
 }
 
 .titleStrip rect {
-  fill: #1b1815;
-  stroke: #3a3530;
+  fill: #0d1220;
+  stroke: #2f3c62;
   stroke-width: 0.05;
 }
 
 .titleStrip text {
-  font-family: Georgia, 'Times New Roman', serif;
-  font-size: 1.3px;
-  font-style: italic;
-  font-weight: 700;
-  letter-spacing: 0.12px;
-  fill: #d9c9a3;
+  font-family: var(--font-title);
+  font-size: 1.5px;
+  font-weight: 600;
+  fill: #c3cdea;
   text-anchor: middle;
   dominant-baseline: central;
 }
 
 /* Quest editor */
-.doorSecret {
-  fill: #8e44ad;
-  stroke: #2b1b0e;
-  stroke-width: 0.04;
-  stroke-dasharray: 0.12 0.06;
-}
-
-/* Traps in the editor, coloured like the quest-map symbols. */
-.trapEditor rect:first-child {
+.trap {
   fill: #e8836b;
   stroke: #7a2e1e;
   stroke-width: 0.05;
 }
 
-.trapBlock rect {
+.trapBlock {
   fill: #8e2430;
   stroke: #4a0f16;
   stroke-width: 0.05;
-}
-
-.trapMark {
-  fill: none;
-  stroke: #4a1a10;
-  stroke-width: 0.07;
-  stroke-linecap: round;
-}
-
-.trapDot {
-  fill: #f3c1b5;
 }
 
 .treasure {
   fill: #d4ac0d;
   stroke: #7d6608;
   stroke-width: 0.05;
-}
-
-.furnitureLabel {
-  font-size: 0.26px;
-  fill: #f5e6c8;
-  text-anchor: middle;
-  pointer-events: none;
 }
 
 .stairsLabel {
@@ -318,26 +234,25 @@
 }
 
 .roomName {
-  font-size: 0.42px;
-  font-weight: 700;
-  letter-spacing: 0.03px;
-  text-transform: uppercase;
-  fill: #2b1b0e;
-  opacity: 0.75;
+  font-family: var(--font-title);
+  font-size: 0.5px;
+  font-weight: 600;
+  fill: #f4ecd8;
+  stroke: #05070dcc;
+  stroke-width: 0.1;
+  paint-order: stroke;
+  stroke-linejoin: round;
   text-anchor: middle;
   pointer-events: none;
 }
 
-.edgeDoor {
-  fill: #c7a04a;
-  stroke: #3b2410;
-  stroke-width: 0.05;
-}
-
 .edgeDoorLabel {
-  font-size: 0.36px;
+  font-size: 0.4px;
   font-weight: 700;
-  fill: #3b2410;
+  fill: #ffffff;
+  stroke: #05070d;
+  stroke-width: 0.06;
+  paint-order: stroke;
   text-anchor: middle;
   pointer-events: none;
 }
