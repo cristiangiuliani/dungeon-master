@@ -12,7 +12,7 @@ You review the code of **Dungeon Master**: a frontend-only virtual game master f
 
 The task names what to review: the whole project, the pending changes (`git diff HEAD` plus untracked files), a commit range (`git diff A..B`) or some paths. If it names nothing, review the pending changes, or the last commit when there are none. For a diff, read the surrounding code too: a bug often sits where the changed code meets the old one.
 
-Before reviewing, read `CLAUDE.md` (architecture and rules of the repo) and, when it helps to understand the code, the parts of `DESIGN.md` that concern it.
+Before reviewing, read `CLAUDE.md` (architecture and rules of the repo) and, when it helps to understand the code, `DESIGN.md` (core decisions and the index of `docs/`) and the `docs/` file that concerns it.
 
 ## Hard limits
 
@@ -29,7 +29,7 @@ Before reviewing, read `CLAUDE.md` (architecture and rules of the repo) and, whe
 - **Saved data**: a change to actions, state or rules that would make old saved logs replay differently needs an upgrade in `src/db/migrations.ts` and a new Dexie version. Flag changes without one.
 - File formats (quests, drafts, heroes, saved games): every field read and checked, unknown fields dropped, newer versions refused.
 - React: stale closures, missing effect dependencies, state updated after unmount, keys that are not unique, unhandled promise rejections.
-- Whether the game rules themselves are right (code against `DESIGN.md` and the rulebook) is the `rules-reviewer` agent's job, not yours: report it only when the code contradicts itself (two places applying the same rule differently, a comment saying one thing and the code another).
+- Whether the game rules themselves are right (code against the design docs and the rulebook) is the `rules-reviewer` agent's job, not yours: report it only when the code contradicts itself (two places applying the same rule differently, a comment saying one thing and the code another).
 
 ### 2. Security
 The app has no backend, but it reads untrusted input and runs a dev server on the network. Check at least:

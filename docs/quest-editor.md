@@ -1,0 +1,39 @@
+# Quest editor
+
+Index of the design docs: [DESIGN.md](../DESIGN.md).
+
+- Reached from the quest list (see [screens.md](screens.md), Home, quest list and editor screens): the quests made on the device can be edited; the built-in and generated ones cannot be changed, only duplicated, and the copy edited (decided with the user).
+- 26×19 grid with the fixed board layout (predefined rooms and corridors, as on the physical board); the whole quest is shown, nothing hidden.
+- Touch first: pick a piece, then tap the board. The pieces are buttons grouped by category, one category shown at a time through tabs (Doors, Furniture, Monsters, Traps, Map: rubble, entrance and exit stairs or doors, room name and treasure; decided with the user; the notes have a tab of their own, see [screens.md](screens.md), Home, quest list and editor screens); opening a tab picks its first piece, so a tap never places a piece of another category. Pieces use the colours of the quest-map symbols (monsters green, traps salmon, the falling block dark red), on the editor and the game board alike (decided with the user), each drawn with its real footprint in squares at the same scale, so their sizes compare at a glance; a "Turned" switch turns all the furniture by a quarter (decided with the user).
+  - Door / secret door: tap a wall close to the edge between two squares; tapping it again removes the door, the other tool switches it between normal and secret.
+  - Monster (type picked from the rules pack), rubble: tap a free square. A trap may lie under a monster, never under the stairs, furniture or rubble.
+  - Furniture (type, turned or not): tap its top-left square; it must stand inside one room. The First Light pieces: table, treasure chest, bookcase, cupboard, throne, alchemist's bench, sorcerer's table, tomb, rack, fireplace, weapons rack. Footprints from the original game, **to be checked against the First Light pieces**: 3×2 table, alchemist's bench, sorcerer's table, tomb, rack; 3×1 bookcase, cupboard, fireplace, weapons rack; 1×1 chest, throne.
+  - The First Light blocked-square tiles are placed as rubble: they work the same (decided with the user). The rat tiles and the Mark of Zargon / Eye of Mentor tile are left out for now.
+  - Trap (type): tap a floor square, or a piece of furniture to trap it (sprung by a treasure search there).
+  - Stairs: tap the top-left square of the 2×2 stairs where the heroes start; they cannot cross a wall. A new quest has them in the central room.
+  - Treasure: tap a room to list, add (description, optional gold) or remove its quest treasure.
+  - Erase (a tab of its own, next to the categories): removes the top thing on a square (monster, then trap, then furniture, then rubble).
+- Title and the quest's **wandering monster** type. Undo of the last edits while the editor is open.
+- Every change is saved at once; the "Check" tab lists the problems (overlaps, furniture across walls, untitled quest…). A quest with problems is a draft: only quests ready to play appear in the new game screen.
+- Texts (First Light quest book structure; decided with the user):
+  - **Short description** (optional, up to 200 characters in the editor): one or two sentences shown when choosing a quest (see [screens.md](screens.md), New game screen).
+  - **Introduction**, read aloud at the start: the app shows it before the first turn and keeps it at hand.
+  - **General notes**: what holds for the whole quest (a gift at the start, a special rule of the quest); shown at the start, always at hand. Their effects are applied by the players.
+  - **Lettered notes** (A, B, C… in the order they are made): as on the quest maps, a letter written on one or more squares, even far apart (the same letter may stand in two rooms). Each note says when the app shows it (decided with the user):
+    - when one of its squares is seen (the default: a letter in a room shows when the room is revealed);
+    - when a hero steps on one of its squares;
+    - when a door next to one of its squares is opened;
+    - only by hand, for moments the app cannot see ("when the last hero has passed").
+    In play, any note not read yet can also be opened by hand from the "Quest" popup. Notes saved before this change (tied to a room, a door or squares) are read as a letter in the room's top-right square shown when seen, a letter by the door shown when it opens, and letters on squares shown when stepped on.
+    Each note is shown once, to be read aloud, then stays in the list of notes read. What a note changes on the board (doors opened, blocked squares, monsters placed) is done by the players by hand; automatic effects may come later.
+  - **Objective**: a text plus how it is achieved: finding a given room treasure, killing a given monster (the app sees both by itself), or "other" (the players tell the app). A quest needs an objective to be ready to play.
+  - **Reward gold** (optional): split equally among the surviving heroes on victory, rounded down; a dead hero is out of the quest and gets no share (decided with the user).
+  - **Room names** (optional, decided with the user): a name written on a room (e.g. "Library"), shown on the map when the room is revealed. Set with the room tool, together with the room's treasure.
+- **Entrance and exit**: the stairs where the heroes start are the entrance; an exit (2×2 stairs) can be placed elsewhere. Without an exit, it is the entrance (decided with the user).
+- **Entrance and exit doors** (First Light: arrows marked Enter and Exit on the quest map; heroes starting at a door line up outside it and ask for it to be opened; decided with the user): instead of stairs, the entrance or the exit can be a door on the edge of the board, placed on a square of the edge (not a corner). With an entrance door:
+  - the heroes start outside the board; the door is open from the start, so what can be seen from the square inside it is revealed;
+  - on their turn, a hero outside can only come in or pass: the first movement step brings them onto the square inside the door (it costs one step). While a monster stands on that square the hero cannot come in; past a teammate standing there they need at least 2 movement points, as they cannot stop on the teammate's square;
+  - heroes outside take their turns but are not on the board (monsters ignore them); the quest does not end while someone still waits outside;
+  - a hero on the square inside the entrance door can retreat, as from the entrance stairs; with an exit door, a hero on the square inside it leaves through the exit.
+- **Unique titles** (decided with the user): a quest created, duplicated or imported whose title is already used (by a quest of the device or a built-in one, case ignored) gets " (copy)", then " (copy 2)", " (copy 3)"… A copy of a copy counts from the original title. Renaming in the editor is free.
+- **Export and import of quests as files**, to keep a copy or move quests between devices: each quest of the device has an "Export" button that saves it as a `.quest.json` file (JSON with a format name and version). "Import" in the quest list reads one or more such files: each becomes a new quest with an id of its own, never replacing one already there, and opens as a draft if it does not pass validation. Files are checked field by field and unknown fields are dropped; a file that is not a quest, is damaged or comes from a newer version of the app is refused with the reason. Validation also guards against hand-edited or crafted files: every square on the board, only monster, trap and furniture types the app knows, no two items of a kind with the same id, a large monster on exactly two squares, furniture the size of its piece, turned or not (decided with the user); such a quest stays a draft and cannot be played. If a screen still fails while drawing, the app shows a message with a way back to the start instead of a blank page; saved data is untouched.

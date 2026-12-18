@@ -5,9 +5,9 @@ Guidance for Claude Code when working in this repository.
 ## Project
 **Dungeon Master**: an unofficial virtual game master for HeroQuest-compatible board games. It replaces the official companion app (retired December 2026). Players use the **physical board, miniatures and dice**; the app runs on one shared tablet, hides the map, reveals it as heroes explore, and drives traps, treasure, searches and monster turns.
 
-**[DESIGN.md](DESIGN.md) is the source of truth for game rules and features; [UI.md](UI.md) for the look of the app** (identity, colours, fonts, components, board, figures). Read the relevant section before implementing a feature; if a rule is missing or ambiguous, ask instead of inventing one, then update DESIGN.md with the decision.
+**The design docs are the source of truth for game rules and features**: [DESIGN.md](DESIGN.md) holds the core decisions and the index of `docs/`, one file per topic (game rules in `docs/rules/`, the editor, quest generation, the screens); [docs/ui.md](docs/ui.md) for the look of the app (identity, colours, fonts, components, board, figures). Read only the file of the topic before implementing a feature; if a rule is missing or ambiguous, ask instead of inventing one, then write the decision in that file.
 
-Before deciding or changing any game rule, run the `rules-lookup` skill: DESIGN.md, then the local First Light rulebook text in `rules/` (git-ignored, a personal copy of the official PDF: never commit it or copy its text into the app), then the original rules and the web, then ask the user.
+Before deciding or changing any game rule, run the `rules-lookup` skill: the design docs, then the local First Light rulebook text in `rules/` (git-ignored, a personal copy of the official PDF: never commit it or copy its text into the app), then the original rules and the web, then ask the user.
 
 ## Commands
 - `npm run dev`: dev server (exposed on the LAN for tablet testing; `vite.config.ts` denies `rules/`, `temp/` and `.claude/`, keep it so)
@@ -52,9 +52,9 @@ Key principles:
 - Before every commit, in this order:
   1. the `docs-check` skill (docs up to date);
   2. the reviewer agents, in parallel, on the pending changes, told it is the pre-commit sequence (they skip the checks):
-     - when the change touches `src/engine/`, `src/data/` or DESIGN.md: `code-reviewer` and `rules-reviewer`;
-     - when it touches `src/ui/`, `src/index.css` or UI.md: `ui-reviewer`;
+     - when the change touches `src/engine/`, `src/data/`, DESIGN.md or `docs/` except `docs/ui.md`: `code-reviewer` and `rules-reviewer`;
+     - when it touches `src/ui/`, `src/index.css` or `docs/ui.md`: `ui-reviewer`;
   3. fix what they find, or ask the user about it;
   4. the `test-gate` skill (all checks pass). If it fails, do not commit: stop and ask the user.
-- Skills work in the main conversation, where the user's decisions are known: `rules-lookup` before deciding a rule, `ui-style` before any UI or graphics change, `docs-check` and `test-gate` before a commit, `generate-quest` (asks the questions, then launches `quest-writer`). Subagents in `.claude/agents/` start with an empty context. `quest-writer` writes a quest in `generated-quests/` from a brief. The others only review, read-only: `code-reviewer` (code and security), `rules-reviewer` (code against DESIGN.md, DESIGN.md against the rulebook) and `ui-reviewer` (UI and graphics against UI.md). The first two read the rulebook as `.claude/skills/rules-lookup/reading-the-rulebook.md` says.
+- Skills work in the main conversation, where the user's decisions are known: `rules-lookup` before deciding a rule, `ui-style` before any UI or graphics change, `docs-check` and `test-gate` before a commit, `generate-quest` (asks the questions, then launches `quest-writer`). Subagents in `.claude/agents/` start with an empty context. `quest-writer` writes a quest in `generated-quests/` from a brief. The others only review, read-only: `code-reviewer` (code and security), `rules-reviewer` (code against the design docs, the design docs against the rulebook) and `ui-reviewer` (UI and graphics against `docs/ui.md`). The first two read the rulebook as `.claude/skills/rules-lookup/reading-the-rulebook.md` says.
 - A project hook (`.claude/settings.json` → `.claude/hooks/check-before-commit.sh`) also runs every check before any `git commit` and blocks it on failure.

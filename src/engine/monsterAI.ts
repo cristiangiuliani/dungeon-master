@@ -14,7 +14,7 @@ import {
 } from './state'
 
 /**
- * Decides one monster's turn (DESIGN.md, module 3, "Monster turn"):
+ * Decides one monster's turn (docs/rules/monsters.md):
  * - target: the nearest hero by walking distance; ties are broken at random;
  * - if the monster can reach a square next to the target this turn, it moves there and attacks;
  * - otherwise it moves as close as it can;
@@ -93,7 +93,7 @@ function closestEnd(
 }
 
 /**
- * A large monster's turn (the dragon; DESIGN.md, module 5):
+ * A large monster's turn (the dragon; docs/heroes-and-rules-pack.md):
  * - it attacks a hero on any of the 10 squares around its two squares, diagonals included, with
  *   no wall in between;
  * - Draconic Flight: it moves through squares with heroes or monsters but never ends on one, like

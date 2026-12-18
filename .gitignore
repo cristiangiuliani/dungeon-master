@@ -24,6 +24,6 @@ dist-ssr
 *.sw?
 
 # Local copy of the official rules: personal reference, never committed
-rules/
+/rules/
 .claude/temp/
 temp/

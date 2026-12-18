@@ -3,7 +3,7 @@ import type { QuestNote } from './quest'
 import { type GameEvent, type GameState, isQuestOver, livingHeroes, nobodyInPlay } from './state'
 
 /**
- * Quest notes, objective and end of quest (DESIGN.md, Quest editor texts and End of quest).
+ * Quest notes, objective and end of quest (docs/quest-editor.md, texts, and docs/rules/end-of-quest.md).
  * Checked after every action that was valid while the quest was still going on, so a note or the
  * objective is caught whatever caused it.
  */

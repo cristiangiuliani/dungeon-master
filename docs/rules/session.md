@@ -1,0 +1,20 @@
+# Setup, saves and undo
+
+Index of the design docs: [DESIGN.md](../../DESIGN.md).
+Part of the game engine rules (one game session).
+
+- **Setup**: choose quest and heroes; the app shows what to place at the start (stairs, heroes).
+  - The app opens on the home screen, with the saved games (quest, heroes, round or how it ended, last played): see [../screens.md](../screens.md), Home, quest list and editor screens.
+  - **Export and import of saved games**: "Export" saves a game as a `.game.json` file (its whole setup, the board as its text layout, and the action log). "Import" in the home screen reads one or more such files: every field is checked, the board must be the app's, the quest must pass validation against the game's own rules pack and the party must be one the app could have started, then the whole log is replayed; a game that cannot be replayed by this version of the app is refused. Each imported game is added as a new one, never replacing a game on the device, and shows as last played.
+  - New game: pick a quest (the quests ready to play made in the editor, then the generated ones, then the built-in ones), then 1 to 4 heroes (at most one per stairs square) from the **hero roster** saved on the device: each hero has a name and a class, is created once and reused in later games. The roster starts with one hero per base class (Barbarian, Dwarf, Elf, Wizard), also added to rosters saved before they existed; they can be deleted like any other. Deleting a roster hero never changes games already started.
+  - **Export and import of heroes**: "Export heroes" saves the whole roster (names, classes and portraits) as a `.heroes.json` file; "Import heroes" adds the heroes of one or more such files to the roster, a name already there getting " (copy)", " (copy 2)"… as for quests. A file with a class the app does not know is refused.
+  - By default each hero has a different class, as in the base game (one miniature per class). A "house rule" option allows two heroes of the same class.
+  - The chosen heroes are put in turn order (left to right around the table) with up/down arrows.
+
+- **State**: body/mind points of heroes and monsters, killed monsters (to remove from the board), searched rooms, discovered traps.
+- **Mind points**: kept on the hero sheet; used only by effects that involve them (some traps and spells), entered manually.
+- **Undo last action**: to fix input mistakes (e.g. wrong damage), even after the turn has passed, thanks to the game log. Not when the action gave hidden information (decided with the user): a reveal, a sprung trap, a search for traps or secret doors (finding nothing is information too), a quest treasure found, a note shown.
+- **Remove a monster** (decided with the user): at any time, even by a hero still waiting outside the entrance door, the players can take a revealed, living monster off the board (asked twice). It counts as killed, for the objective too, and if it was about to act the next monster plays. It is the way out of situations the rules or the app do not cover (e.g. a monster standing inside the entrance door with heroes still outside): the players decide at the table and the game goes on. Not while a trap's effect or a hero at 0 body points is being settled.
+- Automatic saving of the game (it can be interrupted and resumed).
+  - Up to database version 8, when a rule change made old saved logs invalid, a database upgrade brought them in line (e.g. a no-damage trap resolution where none was entered, the rest of a turn a trap now ends dropped, a found secret door opened by hand, the damage of a wandering monster's old attack on appearing dropped, a hero who could have healed at 0 body points left to die as before), so games in progress could still be resumed. Since then, old test games are deleted instead (see [DESIGN.md](../../DESIGN.md), Technical choices).
+  - Saved on the device after every action (setup with quest, heroes, rules and seed, plus the action log); several games can be saved and resumed from the opening list. "Restart quest" starts the same quest again with the same party and replaces the saved game, after a confirmation.

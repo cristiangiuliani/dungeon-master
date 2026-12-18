@@ -1,6 +1,6 @@
 # Dungeon Master
 
-Unofficial virtual game master for HeroQuest-compatible board games. See [DESIGN.md](DESIGN.md) for the rules and features, [UI.md](UI.md) for the look.
+Unofficial virtual game master for HeroQuest-compatible board games. See [DESIGN.md](DESIGN.md), the index of the design docs in `docs/`: rules and features, and [docs/ui.md](docs/ui.md) for the look.
 
 ## Requirements
 - Node.js 22+

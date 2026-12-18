@@ -3,7 +3,7 @@ import type { QuestTypes } from '../engine/questValidation'
 
 /**
  * Default rules pack: base-game stats, prefilled for convenience.
- * They will become editable by the user (see DESIGN.md, module 5).
+ * They will become editable by the user (see docs/heroes-and-rules-pack.md).
  */
 
 export interface HeroClass extends HeroClassStats {
@@ -65,7 +65,7 @@ export const MONSTER_TYPES: readonly MonsterType[] = [
   { id: 'mummy', name: 'Mummy', abbreviation: 'Mu', move: 4, attack: 3, defend: 4, body: 2, mind: 0 },
   { id: 'chaosWarrior', name: 'Dread Warrior', abbreviation: 'DW', move: 7, attack: 3, defend: 4, body: 3, mind: 3 },
   { id: 'gargoyle', name: 'Gargoyle', abbreviation: 'Ga', move: 6, attack: 4, defend: 5, body: 3, mind: 4 },
-  // Provisional stats, to be checked against the First Light cards (DESIGN.md, module 5).
+  // Provisional stats, to be checked against the First Light cards (docs/heroes-and-rules-pack.md).
   { id: 'dreadSorcerer', name: 'Dread Sorcerer', abbreviation: 'DS', move: 8, attack: 3, defend: 3, body: 3, mind: 5 },
   { id: 'dragon', name: 'Dragon', abbreviation: 'Dr', move: 6, attack: 5, defend: 5, body: 6, mind: 5, size: 2 },
 ]
@@ -84,7 +84,7 @@ export const TRAP_TYPES: readonly TrapType[] = [
 /** Suggested order: the Elf takes Earth, the Wizard Fire, Water and Air (as for a first quest). */
 export const SPELL_ELEMENTS = ['earth', 'fire', 'water', 'air'] as const
 
-// Values to check against the cards (DESIGN.md, "Spells").
+// Values to check against the cards (docs/rules/combat-and-spells.md, "Spell").
 export const SPELLS: readonly SpellType[] = [
   { id: 'healBody', name: 'Heal Body', element: 'earth', effect: { kind: 'heal', body: 4 }, description: 'Up to 4 body points back.' },
   {
@@ -190,7 +190,7 @@ export const POTIONS: readonly PotionType[] = [
 ]
 
 // First Light gives the starting weapons; dice and ranged use of the others come from the original
-// game and are to be checked against the cards, like the weapons the Wizard may not use (DESIGN.md, "Weapons").
+// game and are to be checked against the cards, like the weapons the Wizard may not use (docs/rules/combat-and-spells.md, "Weapons").
 export const WEAPONS: readonly WeaponStats[] = [
   { id: 'broadsword', name: 'Broadsword', attack: 3 },
   { id: 'shortsword', name: 'Shortsword', attack: 2, notFor: ['wizard'] },

@@ -4,7 +4,7 @@ Shared by the `rules-lookup` skill (before deciding a rule) and the `rules-revie
 
 ## Sources, in order of authority
 
-1. **`DESIGN.md`**: the source of truth. A rule marked "decided with the user" is final, even when it departs from the rulebook.
+1. **The design docs** (`DESIGN.md`, the index, and the topic files in `docs/`, game rules mostly in `docs/rules/`, also in `docs/heroes-and-rules-pack.md` and `docs/quest-editor.md`): the source of truth. A rule marked "decided with the user" is final, even when it departs from the rulebook.
 2. **The local First Light rulebook**, `rules/first-light-rulebook.txt`, plus any other material the user adds to `rules/` (card notes, `quest-book-notes.md`).
 3. **The original game's rules**, only where First Light is silent or unclear; say so when you rely on them.
 4. **A web search**, after that.

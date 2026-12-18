@@ -1,6 +1,6 @@
-# UI.md
+# UI
 
-How the app looks and how its screens are put together. **Every change to the UI follows this file**; a change that needs a new rule here is agreed with the user first, then written down. Game rules and what each screen does are in [DESIGN.md](DESIGN.md) (sections 6–9); this file is about how it looks and feels.
+How the app looks and how its screens are put together. **Every change to the UI follows this file**; a change that needs a new rule here is agreed with the user first, then written down. What each screen does is in [screens.md](screens.md), the game rules in [rules/](rules/) (index in [DESIGN.md](../DESIGN.md)); this file is about how it looks and feels.
 
 ## Identity
 
@@ -111,7 +111,7 @@ All figures are SVG in code; the art data is plain shapes, no images.
 ## Behaviour
 
 - One clear thing to do at a time: the popup says it, the main button does it.
-- Opening a door, which cannot be undone, asks a second tap in its popup and says so. Which actions cannot be undone is a game rule: see DESIGN.md (Undo last action).
+- Opening a door, which cannot be undone, asks a second tap in its popup and says so. Which actions cannot be undone is a game rule: see [rules/session.md](rules/session.md) (Undo last action).
 - A tap on the map never does more than one thing; dragging never opens a door or attacks.
 - Feedback on the map, not in a log: highlight what can be tapped (orange), flash what was found.
 - Motion only to explain: the map moves to show the active hero or a revealed room; flashing and pulsing for what must be placed or found. No decorative animation.
