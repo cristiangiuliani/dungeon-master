@@ -225,10 +225,8 @@ Decided with the user on wireframes.
   With "Texts" or "Check" open, a tap on the board only goes back to "Board": it never places a piece that is out of sight.
 
 ### 9. Graphics
-Decided with the user on mock-ups ("torchlight", with the stone floor of another variant).
-- **Style of the whole app**: night blue, orange for the main button and for what can be tapped, gothic titles. Colours and fonts are CSS variables in `src/index.css`; the fonts (Grenze, Grenze Gotisch, open licence) are shipped with the app, not loaded from the network.
-- **Board**: stone floor in the room colours of the physical board. In play the explored squares are a little dark, with light around each hero, wider around the active one; light never shows on unexplored squares. The light is only decoration: it says nothing about line of sight. The quest editor uses the same drawings without the dark.
-- **Figures instead of letters**: heroes on round tokens with a border in the class colour, monsters on green shields, the dragon on its two squares; each piece of furniture has its own drawing. Every drawing is original, made in SVG in the code. A hero or monster type without a drawing shows its letters, a piece of furniture a plain box.
+Decided with the user on mock-ups ("torchlight", with the stone floor of another variant). The look, the components and the drawings are in [UI.md](UI.md); the rules about information stay here:
+- **Board**: the light around the heroes never shows on unexplored squares, and it is only decoration: it says nothing about line of sight. The quest editor has no dark.
 - **Portraits**: each class has four (two men and two women). The portrait belongs to the hero of the roster: it is chosen when the hero is created and can be changed while putting the party together, not during a game. It has no effect on the rules. Heroes and games saved before have the first portrait of their class. Two heroes of the same class (house rule) never have the same one: who has not chosen one gets a free one by itself, and of two who chose the same one the later changes.
 
 ## To do next (First Light quest book rules, decided with the user)

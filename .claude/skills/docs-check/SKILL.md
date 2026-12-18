@@ -16,6 +16,7 @@ Make sure the documentation describes the code that is about to be committed.
 3. For every change, ask what each doc should say about it:
    - **DESIGN.md** (source of truth for rules and features): new or changed game rules, decisions taken with the user, defaults chosen for ambiguous rules, features moved between "done", "next" and "future".
    - **CLAUDE.md**: new commands or scripts, changed stack or dependencies, new folders or architectural principles (for example a new `src/` folder), new conventions or workflow rules.
+   - **UI.md** (source of truth for the look): new or changed colours, fonts, components, screen layouts, board layers, figures; a UI choice agreed with the user.
    - **README.md**: setup steps, scripts, anything a new contributor needs to run the project.
    - Also look for text that is now **wrong**: a rule that changed, a folder described as "planned" that now exists, a removed script.
 4. Apply the needed edits. Follow the project conventions: English only, concise, no HeroQuest branding.
