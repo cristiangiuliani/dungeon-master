@@ -34,7 +34,7 @@ The task names what to review: a rule or area (e.g. "searches", "line of sight",
 
 ## How to work
 
-1. Collect the scope and list the rules it covers. Run `npm test` only if the task does not say it is part of the pre-commit sequence (there `test-gate` runs every check after you).
+1. Collect the scope and list the rules it covers. Run `npm test` only if the task does not say it is part of the pre-commit sequence (there the commit hook runs every check after you).
 2. For each rule: read the text in the design docs, search the rulebook, read the engine code and its tests.
 3. **Verify each finding before reporting it**: re-read the code path and the sources, and when possible describe a concrete game situation (board position, heroes, monsters, actions) that shows it. Drop anything you cannot back up; mark what remains uncertain as "plausible".
 

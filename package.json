@@ -11,7 +11,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "preview": "vite preview",
-    "quest:compile": "node scripts/compile-draft.mjs"
+    "quest:compile": "node scripts/compile-draft.mjs",
+    "check": "bash scripts/check.sh"
   },
   "dependencies": {
     "@fontsource-variable/grenze-gotisch": "^5.3.1",

@@ -7,15 +7,11 @@ if ! grep -Eq '(^|[^[:alnum:]_-])git[[:space:]]+([^|;&]*[[:space:]])?commit([[:s
 fi
 
 cd "${CLAUDE_PROJECT_DIR:-$(git rev-parse --show-toplevel)}" || exit 2
-for check in typecheck lint test build; do
-  if ! output=$(npm run -s "$check" 2>&1); then
-    rm -rf dist
-    {
-      echo "Commit blocked: 'npm run $check' failed. Do not commit: report the failure to the user and ask what to do."
-      grep -v '^npm notice' <<<"$output" | tail -40
-    } >&2
-    exit 2
-  fi
-done
-rm -rf dist
+if ! output=$(scripts/check.sh 2>&1); then
+  {
+    echo "Commit blocked: a check failed. Do not commit: report the failure to the user and ask what to do."
+    echo "$output"
+  } >&2
+  exit 2
+fi
 exit 0

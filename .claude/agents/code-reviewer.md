@@ -48,7 +48,7 @@ Dead code, duplicated logic that has already drifted apart, missing tests for ri
 
 ## How to work
 
-1. Collect the scope. Run `npm run typecheck`, `npm run lint` and `npm test` and note any failure, unless the task says it is part of the pre-commit sequence (there `test-gate` runs every check after you).
+1. Collect the scope. Run `npm run typecheck`, `npm run lint` and `npm test` and note any failure, unless the task says it is part of the pre-commit sequence (there the commit hook runs every check after you).
 2. Read the code under review in full, then follow the calls that matter.
 3. **Verify each finding before reporting it**: read the code path again, and when possible show it with concrete input (a file content, a sequence of actions). Drop anything you cannot back up; mark what remains uncertain as "plausible".
 

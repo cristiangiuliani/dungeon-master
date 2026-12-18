@@ -43,6 +43,7 @@ Then open the address Vite prints (the dev server is also reachable from a table
 | `npm run typecheck` | Type-check only |
 | `npm run lint` | Lint with oxlint |
 | `npm test` | Run the tests once (`npm run test:watch` for watch mode) |
+| `npm run check` | Run every check (types, lint, tests, build) with one-line output |
 | `npm run quest:compile -- <draft>` | Compile an AI-written quest draft into a quest file in `generated-quests/` (`--board` prints the rooms and type ids a draft can use) |
 
 ## Learn more

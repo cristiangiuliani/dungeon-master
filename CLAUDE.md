@@ -14,8 +14,9 @@ Before deciding or changing any game rule, run the `rules-lookup` skill: the des
 - `npm test`: run all tests once (`npm run test:watch` for watch mode)
 - `npm run typecheck`, `npm run lint`, `npm run build`
 - `npm run quest:compile -- <draft> [--seed N] [--out <file>]`: compiles a quest draft into a `.quest.json` (`--board` prints rooms, type ids and the voice of the texts, the same as in the app's AI prompt); used by the `quest-writer` agent, which writes to `generated-quests/`: the app loads every `.quest.json` there (`data/generatedQuests.ts`)
+- `npm run check`: every check (typecheck, lint, tests, build) with compact output: one line on success, only the failing check's output on failure (`scripts/check.sh`)
 
-Before considering a task done, run `npm run typecheck && npm run lint && npm test` (the `test-gate` skill also runs the build).
+Before considering a task done, run `npm run check` (the `test-gate` skill).
 
 ## Stack
 TypeScript (strict) + React 19 + Vite, Zustand (app state), Dexie (IndexedDB), CSS Modules, Vitest, oxlint; fonts from `@fontsource`. Frontend only: no backend, data stays on the device.
@@ -55,6 +56,6 @@ Key principles:
      - when the change touches `src/engine/`, `src/data/`, DESIGN.md or `docs/` except `docs/ui.md`: `code-reviewer` and `rules-reviewer`;
      - when it touches `src/ui/`, `src/index.css` or `docs/ui.md`: `ui-reviewer`;
   3. fix what they find, or ask the user about it;
-  4. the `test-gate` skill (all checks pass). If it fails, do not commit: stop and ask the user.
-- Skills work in the main conversation, where the user's decisions are known: `rules-lookup` before deciding a rule, `ui-style` before any UI or graphics change, `docs-check` and `test-gate` before a commit, `generate-quest` (asks the questions, then launches `quest-writer`). Subagents in `.claude/agents/` start with an empty context. `quest-writer` writes a quest in `generated-quests/` from a brief. The others only review, read-only: `code-reviewer` (code and security), `rules-reviewer` (code against the design docs, the design docs against the rulebook) and `ui-reviewer` (UI and graphics against `docs/ui.md`). The first two read the rulebook as `.claude/skills/rules-lookup/reading-the-rulebook.md` says.
-- A project hook (`.claude/settings.json` → `.claude/hooks/check-before-commit.sh`) also runs every check before any `git commit` and blocks it on failure.
+  4. commit: the project hook runs `npm run check` and blocks the commit if a check fails; then do not commit, stop and ask the user (the `test-gate` skill says how).
+- Skills work in the main conversation, where the user's decisions are known: `rules-lookup` before deciding a rule, `ui-style` before any UI or graphics change, `docs-check` before a commit, `test-gate` to run the checks, `generate-quest` (asks the questions, then launches `quest-writer`). Subagents in `.claude/agents/` start with an empty context. `quest-writer` writes a quest in `generated-quests/` from a brief. The others only review, read-only: `code-reviewer` (code and security), `rules-reviewer` (code against the design docs, the design docs against the rulebook) and `ui-reviewer` (UI and graphics against `docs/ui.md`). The first two read the rulebook as `.claude/skills/rules-lookup/reading-the-rulebook.md` says.
+- A project hook (`.claude/settings.json` → `.claude/hooks/check-before-commit.sh`) runs `scripts/check.sh` before any `git commit` and blocks it on failure: do not run the checks again by hand just before committing.
