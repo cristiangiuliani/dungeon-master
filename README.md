@@ -1,20 +1,54 @@
 # Dungeon Master
 
-Unofficial virtual game master for HeroQuest-compatible board games. See [DESIGN.md](DESIGN.md), the index of the design docs in `docs/`: rules and features, and [docs/ui.md](docs/ui.md) for the look.
+An unofficial **virtual game master** for HeroQuest-compatible board games. Compatible with HeroQuest; not affiliated with or endorsed by its publishers.
 
-## Requirements
-- Node.js 22+
+The official companion app is being retired in December 2026. Dungeon Master takes its place: every player is a hero, and the app plays the part of the master.
 
-## Scripts
+## How it works
+You still play on the **physical board**, with your own miniatures and dice. The app runs on one tablet or PC in the middle of the table and:
+
+- **hides the map** and reveals rooms and corridors as the heroes explore them;
+- follows each hero **square by square**, so hidden traps spring and new areas appear at the right moment;
+- handles **searches** for treasure, traps and secret doors;
+- plays the **monsters**: it decides where they go and whom they attack, and tells you where to place and move the miniatures;
+- keeps track of body and mind points, spells, potions and weapons.
+
+Dice are always rolled by hand: you enter the results, the app applies the rules.
+
+## Features
+- **Quest editor**: build your own quests on the board, with rooms, monsters, furniture, traps, notes and objectives.
+- **AI-written quests**: a chat model writes a short draft (rooms, monsters, story), and the app turns it into a playable quest. A few ready-made ones are in `generated-quests/`.
+- **Editable rules pack**: monster, hero, spell and item stats are data you can change, not hard-coded rules.
+- **Undo and saved games**: a game is a log of actions, so any step can be undone and a game can be resumed later.
+- **Hero roster**: heroes are created once and reused in later games; quests, heroes and games can be exported and imported as files.
+- **No account, no server**: everything runs in the browser and stays on your device.
+
+The app ships no official artwork, quest texts or card texts: quests are made in the editor, and official stats are entered by the user.
+
+## Getting started
+Requires Node.js 22+.
+
+```sh
+npm install
+npm run dev
+```
+
+Then open the address Vite prints (the dev server is also reachable from a tablet on the same network).
+
 | Command | Description |
 |---|---|
-| `npm run dev` | Start the dev server (also reachable from other devices on the local network) |
+| `npm run dev` | Start the dev server |
 | `npm run build` | Type-check and build for production |
+| `npm run preview` | Serve the production build |
 | `npm run typecheck` | Type-check only |
 | `npm run lint` | Lint with oxlint |
-| `npm test` | Run the tests once |
-| `npm run test:watch` | Run the tests in watch mode |
-| `npm run preview` | Serve the production build |
-| `npm run quest:compile -- <draft>` | Compile a quest draft (written by an AI model) into a quest file in `generated-quests/`, which the app loads by itself; `--board` prints the rooms, the type ids and the voice of the texts |
+| `npm test` | Run the tests once (`npm run test:watch` for watch mode) |
+| `npm run quest:compile -- <draft>` | Compile an AI-written quest draft into a quest file in `generated-quests/` (`--board` prints the rooms and type ids a draft can use) |
 
-Games are saved automatically in the browser (IndexedDB) on the device where they are played.
+## Learn more
+- [DESIGN.md](DESIGN.md): the core decisions, the roadmap and the index of the design docs.
+- [docs/rules/](docs/rules/): how the app applies the game rules (movement, searches, traps, combat, spells, monsters, end of quest).
+- [docs/quest-editor.md](docs/quest-editor.md) and [docs/quest-generation.md](docs/quest-generation.md): making quests by hand or with an AI.
+- [docs/screens.md](docs/screens.md) and [docs/ui.md](docs/ui.md): the screens and the look of the app.
+
+Built with TypeScript, React, Vite, Zustand and Dexie.
