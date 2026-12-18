@@ -54,7 +54,7 @@ type Opened =
   | { readonly kind: 'drop'; readonly drop: DroppedItems }
   | { readonly kind: 'spellDamage'; readonly spellId: string; readonly target: SpellTarget }
   | { readonly kind: 'removeMonster'; readonly monsterId: string }
-  /** Two heroes in the same pit: which one? */
+  /** Heroes in the same pit: which one? */
   | { readonly kind: 'which'; readonly picking: Picking; readonly targets: readonly Target[] }
 
 interface PopupContent {

@@ -316,20 +316,24 @@ describe('jumping traps', () => {
     expect(jumpOptions(withThree)).toEqual([{ trapId: 'pit', over: { x: 2, y: 1 }, landing: { x: 3, y: 1 } }])
   })
 
-  it('two heroes may share the square of a sprung pit', () => {
-    const setup = setupWith({ traps: [{ id: 'pit', type: 'pit', at: { x: 2, y: 0 } }] }, 2)
+  it('any number of heroes may share the square of a sprung pit', () => {
+    const setup = setupWith({ traps: [{ id: 'pit', type: 'pit', at: { x: 2, y: 0 } }] }, 3)
     const firstInPit = play(setup, [{ type: 'startMovement', points: 3 }, ...steps([1, 0], [2, 0]), { type: 'resolveTrap', damage: 0 }])
     const moving = apply(firstInPit, { type: 'startMovement', points: 1 }).state
     expect(stepError(moving, { x: 2, y: 0 })).toBeNull()
-    const both = play(setup, [
+    const all = play(setup, [
       { type: 'startMovement', points: 3 },
       ...steps([1, 0], [2, 0]),
       { type: 'resolveTrap', damage: 0 },
       { type: 'startMovement', points: 1 },
       ...steps([2, 0]),
       { type: 'resolveTrap', damage: 0 },
+      { type: 'startMovement', points: 4 },
+      ...steps([1, 1], [2, 1], [2, 0]),
+      { type: 'resolveTrap', damage: 0 },
     ])
-    expect(both.heroes.map((h) => h.position)).toEqual([
+    expect(all.heroes.map((h) => h.position)).toEqual([
+      { x: 2, y: 0 },
       { x: 2, y: 0 },
       { x: 2, y: 0 },
     ])

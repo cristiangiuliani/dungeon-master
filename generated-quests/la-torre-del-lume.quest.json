@@ -1,0 +1,557 @@
+{
+  "format": "dungeon-master-quest",
+  "version": 1,
+  "quest": {
+    "id": "7e0fd978-4d72-451b-b3e2-c150550f32c5",
+    "title": "La torre del lume",
+    "stairs": {
+      "x": 12,
+      "y": 3
+    },
+    "doors": [
+      {
+        "id": "door-1",
+        "a": {
+          "x": 0,
+          "y": 13
+        },
+        "b": {
+          "x": 1,
+          "y": 13
+        }
+      },
+      {
+        "id": "door-2",
+        "a": {
+          "x": 4,
+          "y": 12
+        },
+        "b": {
+          "x": 5,
+          "y": 12
+        }
+      },
+      {
+        "id": "door-3",
+        "a": {
+          "x": 4,
+          "y": 13
+        },
+        "b": {
+          "x": 4,
+          "y": 14
+        }
+      },
+      {
+        "id": "door-4",
+        "a": {
+          "x": 4,
+          "y": 17
+        },
+        "b": {
+          "x": 5,
+          "y": 17
+        }
+      },
+      {
+        "id": "door-5",
+        "a": {
+          "x": 6,
+          "y": 10
+        },
+        "b": {
+          "x": 7,
+          "y": 10
+        },
+        "secret": true
+      },
+      {
+        "id": "door-6",
+        "a": {
+          "x": 8,
+          "y": 15
+        },
+        "b": {
+          "x": 9,
+          "y": 15
+        }
+      }
+    ],
+    "monsters": [
+      {
+        "id": "skeleton-1",
+        "type": "skeleton",
+        "at": {
+          "x": 2,
+          "y": 10
+        }
+      },
+      {
+        "id": "skeleton-2",
+        "type": "skeleton",
+        "at": {
+          "x": 2,
+          "y": 13
+        }
+      },
+      {
+        "id": "zombie-1",
+        "type": "zombie",
+        "at": {
+          "x": 5,
+          "y": 11
+        }
+      },
+      {
+        "id": "zombie-2",
+        "type": "zombie",
+        "at": {
+          "x": 2,
+          "y": 14
+        }
+      },
+      {
+        "id": "zombie-3",
+        "type": "zombie",
+        "at": {
+          "x": 4,
+          "y": 16
+        }
+      },
+      {
+        "id": "skeleton-3",
+        "type": "skeleton",
+        "at": {
+          "x": 3,
+          "y": 17
+        }
+      },
+      {
+        "id": "skeleton-4",
+        "type": "skeleton",
+        "at": {
+          "x": 8,
+          "y": 17
+        }
+      },
+      {
+        "id": "skeleton-5",
+        "type": "skeleton",
+        "at": {
+          "x": 5,
+          "y": 13
+        }
+      },
+      {
+        "id": "mummy-1",
+        "type": "mummy",
+        "at": {
+          "x": 7,
+          "y": 17
+        }
+      },
+      {
+        "id": "chaosWarrior-1",
+        "type": "chaosWarrior",
+        "at": {
+          "x": 9,
+          "y": 17
+        }
+      },
+      {
+        "id": "zombie-4",
+        "type": "zombie",
+        "at": {
+          "x": 10,
+          "y": 17
+        }
+      }
+    ],
+    "traps": [
+      {
+        "id": "trap-1",
+        "type": "spear",
+        "furnitureId": "chest-2"
+      },
+      {
+        "id": "trap-2",
+        "type": "pit",
+        "at": {
+          "x": 8,
+          "y": 14
+        }
+      },
+      {
+        "id": "trap-3",
+        "type": "pit",
+        "at": {
+          "x": 0,
+          "y": 10
+        }
+      }
+    ],
+    "furniture": [
+      {
+        "id": "fireplace-1",
+        "type": "fireplace",
+        "at": {
+          "x": 2,
+          "y": 11
+        },
+        "width": 3,
+        "height": 1
+      },
+      {
+        "id": "chest-1",
+        "type": "chest",
+        "at": {
+          "x": 7,
+          "y": 12
+        },
+        "width": 1,
+        "height": 1
+      },
+      {
+        "id": "cupboard-1",
+        "type": "cupboard",
+        "at": {
+          "x": 3,
+          "y": 14
+        },
+        "width": 1,
+        "height": 3
+      },
+      {
+        "id": "chest-2",
+        "type": "chest",
+        "at": {
+          "x": 1,
+          "y": 14
+        },
+        "width": 1,
+        "height": 1
+      },
+      {
+        "id": "table-1",
+        "type": "table",
+        "at": {
+          "x": 5,
+          "y": 14
+        },
+        "width": 3,
+        "height": 2
+      },
+      {
+        "id": "bookcase-1",
+        "type": "bookcase",
+        "at": {
+          "x": 5,
+          "y": 16
+        },
+        "width": 3,
+        "height": 1
+      },
+      {
+        "id": "fireplace-2",
+        "type": "fireplace",
+        "at": {
+          "x": 11,
+          "y": 13
+        },
+        "width": 1,
+        "height": 3
+      }
+    ],
+    "blocked": [],
+    "treasures": [
+      {
+        "id": "treasure-1",
+        "room": "N",
+        "description": "Una piccola lanterna d'argento, fatta per la mano di una bambina",
+        "gold": 50
+      },
+      {
+        "id": "treasure-2",
+        "room": "O",
+        "description": "Le monete lasciate dai viandanti in cambio dell'olio",
+        "gold": 30
+      }
+    ],
+    "wanderingMonster": "skeleton",
+    "objective": {
+      "text": "Sconfiggete Aldemaro, il guardiano del lume, poi tornate alle scale.",
+      "goal": {
+        "kind": "monster",
+        "monsterId": "chaosWarrior-1"
+      }
+    },
+    "notes": [
+      {
+        "id": "note-1",
+        "letter": "A",
+        "text": "Qui un tempo c'erano pane e fuoco per chi arrivava dalla nebbia. Il focolare è freddo da anni, ma gli ospiti non sono mai ripartiti.",
+        "squares": [
+          {
+            "x": 4,
+            "y": 10
+          }
+        ],
+        "shownWhen": "seen"
+      },
+      {
+        "id": "note-2",
+        "letter": "B",
+        "text": "Un mantello da bambina pende da un chiodo, senza un filo di polvere. Qualcuno lo spazzola ancora, ogni sera.",
+        "squares": [
+          {
+            "x": 6,
+            "y": 10
+          }
+        ],
+        "shownWhen": "seen"
+      },
+      {
+        "id": "note-3",
+        "letter": "C",
+        "text": "Sulla parete una mano incerta ha disegnato una torre, un uomo e una bambina. Sotto, una sola parola: Nerina.",
+        "squares": [
+          {
+            "x": 8,
+            "y": 10
+          }
+        ],
+        "shownWhen": "seen"
+      },
+      {
+        "id": "note-4",
+        "letter": "D",
+        "text": "Gli orci dell'olio sono vuoti, asciutti da molti inverni. Eppure, lassù, il lume non si è mai spento.",
+        "squares": [
+          {
+            "x": 4,
+            "y": 14
+          }
+        ],
+        "shownWhen": "seen"
+      },
+      {
+        "id": "note-5",
+        "letter": "E",
+        "text": "Ogni notte il guardiano scriveva i nomi di chi era giunto in salvo. Nell'ultimo libro c'è un nome solo, ripetuto fino al margine: Nerina, uscita nella nebbia, non ancora tornata.",
+        "squares": [
+          {
+            "x": 8,
+            "y": 13
+          }
+        ],
+        "shownWhen": "seen"
+      },
+      {
+        "id": "note-6",
+        "letter": "F",
+        "text": "La fiamma arde senza olio e senza calore, e dentro la luce passano i volti di chi l'ha seguita. Un uomo in armatura veglia alla finestra. «Non spegnetela», dice piano. «Lei deve ancora tornare.»",
+        "squares": [
+          {
+            "x": 10,
+            "y": 13
+          }
+        ],
+        "shownWhen": "seen"
+      }
+    ],
+    "roomNames": {
+      "L": "Sala dei viandanti",
+      "M": "La stanza piccola",
+      "N": "Il ripostiglio murato",
+      "O": "Deposito dell'olio",
+      "P": "La stanza dei registri",
+      "Q": "La camera del lume"
+    },
+    "description": "Il faro della brughiera guidava a casa i viandanti. Ora chi segue la sua luce non torna più. Salite alla torre e fermate il suo guardiano.",
+    "intro": "C'era un tempo in cui la brughiera non aveva strade, e la nebbia saliva ogni sera come un mare senza rive. Allora gli uomini innalzarono una torre, e sulla cima accesero un lume, perché chi si era perduto trovasse la via di casa. Per trent'anni lo custodì Aldemaro, e nessuno morì nella nebbia. Poi venne un inverno più lungo degli altri, e la luce cambiò colore. Brucia ancora, ogni notte, pallida come la luna sull'acqua, ma chi la segue non fa ritorno. Questa sera la nebbia è salita fino alle porte del villaggio, e il lume ha cominciato a chiamare. Andate voi, prima che qualcun altro risponda.",
+    "rewardGold": 100,
+    "draft": {
+      "title": "La torre del lume",
+      "start": "corridor",
+      "wanderingMonster": "skeleton",
+      "objective": {
+        "text": "Sconfiggete Aldemaro, il guardiano del lume, poi tornate alle scale.",
+        "goal": "monster"
+      },
+      "rooms": [
+        {
+          "room": "L",
+          "monsters": [
+            {
+              "type": "skeleton",
+              "count": 2
+            }
+          ],
+          "furniture": [
+            {
+              "type": "fireplace"
+            }
+          ],
+          "traps": [],
+          "name": "Sala dei viandanti",
+          "note": "Qui un tempo c'erano pane e fuoco per chi arrivava dalla nebbia. Il focolare è freddo da anni, ma gli ospiti non sono mai ripartiti."
+        },
+        {
+          "room": "M",
+          "monsters": [
+            {
+              "type": "zombie",
+              "count": 1
+            }
+          ],
+          "furniture": [],
+          "traps": [],
+          "name": "La stanza piccola",
+          "note": "Un mantello da bambina pende da un chiodo, senza un filo di polvere. Qualcuno lo spazzola ancora, ogni sera."
+        },
+        {
+          "room": "N",
+          "monsters": [],
+          "furniture": [
+            {
+              "type": "chest"
+            }
+          ],
+          "traps": [],
+          "name": "Il ripostiglio murato",
+          "note": "Sulla parete una mano incerta ha disegnato una torre, un uomo e una bambina. Sotto, una sola parola: Nerina.",
+          "treasure": {
+            "description": "Una piccola lanterna d'argento, fatta per la mano di una bambina",
+            "gold": 50
+          }
+        },
+        {
+          "room": "O",
+          "monsters": [
+            {
+              "type": "zombie",
+              "count": 2
+            },
+            {
+              "type": "skeleton",
+              "count": 1
+            }
+          ],
+          "furniture": [
+            {
+              "type": "cupboard"
+            },
+            {
+              "type": "chest",
+              "trap": "spear"
+            }
+          ],
+          "traps": [],
+          "name": "Deposito dell'olio",
+          "note": "Gli orci dell'olio sono vuoti, asciutti da molti inverni. Eppure, lassù, il lume non si è mai spento.",
+          "treasure": {
+            "description": "Le monete lasciate dai viandanti in cambio dell'olio",
+            "gold": 30
+          }
+        },
+        {
+          "room": "P",
+          "monsters": [
+            {
+              "type": "skeleton",
+              "count": 2
+            },
+            {
+              "type": "mummy",
+              "count": 1
+            }
+          ],
+          "furniture": [
+            {
+              "type": "bookcase"
+            },
+            {
+              "type": "table"
+            }
+          ],
+          "traps": [
+            "pit"
+          ],
+          "name": "La stanza dei registri",
+          "note": "Ogni notte il guardiano scriveva i nomi di chi era giunto in salvo. Nell'ultimo libro c'è un nome solo, ripetuto fino al margine: Nerina, uscita nella nebbia, non ancora tornata."
+        },
+        {
+          "room": "Q",
+          "monsters": [
+            {
+              "type": "chaosWarrior",
+              "count": 1,
+              "boss": true
+            },
+            {
+              "type": "zombie",
+              "count": 1
+            }
+          ],
+          "furniture": [
+            {
+              "type": "fireplace"
+            }
+          ],
+          "traps": [],
+          "name": "La camera del lume",
+          "note": "La fiamma arde senza olio e senza calore, e dentro la luce passano i volti di chi l'ha seguita. Un uomo in armatura veglia alla finestra. «Non spegnetela», dice piano. «Lei deve ancora tornare.»"
+        }
+      ],
+      "doors": [
+        {
+          "between": [
+            "corridor",
+            "L"
+          ]
+        },
+        {
+          "between": [
+            "L",
+            "M"
+          ]
+        },
+        {
+          "between": [
+            "L",
+            "O"
+          ]
+        },
+        {
+          "between": [
+            "O",
+            "P"
+          ]
+        },
+        {
+          "between": [
+            "M",
+            "N"
+          ],
+          "secret": true
+        },
+        {
+          "between": [
+            "P",
+            "Q"
+          ]
+        }
+      ],
+      "corridorMonsters": [],
+      "corridorTraps": [
+        {
+          "type": "pit",
+          "near": "L"
+        }
+      ],
+      "description": "Il faro della brughiera guidava a casa i viandanti. Ora chi segue la sua luce non torna più. Salite alla torre e fermate il suo guardiano.",
+      "intro": "C'era un tempo in cui la brughiera non aveva strade, e la nebbia saliva ogni sera come un mare senza rive. Allora gli uomini innalzarono una torre, e sulla cima accesero un lume, perché chi si era perduto trovasse la via di casa. Per trent'anni lo custodì Aldemaro, e nessuno morì nella nebbia. Poi venne un inverno più lungo degli altri, e la luce cambiò colore. Brucia ancora, ogni notte, pallida come la luna sull'acqua, ma chi la segue non fa ritorno. Questa sera la nebbia è salita fino alle porte del villaggio, e il lume ha cominciato a chiamare. Andate voi, prima che qualcun altro risponda.",
+      "rewardGold": 100
+    }
+  }
+}
