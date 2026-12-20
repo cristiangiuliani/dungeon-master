@@ -1,5 +1,5 @@
 import { STANDARD_BOARD } from '../data/board'
-import { type Quest, upgradeQuest } from '../engine/quest'
+import { type Quest, upgradeQuest } from '../engine/quest/quest'
 import type { DungeonDatabase, SavedQuest } from './database'
 
 /** Quests made in the editor, the most recently edited first. */

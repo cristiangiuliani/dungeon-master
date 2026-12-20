@@ -1,4 +1,4 @@
-import { applyAction, createGame, fallingBlockExits, type GameAction, type GameSetup, type GameState } from '../engine/game'
+import { applyAction, createGame, fallingBlockExits, type GameAction, type GameSetup, type GameState } from '../engine/game/game'
 
 /**
  * Brings a log saved by app versions up to database version 4 in line with the First Light

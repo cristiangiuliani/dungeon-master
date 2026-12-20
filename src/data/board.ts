@@ -1,4 +1,4 @@
-import { parseBoard } from '../engine/board'
+import { parseBoard } from '../engine/board/board'
 
 /**
  * Layout of the standard 26×19 board. '.' is corridor, each letter is a room.

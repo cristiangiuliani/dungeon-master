@@ -31,9 +31,9 @@ let ok = true
 try {
   const load = (path) => server.ssrLoadModule(path)
   const [draftModule, promptModule, { questToFile }, { STANDARD_BOARD }, rules] = await Promise.all([
-    load('/src/engine/questDraft.ts'),
-    load('/src/engine/draftPrompt.ts'),
-    load('/src/engine/questFile.ts'),
+    load('/src/engine/quest/questDraft.ts'),
+    load('/src/engine/quest/draftPrompt.ts'),
+    load('/src/engine/files/questFile.ts'),
     load('/src/data/board.ts'),
     load('/src/data/rules.ts'),
   ])

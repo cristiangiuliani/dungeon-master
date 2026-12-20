@@ -1,5 +1,5 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react'
-import styles from './Menu.module.css'
+import styles from './menu/Menu.module.css'
 
 /**
  * Catches a screen that fails while drawing, so one bad record (an old or hand-edited file) shows a

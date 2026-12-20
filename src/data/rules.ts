@@ -1,5 +1,5 @@
 import type { HeroClassStats, MonsterStats, PotionStats, RulesPack, SpellStats, TrapStats, WeaponStats } from '../engine/rules'
-import type { QuestTypes } from '../engine/questValidation'
+import type { QuestTypes } from '../engine/quest/questValidation'
 
 /**
  * Default rules pack: base-game stats, prefilled for convenience.

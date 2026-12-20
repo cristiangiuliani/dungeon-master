@@ -1,6 +1,6 @@
-import { entranceSquares, type Quest, squaresOf2x2 } from './quest'
+import { entranceSquares, type Quest, squaresOf2x2 } from './quest/quest'
 import { heroClassStats, type RulesPack } from './rules'
-import type { HeroSetup } from './state'
+import type { HeroSetup } from './game/state'
 
 export interface PartyOptions {
   /** House rule: two heroes may share a class (the base game has one hero per class). */

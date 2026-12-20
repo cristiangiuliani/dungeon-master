@@ -1,15 +1,15 @@
 import 'fake-indexeddb/auto'
 import Dexie from 'dexie'
 import { afterEach, describe, expect, it } from 'vitest'
-import type { GameAction } from '../engine/game'
-import { replay } from '../engine/game'
+import type { GameAction } from '../engine/game/game'
+import { replay } from '../engine/game/game'
 import { setupWith } from '../engine/testUtils'
 import { DEFAULT_ROSTER, DungeonDatabase } from './database'
 import { createSavedGame, deleteGame, getGame, listGames, saveGame, saveLog } from './games'
 import { addHero, deleteHero, listHeroes } from './heroes'
 import { acceptOldDeaths, dropWanderingAttacks, upgradeLog } from './migrations'
 import { deleteQuest, listQuests, saveQuest } from './quests'
-import { newQuest } from '../engine/questEdit'
+import { newQuest } from '../engine/quest/questEdit'
 
 let db: DungeonDatabase
 let count = 0

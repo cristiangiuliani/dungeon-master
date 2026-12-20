@@ -1,11 +1,11 @@
 import { useState } from 'react'
-import type { Quest } from './engine/quest'
+import type { Quest } from './engine/quest/quest'
 import { useGameStore } from './store/gameStore'
-import { GameScreen } from './ui/GameScreen'
-import { HomeScreen } from './ui/HomeScreen'
-import { NewGameScreen } from './ui/NewGameScreen'
-import { QuestEditor } from './ui/QuestEditor'
-import { QuestsScreen } from './ui/QuestsScreen'
+import { GameScreen } from './ui/game/GameScreen'
+import { HomeScreen } from './ui/menu/HomeScreen'
+import { NewGameScreen } from './ui/menu/NewGameScreen'
+import { QuestEditor } from './ui/editor/QuestEditor'
+import { QuestsScreen } from './ui/menu/QuestsScreen'
 
 type Screen = { name: 'home' } | { name: 'newGame' } | { name: 'quests' } | { name: 'editor'; quest: Quest }
 

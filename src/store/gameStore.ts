@@ -11,7 +11,7 @@ import {
   type GameState,
   type HistoryEntry,
   replay,
-} from '../engine/game'
+} from '../engine/game/game'
 
 /** What an action made happen, kept on screen until the players have dealt with it at the table. */
 export interface NewsEntry {

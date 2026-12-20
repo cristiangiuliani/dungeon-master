@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { questToFile } from '../engine/questFile'
+import { questToFile } from '../engine/files/questFile'
 import { readGeneratedQuests } from './generatedQuests'
 import { SAMPLE_QUEST } from './sampleQuest'
 

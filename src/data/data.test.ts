@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { createGame } from '../engine/game'
-import { validateQuest } from '../engine/questValidation'
+import { createGame } from '../engine/game/game'
+import { validateQuest } from '../engine/quest/questValidation'
 import { STANDARD_BOARD } from './board'
 import { DEFAULT_RULES, QUEST_TYPES } from './rules'
 import { DEFAULT_HEROES, SAMPLE_QUEST } from './sampleQuest'

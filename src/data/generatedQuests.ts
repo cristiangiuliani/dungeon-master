@@ -1,6 +1,6 @@
-import { type Quest, upgradeQuest } from '../engine/quest'
-import { parseQuestFile } from '../engine/questFile'
-import { validateQuest } from '../engine/questValidation'
+import { type Quest, upgradeQuest } from '../engine/quest/quest'
+import { parseQuestFile } from '../engine/files/questFile'
+import { validateQuest } from '../engine/quest/questValidation'
 import { STANDARD_BOARD } from './board'
 import { QUEST_TYPES } from './rules'
 

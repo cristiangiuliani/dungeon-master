@@ -1,4 +1,4 @@
-import type { GameAction, GameSetup } from '../engine/game'
+import type { GameAction, GameSetup } from '../engine/game/game'
 import type { DungeonDatabase, GameSummary, SavedGame } from './database'
 
 export function createSavedGame(id: string, setup: GameSetup, now: number): SavedGame {

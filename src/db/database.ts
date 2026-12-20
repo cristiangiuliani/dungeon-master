@@ -1,7 +1,7 @@
 import Dexie, { type EntityTable, type Transaction } from 'dexie'
 import { HERO_CLASSES } from '../data/rules'
-import { type GameAction, type GameSetup, type Phase, replay } from '../engine/game'
-import type { Quest } from '../engine/quest'
+import { type GameAction, type GameSetup, type Phase, replay } from '../engine/game/game'
+import type { Quest } from '../engine/quest/quest'
 import { acceptOldDeaths, dropWanderingAttacks, upgradeLog } from './migrations'
 
 /** What the game list shows without replaying the log. */

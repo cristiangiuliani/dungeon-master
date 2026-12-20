@@ -1,7 +1,7 @@
-import { parseBoard } from './board'
-import { applyAction, createGame, type GameAction, type GameSetup, type GameState, type HeroSetup } from './game'
+import { parseBoard } from './board/board'
+import { applyAction, createGame, type GameAction, type GameSetup, type GameState, type HeroSetup } from './game/game'
 import type { RulesPack } from './rules'
-import type { Quest } from './quest'
+import type { Quest } from './quest/quest'
 
 /**
  * Small test board (8×5):

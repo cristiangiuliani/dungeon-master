@@ -1,5 +1,5 @@
-import type { HeroSetup } from '../engine/game'
-import type { Quest } from '../engine/quest'
+import type { HeroSetup } from '../engine/game/game'
+import type { Quest } from '../engine/quest/quest'
 import { furnitureType } from './rules'
 
 const furniture = (id: string, type: string, x: number, y: number) => {
