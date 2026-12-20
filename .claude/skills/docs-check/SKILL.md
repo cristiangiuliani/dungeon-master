@@ -15,7 +15,7 @@ Make sure the documentation describes the code that is about to be committed.
 2. List the docs to check: `CLAUDE.md`, `DESIGN.md`, `README.md` and any other `*.md` in the repo outside `node_modules`. Read in full the root files and the `docs/` files of the topics the change touches (DESIGN.md has the index).
 3. For every change, ask what each doc should say about it:
    - **DESIGN.md and `docs/`** (source of truth for rules and features; DESIGN.md is the index and the core decisions, each topic has its file): new or changed game rules, decisions taken with the user, defaults chosen for ambiguous rules, features moved between "done", "next" and "future".
-   - **CLAUDE.md**: new commands or scripts, changed stack or dependencies, new folders or architectural principles (for example a new `src/` folder), new conventions or workflow rules.
+   - **CLAUDE.md**: new commands or scripts, changed stack or dependencies, new folders or architectural principles (for example a new `src/` folder), new conventions or workflow rules. A rule that applies only to the engine or the UI goes in `src/engine/CLAUDE.md` or `src/ui/CLAUDE.md`, not in the root one.
    - **docs/ui.md** (source of truth for the look): new or changed colours, fonts, components, screen layouts, board layers, figures; a UI choice agreed with the user.
    - **README.md**: setup steps, scripts, anything a new contributor needs to run the project.
    - Also look for text that is now **wrong**: a rule that changed, a folder described as "planned" that now exists, a removed script.

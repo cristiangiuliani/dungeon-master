@@ -23,24 +23,24 @@ TypeScript (strict) + React 19 + Vite, Zustand (app state), Dexie (IndexedDB), C
 
 ## Architecture
 Layout under `src/`:
-- `engine/`: game rules as **pure TypeScript**: no React, no Zustand, no Dexie, no DOM, no `Math.random()` or `Date.now()` directly (inject randomness/time so tests are deterministic). This is where movement, line of sight, reveal, searches, traps, spells, potions, weapons, monster AI, the quest editor's edits and validation, and the file formats for export and import (quests, heroes, saved games), the compiler that turns a quest draft (written by an AI model) into a quest, and the prompt that asks a chat model for a draft live.
+- `engine/`: the game rules, pure TypeScript. `board/` (layout, coordinates, line of sight), `game/` (the reducer and what happens in play: movement, reveal, searches, traps, spells, potions, weapons, monster AI, end of the quest), `quest/` (the quest model, the editor's edits and validation, the compiler that turns a draft written by an AI model into a quest, the prompt that asks a chat model for one), `files/` (export and import of quests, heroes and saved games).
 - `data/`: static data: the board layout and the default rules pack (monsters, traps, spells, potions, weapons, hero classes). Editable data, never hard-coded in engine logic.
 - `db/`: Dexie database and persistence. A saved game stores its whole setup (quest, heroes, rules, seed) plus the action log, and is resumed by replaying it. The hero roster and the quests made in the editor are stored here too. **A rule change that makes old logs invalid needs a log upgrade** (`db/migrations.ts` plus a new Dexie version), so games in progress can still be resumed. For now, during development, the user prefers to delete old test games instead (see DESIGN.md, Technical choices); say which games a change breaks.
 - `store/`: Zustand stores that wrap the engine for the UI.
-- `ui/`: React components; the map is rendered in **SVG**. The drawings (heroes, monsters, furniture) are SVG in code: `figures.tsx`, `furnitureArt.tsx`; colours and fonts are CSS variables in `src/index.css`.
+- `ui/`: React components. `game/` (the game screen, its map and popups), `editor/` (the quest editor), `menu/` (home, new game, quests), `art/` (the drawings and board shapes, shared by game and editor).
+
+`src/engine/CLAUDE.md` and `src/ui/CLAUDE.md` hold the rules that apply only there: read them before working in those folders. Most features cross several folders: follow the change wherever it goes.
 
 Outside `src/`, `scripts/` holds Node scripts that load the engine through Vite (no build step), such as `compile-draft.mjs` behind `npm run quest:compile`.
 
 Key principles:
-- **A game is an action log.** The engine is a reducer `(state, action) => newState`; the current state is derived by replaying the log. Undo = drop the last action. Never mutate state in place.
-- **Hero movement is tracked step by step**, every step is evaluated immediately (traps, reveals, blocked squares). Monsters only get a destination square.
+- **A game is an action log.** The current state is derived by replaying the log. Undo = drop the last action.
 - **Dice are always physical.** The app never rolls combat dice; players enter results (movement points, damage dealt/taken).
 - Board coordinates: 26 columns × 19 rows.
 
 ## Conventions
 - **English everywhere**: code, comments, UI texts, commit messages, docs.
 - Comments only for domain logic and non-obvious decisions, not for language syntax.
-- Every engine rule gets Vitest scenario tests, named after the rule (e.g. `"hero stops on a hidden trap"`).
 - Tests live next to the code as `*.test.ts`.
 
 ## Content and trademarks

@@ -12,7 +12,7 @@ You review the code of **Dungeon Master**: a frontend-only virtual game master f
 
 The task names what to review: the whole project, the pending changes (`git diff HEAD` plus untracked files), a commit range (`git diff A..B`) or some paths. If it names nothing, review the pending changes, or the last commit when there are none. For a diff, read the surrounding code too: a bug often sits where the changed code meets the old one.
 
-Before reviewing, read `CLAUDE.md` (architecture and rules of the repo) and, when it helps to understand the code, `DESIGN.md` (core decisions and the index of `docs/`) and the `docs/` file that concerns it.
+Before reviewing, read `CLAUDE.md` (architecture and rules of the repo), the `CLAUDE.md` of the folders under review (`src/engine/`, `src/ui/`) and, when it helps to understand the code, `DESIGN.md` (core decisions and the index of `docs/`) and the `docs/` file that concerns it.
 
 ## Hard limits
 
@@ -40,7 +40,7 @@ The app has no backend, but it reads untrusted input and runs a dev server on th
 - **Secrets and private material**: no keys, tokens or personal data committed; `rules/`, `temp/` and `.claude/temp/` ignored and not tracked; nothing of the official rulebook copied into code or docs.
 - Clipboard and file APIs: what is written to or read from them.
 
-### 3. Project rules (from CLAUDE.md)
+### 3. Project rules (from the CLAUDE.md files)
 English in code, UI and docs; no "HeroQuest" in the app name, UI or assets except "Compatible with HeroQuest"; no official quest or card texts; every engine rule covered by Vitest scenario tests named after the rule; comments only for domain logic and non-obvious decisions.
 
 ### 4. Quality (only when it matters)

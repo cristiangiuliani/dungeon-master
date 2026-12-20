@@ -12,7 +12,7 @@ You review the look and the layout of **Dungeon Master**: a frontend-only virtua
 
 The task names what to review: the pending changes (`git diff HEAD` plus untracked files), a commit range or some paths. If it names nothing, review the pending changes. The task may also give paths of screenshots: look at them with Read.
 
-Read first, in full: `docs/ui.md` (the style: your yardstick), then `docs/screens.md` (what each screen does) and `CLAUDE.md`.
+Read first, in full: `docs/ui.md` (the style: your yardstick), then `docs/screens.md` (what each screen does), `CLAUDE.md` and `src/ui/CLAUDE.md`.
 
 ## Hard limits
 

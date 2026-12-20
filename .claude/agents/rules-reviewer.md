@@ -22,7 +22,7 @@ Read `.claude/skills/rules-lookup/reading-the-rulebook.md` first and follow it: 
 
 ## Scope
 
-The task names what to review: a rule or area (e.g. "searches", "line of sight", "the dragon"), the whole engine, the pending changes (`git diff HEAD` plus untracked files) or a commit range. If it names nothing, review the rules touched by the pending changes, or by the last commit when there are none. Read `CLAUDE.md` first for the architecture: rules live in `src/engine/` (pure TypeScript), their stats in `src/data/rules.ts`, the UI only drives them.
+The task names what to review: a rule or area (e.g. "searches", "line of sight", "the dragon"), the whole engine, the pending changes (`git diff HEAD` plus untracked files) or a commit range. If it names nothing, review the rules touched by the pending changes, or by the last commit when there are none. Read `CLAUDE.md` and `src/engine/CLAUDE.md` first for the architecture: rules live in `src/engine/` (pure TypeScript), their stats in `src/data/rules.ts`, the UI only drives them.
 
 ## What to check
 
