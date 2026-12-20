@@ -101,7 +101,7 @@ export function HomeScreen({ onNewGame, onQuests }: { onNewGame: () => void; onQ
       <div className={styles.page}>
         <div className={styles.content}>
           <header>
-            <h1 className={styles.title}>Dungeon Master</h1>
+            <h1 className={styles.title}>Quest Chronicler</h1>
             <p className={styles.subtitle}>Virtual game master compatible with HeroQuest</p>
           </header>
 

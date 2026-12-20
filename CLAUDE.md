@@ -3,7 +3,7 @@
 Guidance for Claude Code when working in this repository.
 
 ## Project
-**Dungeon Master**: an unofficial virtual game master for HeroQuest-compatible board games. It replaces the official companion app (retired December 2026). Players use the **physical board, miniatures and dice**; the app runs on one shared tablet, hides the map, reveals it as heroes explore, and drives traps, treasure, searches and monster turns.
+**Quest Chronicler** (the name players see; the repository, the local database and the file formats keep the first name, `dungeon-master`, so that the data already in a browser and the exported files still open): an unofficial virtual game master for HeroQuest-compatible board games. It replaces the official companion app (retired December 2026). Players use the **physical board, miniatures and dice**; the app runs on one shared tablet, hides the map, reveals it as heroes explore, and drives traps, treasure, searches and monster turns.
 
 **The design docs are the source of truth for game rules and features**: [DESIGN.md](DESIGN.md) holds the core decisions and the index of `docs/`, one file per topic (game rules in `docs/rules/`, the editor, quest generation, the screens); [docs/ui.md](docs/ui.md) for the look of the app (identity, colours, fonts, components, board, figures). Read only the file of the topic before implementing a feature; if a rule is missing or ambiguous, ask instead of inventing one, then write the decision in that file.
 
@@ -19,7 +19,7 @@ Before deciding or changing any game rule, run the `rules-lookup` skill: the des
 Before considering a task done, run `npm run check` (the `test-gate` skill).
 
 ## Publishing
-**A push to `main` publishes the app**: `.github/workflows/ci.yml` runs `npm run check` on every push and, on `main`, deploys `dist` to Firebase Hosting (`firebase.json`). Only `dist` is published. GitHub signs in to Google Cloud without a key (Workload Identity Federation): the restriction to `main` of this repository is the condition of the provider in Google Cloud (claims `repository_id` and `ref`), not in the workflow. The ids are in the repository variables `FIREBASE_PROJECT_ID`, `GCP_WORKLOAD_IDENTITY_PROVIDER` and `GCP_SERVICE_ACCOUNT`.
+**A push to `main` publishes the app**: `.github/workflows/ci.yml` runs `npm run check` on every push and, on `main`, deploys `dist` to Firebase Hosting (`firebase.json`): site `quest-chronicler`, https://quest-chronicler.web.app, in the project `dungeon-master-board`. Only `dist` is published. GitHub signs in to Google Cloud without a key (Workload Identity Federation): the restriction to `main` of this repository is the condition of the provider in Google Cloud (claims `repository_id` and `ref`), not in the workflow. The ids are in the repository variables `FIREBASE_PROJECT_ID`, `GCP_WORKLOAD_IDENTITY_PROVIDER` and `GCP_SERVICE_ACCOUNT`.
 
 The version shown in the home screen is the one in `package.json`: for a new one, `npm version <x.y.z> --no-git-tag-version`, commit, and tag it `v<x.y.z>` once it is online.
 

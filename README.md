@@ -1,10 +1,10 @@
-# Dungeon Master
+# Quest Chronicler
 
 An unofficial **virtual game master** for HeroQuest-compatible board games. Compatible with HeroQuest; not affiliated with or endorsed by its publishers.
 
-The official companion app is being retired in December 2026. Dungeon Master takes its place: every player is a hero, and the app plays the part of the master.
+The official companion app is being retired in December 2026. Quest Chronicler takes its place: every player is a hero, and the app plays the part of the master.
 
-**Play it at [dungeon-master-board.web.app](https://dungeon-master-board.web.app).**
+**Play it at [quest-chronicler.web.app](https://quest-chronicler.web.app).**
 
 ## How it works
 You still play on the **physical board**, with your own miniatures and dice. The app runs on one tablet or PC in the middle of the table and:

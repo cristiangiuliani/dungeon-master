@@ -1,4 +1,4 @@
-# Dungeon Master — Design Document
+# Quest Chronicler — Design Document
 
 > Unofficial companion app, compatible with HeroQuest.
 

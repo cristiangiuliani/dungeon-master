@@ -255,7 +255,7 @@ export function TitleStrip({ board }: { board: Board }) {
     <g className={styles.titleStrip}>
       <rect x={board.width + 0.3} y={0} width={TITLE_STRIP - 0.3} height={board.height} rx={0.15} />
       <text x={x} y={y} transform={`rotate(90 ${x} ${y})`}>
-        Dungeon Master
+        Quest Chronicler
       </text>
     </g>
   )

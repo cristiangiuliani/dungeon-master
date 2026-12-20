@@ -8,7 +8,7 @@ How the app looks and how its screens are put together. **Every change to the UI
 
 - The board is the centre of the game: the UI around it stays quiet and dark, so the eye goes to the map and to the one popup open.
 - The app is used at a table, by players who know the base rules: few words, big targets, one clear main action.
-- Original work only: every drawing is made for this app in SVG. No official artwork, no "HeroQuest" in the name, branding or assets ("Compatible with HeroQuest" is the only allowed mention). The name is **Dungeon Master**.
+- Original work only: every drawing is made for this app in SVG. No official artwork, no "HeroQuest" in the name, branding or assets ("Compatible with HeroQuest" is the only allowed mention). The name players see is **Quest Chronicler** (home, page title, title strip of the board, web address), decided with the user after 1.0. The old name, Dungeon Master, stays only in the names of the repository and package, in the local storage of the browser (database, zoom) and in the formats of the exported files: changing those would lose the saved games and refuse the old files. The first web address, `dungeon-master-board.web.app`, only redirects to the new one; what a browser saved there does not follow.
 - The look never gives away hidden information (see The board).
 
 ## Colours

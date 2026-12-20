@@ -1,5 +1,6 @@
 {
   "hosting": {
+    "site": "quest-chronicler",
     "public": "dist",
     "ignore": ["**/.*"],
     "headers": [
