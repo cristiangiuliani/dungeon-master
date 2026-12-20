@@ -33,6 +33,17 @@ describe('map view', () => {
     }
   })
 
+  it('keeps every square of the board above the lines at the bottom at 1×', () => {
+    const scale = scaleOf(size, board, 1)
+    for (const band of [84, 200]) {
+      for (let y = 0; y < board.height; y++) {
+        const view = bringIntoView(centredView(size, board, scale), scale, [{ x: 13, y }], freeAreas(size, null, scale, band), board)
+        expect((y - view.y) * scale).toBeGreaterThanOrEqual(0)
+        expect((y + 1 - view.y) * scale).toBeLessThanOrEqual(size.height - band)
+      }
+    }
+  })
+
   it('keeps the first square in sight when they do not all fit', () => {
     const view = bringIntoView({ x: 0, y: 0 }, 70, [{ x: 20, y: 15 }, { x: 0, y: 0 }], freeAreas(size, 420, 70), board)
     expect((20 - view.x) * 70).toBeGreaterThan(0)

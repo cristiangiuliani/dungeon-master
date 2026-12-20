@@ -13,8 +13,8 @@ Decided with the user on wireframes.
 - **Pieces to place** stay listed until the players tap "Done". A game resumed from the saved ones does not list them again: they are on the map.
 - **Doors**: the popup opens only when the players tap a closed door next to the active hero, never by itself.
 - **Monsters**: tapping a revealed monster opens a popup with its stats, the attack (weapon, dice, damage) and "Cancel attack"; with Veil of Mist also "Move through it". Nothing happens until the damage is entered. In the middle of a movement the attack ends the movement, and the popup says how many steps are lost. A monster that cannot be attacked shows its stats and the reason.
-- **Zoom**: 1× (whole board), 2× and 3×; it starts at 2× and then remembers the last one chosen. The map moves by itself to keep the active hero, a room just revealed or the acting monster in sight beside the popup. Coordinates stay at the edges at every zoom.
-- **Dragging**: from the active hero it traces the movement, from anywhere else it moves the map.
+- **Zoom**: 1× (whole board), 2× and 3×; it starts at 2× and then remembers the last one chosen. The map moves by itself to keep the active hero, a room just revealed or the acting monster in sight beside the popup and above the lines at the bottom, also at 1×, where the whole board slides up a little when the hero is on its last rows. Coordinates stay at the edges at every zoom.
+- **Dragging**: from the active hero it traces the movement (the lines at the bottom hide until the finger is lifted), from anywhere else it moves the map.
 - **Known traps**: after the flash a trap found is not shown again, except when the active hero can jump it or disarm it now: then it shows on the map, and tapping it opens the choice.
 - **Undo** takes back one tap at a time: an attack made in the middle of a movement is undone together with the end of that movement. In a game resumed from the saved ones, what was done before is undone one action at a time.
 

@@ -1,4 +1,4 @@
-import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { type ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { monsterType, spellType } from '../data/rules'
 import { type Coord, sameSquare, squareLabel } from '../engine/coords'
 import {
@@ -28,6 +28,7 @@ import { HeroSheet } from './HeroSheet'
 import { KnownTrap } from './KnownTrap'
 import { dropText, heroName, powersText, questEndTitle, spellTargetName, trapName } from './labels'
 import { type BoardPoint, type Picking, pickTargets, squareOf, type Target, tapOnMap, targetsAt, targetSquares, trapOptions, withMovementEnd } from './mapTaps'
+import { BOTTOM_BAND } from './mapView'
 import { MonsterPopup } from './MonsterPopup'
 import { MonsterTurn } from './MonsterTurn'
 import { News } from './News'
@@ -69,6 +70,8 @@ interface PopupContent {
 const NO_IDS: ReadonlySet<string> = new Set()
 /** Longest time between the two taps of a double tap. */
 const DOUBLE_TAP_MS = 300
+/** Pixels between the lines at the bottom and the squares kept in sight above them. */
+const HINT_GAP = 12
 
 export function GameScreen({ game }: { game: ActiveGame }) {
   const store = useGameStore()
@@ -419,6 +422,21 @@ export function GameScreen({ game }: { game: ActiveGame }) {
 
   // --- Lines at the bottom --------------------------------------------------
 
+  // The map keeps the hero above the lines, however many there are.
+  const hintsRef = useRef<HTMLDivElement>(null)
+  const [bottomBand, setBottomBand] = useState(BOTTOM_BAND)
+  useLayoutEffect(() => {
+    const hints = hintsRef.current!
+    const stage = hints.parentElement!
+    const measure = () =>
+      setBottomBand(Math.max(BOTTOM_BAND, Math.ceil(stage.getBoundingClientRect().bottom - hints.getBoundingClientRect().top) + HINT_GAP))
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(hints)
+    observer.observe(stage)
+    return () => observer.disconnect()
+  }, [])
+
   const minor = eventLines(state, lastEvents).filter((l) => l.minor)
   const { movement } = state
   const canPlay = heroPhaseError(state) === null
@@ -442,6 +460,7 @@ export function GameScreen({ game }: { game: ActiveGame }) {
           board={state.setup.board}
           focus={focus}
           popupWidth={content ? (content.wide ? WIDE_POPUP_WIDTH : POPUP_WIDTH) : null}
+          bottomBand={bottomBand}
           walker={movement && canPlay && !picking ? movement.path[movement.path.length - 1] : null}
           onTap={onTap}
           onWalk={walk}
@@ -471,7 +490,7 @@ export function GameScreen({ game }: { game: ActiveGame }) {
           </Popup>
         )}
 
-        <div className={styles.hints} aria-live="polite">
+        <div ref={hintsRef} className={styles.hints} aria-live="polite">
           {lastError && <p className={`${styles.hint} ${styles.error}`}>{lastError}</p>}
           {minor.map((l) => (
             <p key={l.key} className={styles.hint}>

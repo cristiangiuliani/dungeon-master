@@ -161,6 +161,12 @@
   max-width: calc(100% - 26rem);
   transform: translateX(-50%);
   pointer-events: none;
+  transition: opacity 0.15s;
+}
+
+/* Only faded out: their height must not change, the map moves to stay above them. */
+.map[data-tracing] ~ .hints {
+  opacity: 0;
 }
 
 .hint {

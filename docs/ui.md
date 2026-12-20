@@ -114,6 +114,7 @@ All figures are SVG in code; the art data is plain shapes, no images.
 - Opening a door, which cannot be undone, asks a second tap in its popup and says so. Which actions cannot be undone is a game rule: see [rules/session.md](rules/session.md) (Undo last action).
 - A tap on the map never does more than one thing; dragging never opens a door or attacks.
 - Feedback on the map, not in a log: highlight what can be tapped (orange), flash what was found.
+- The lines at the bottom never cover what the players are doing: the map keeps the active hero above them, and they fade out while the hero is dragged, to come back when the finger is lifted.
 - Motion only to explain: the map moves to show the active hero or a revealed room; flashing and pulsing for what must be placed or found. No decorative animation.
 
 ## Performance

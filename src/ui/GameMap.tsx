@@ -58,6 +58,8 @@ interface GameMapProps {
   readonly focus: readonly Coord[]
   /** Width of the popup in the middle, which hides the map; null without one. */
   readonly popupWidth: number | null
+  /** Pixels at the bottom hidden by the lines there. */
+  readonly bottomBand: number
   /** The square of the hero who is moving: dragging from there traces the path. */
   readonly walker: Coord | null
   readonly onTap: (point: BoardPoint) => void
@@ -66,7 +68,7 @@ interface GameMapProps {
 }
 
 /** The board on the screen: zoom, dragging, and following what is going on. */
-export function GameMap({ board, focus, popupWidth, walker, onTap, onWalk, children }: GameMapProps) {
+export function GameMap({ board, focus, popupWidth, bottomBand, walker, onTap, onWalk, children }: GameMapProps) {
   const boxRef = useRef<HTMLDivElement>(null)
   const [size, setSize] = useState<Size | null>(null)
   const [zoom, setZoom] = useState<Zoom>(savedZoom)
@@ -76,6 +78,8 @@ export function GameMap({ board, focus, popupWidth, walker, onTap, onWalk, child
   const pointers = useRef(new Map<number, { x: number; y: number }>())
   const gesture = useRef<Gesture | null>(null)
   const [walking, setWalking] = useState(false)
+  /** The finger has left the hero's square: the lines at the bottom hide, the path may go under them. */
+  const [tracing, setTracing] = useState(false)
 
   const scale = size ? scaleOf(size, board, zoom) : 1
 
@@ -122,10 +126,9 @@ export function GameMap({ board, focus, popupWidth, walker, onTap, onWalk, child
   useEffect(() => {
     if (!size || walking) return
     const start = fillView(viewRef.current, size, board, scale)
-    // At 1× without a popup everything is in sight.
-    if (zoom === 1 && popupWidth === null) return moveTo(start)
-    moveTo(clampView(bringIntoView(start, scale, focusRef.current, freeAreas(size, popupWidth, scale), board), size, board, scale))
-  }, [board, focusKey, moveTo, popupWidth, scale, size, walking, zoom])
+    // Also at 1×, where the whole board fits: the lines at the bottom would cover its last rows.
+    moveTo(clampView(bringIntoView(start, scale, focusRef.current, freeAreas(size, popupWidth, scale, bottomBand), board), size, board, scale))
+  }, [board, bottomBand, focusKey, moveTo, popupWidth, scale, size, walking])
 
   const changeZoom = useCallback(
     (next: Zoom, at?: { x: number; y: number }) => {
@@ -183,6 +186,7 @@ export function GameMap({ board, focus, popupWidth, walker, onTap, onWalk, child
     if (pointers.current.size === 2) {
       gesture.current = { kind: 'pinch', distance: fingers().distance }
       setWalking(false)
+      setTracing(false)
       return
     }
     if (pointers.current.size > 2) return
@@ -221,6 +225,7 @@ export function GameMap({ board, focus, popupWidth, walker, onTap, onWalk, child
         // Fast drags can skip squares between two pointer events: walk through them in order.
         for (const c of orthogonalWalk(current.last, square)) onWalk(c)
         gesture.current = { kind: 'walk', last: square, moved: true }
+        setTracing(true)
       }
     }
   }
@@ -231,13 +236,14 @@ export function GameMap({ board, focus, popupWidth, walker, onTap, onWalk, child
     if (pointers.current.size > 0) return
     gesture.current = null
     setWalking(false)
+    setTracing(false)
     const isTap = current?.kind === 'press' || (current?.kind === 'walk' && !current.moved)
     if (isTap && e.type === 'pointerup') onTap(pointAt(inBox(e)))
   }
 
   const shown = size ? { width: size.width / scale, height: size.height / scale } : { width: 1, height: 1 }
   return (
-    <div ref={boxRef} className={styles.map}>
+    <div ref={boxRef} className={styles.map} data-tracing={tracing || undefined}>
       {size && (
         <svg
           className={boardStyles.board}

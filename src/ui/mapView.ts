@@ -25,9 +25,9 @@ export interface Area {
 
 /** Squares left around the board at 1×, for the coordinates. */
 const MARGIN = 0.8
-/** Pixels kept free for the coordinates on the edges, and for the line at the bottom. */
+/** Pixels kept free for the coordinates on the edges, and for one line at the bottom. */
 export const LABEL_BAND = 24
-const BOTTOM_BAND = 84
+export const BOTTOM_BAND = 84
 /** Space around the squares brought into view, in squares: beside the popup, and with the map free to walk on. */
 const PADDING = 0.2
 const WIDE_PADDING = 2.5
@@ -67,9 +67,9 @@ export const zoomAround = (view: View, from: number, to: number, at: View): View
   y: view.y + at.y / from - at.y / to,
 })
 
-/** The parts of the screen area where the map can be seen: beside the popup in the middle, when there is one. */
-export function freeAreas(size: Size, popupWidth: number | null, scale: number): Area[] {
-  const whole: Area = { left: LABEL_BAND, top: LABEL_BAND, right: size.width, bottom: Math.max(LABEL_BAND + scale, size.height - BOTTOM_BAND) }
+/** The parts of the screen area where the map can be seen: above the lines at the bottom, and beside the popup in the middle, when there is one. */
+export function freeAreas(size: Size, popupWidth: number | null, scale: number, bottomBand = BOTTOM_BAND): Area[] {
+  const whole: Area = { left: LABEL_BAND, top: LABEL_BAND, right: size.width, bottom: Math.max(LABEL_BAND + scale, size.height - bottomBand) }
   if (popupWidth === null) return [whole]
   const side = (size.width - popupWidth) / 2
   // On a narrow screen nothing is free beside the popup.
