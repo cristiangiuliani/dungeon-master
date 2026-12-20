@@ -65,9 +65,9 @@ All done: quest texts, victory, the dragon, healing hearth, sly storage, unthrea
 - **Data stored on the device only** in IndexedDB; JSON format for quests, heroes and games (exported and imported as files).
 - The game is an **action log**: state is recomputed from the actions, so undo and resuming a game come naturally.
 - Random choices (e.g. ties between monster targets) use a seeded generator: the seed is stored with the game, so replaying the log always gives the same result.
-- **Rule changes and saved games** (decided with the user): during development, a rule change may stop old test games from replaying; they are deleted instead of upgraded. Storing a rules version with each game, so old games keep the rules they started with, is a future option.
+- **Rule changes and saved games** (decided with the user): a rule change may stop old games from replaying, also after version 1.0; they are not upgraded: the app says they cannot be resumed, and the players delete them. Storing a rules version with each game, so old games keep the rules they started with, is a future option.
 - Default rules pack prefilled with the base-game stats of heroes and monsters (editable later).
-- Used **locally** on the computer at first; published on static hosting later.
+- Published on static hosting (**Firebase Hosting**) since version 1.0: every push to `main` that passes the checks goes online (decided with the user). Games and quests still stay in the browser of each device.
 - Board layout rebuilt as data, to be checked against the physical board.
 - **First step**: project setup, board layout, map with fog of war, hero movement square by square with reveal.
 

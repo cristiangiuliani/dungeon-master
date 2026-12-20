@@ -156,6 +156,8 @@ export function HomeScreen({ onNewGame, onQuests }: { onNewGame: () => void; onQ
               ))}
             </ul>
           </section>
+
+          <p className={styles.hint}>Version {__APP_VERSION__}</p>
         </div>
       </div>
     </div>

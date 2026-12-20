@@ -4,6 +4,8 @@ An unofficial **virtual game master** for HeroQuest-compatible board games. Comp
 
 The official companion app is being retired in December 2026. Dungeon Master takes its place: every player is a hero, and the app plays the part of the master.
 
+**Play it at [dungeon-master-board.web.app](https://dungeon-master-board.web.app).**
+
 ## How it works
 You still play on the **physical board**, with your own miniatures and dice. The app runs on one tablet or PC in the middle of the table and:
 
@@ -45,6 +47,9 @@ Then open the address Vite prints (the dev server is also reachable from a table
 | `npm test` | Run the tests once (`npm run test:watch` for watch mode) |
 | `npm run check` | Run every check (types, lint, tests, build) with one-line output |
 | `npm run quest:compile -- <draft>` | Compile an AI-written quest draft into a quest file in `generated-quests/` (`--board` prints the rooms and type ids a draft can use) |
+
+## Publishing
+Every push is checked by GitHub Actions (`.github/workflows/ci.yml`); a push to `main` that passes is published on Firebase Hosting. Games, heroes and quests stay in the browser: to move them to another device or address, export and import them.
 
 ## Learn more
 - [DESIGN.md](DESIGN.md): the core decisions, the roadmap and the index of the design docs.

@@ -70,7 +70,7 @@ Reuse what exists before writing new styles. The shared styles are `Panel.module
 
 ## Screens
 
-- **Home**: the archway picture (`Archway.tsx`) on the left, the title and the actions on the right; under 56rem the picture becomes a band on top.
+- **Home**: the archway picture (`Archway.tsx`) on the left, the title and the actions on the right, with the version of the app as a hint below them; under 56rem the picture becomes a band on top.
 - **Menu screens** (new game, quests): one centred column (44rem, 64rem with two columns), title with a back button on its left.
 - **Game**: the map fills the screen under the top bar; zoom buttons bottom left; the popup in the middle; a popup that gave way shrinks to a label at the bottom centre.
 - **Editor**: the board with the bar below it, the side panel on the right (below the board in portrait), tabs on top of the panel.

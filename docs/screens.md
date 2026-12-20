@@ -27,7 +27,7 @@ Decided with the user on wireframes. Two steps:
 
 ## Home, quest list and editor screens (UI)
 Decided with the user on wireframes.
-- **Home**: the last game played and not ended stands out at the top with "Continue"; without one, "New game" takes its place. Then "New game" and "Quests", and the other saved games, with "Continue", or "View" for those ended. Export and Delete (confirmed) are under the "⋯" of each game.
+- **Home**: the last game played and not ended stands out at the top with "Continue"; without one, "New game" takes its place. Then "New game" and "Quests", and the other saved games, with "Continue", or "View" for those ended. Export and Delete (confirmed) are under the "⋯" of each game. The version of the app is at the bottom.
 - **Quest list**: one list with filters (all, mine, generated, built-in), each quest with its state ("Ready to play", or a draft with the number of problems) and one main action: Edit for those of the device, Shuffle for the generated ones and for those of the device that keep a draft (written by the AI or shuffled), Duplicate for the built-in ones. The others ("Edit (shows the map)" for a quest that keeps a draft, Duplicate, Export, Delete confirmed) are under "⋯". Generated quests do not offer Edit, so the map is not shown to those who want to play them. "Create with AI" is a page of its own, in three steps: copy the prompt, paste the answer, create the quest.
 - **Editor**: the board, with a bar below it (back, Undo, title, number of problems, which opens "Check"), and a side panel with four tabs:
   - **Board**, where the editor opens: the pieces and the room names and treasures;

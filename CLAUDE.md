@@ -18,6 +18,11 @@ Before deciding or changing any game rule, run the `rules-lookup` skill: the des
 
 Before considering a task done, run `npm run check` (the `test-gate` skill).
 
+## Publishing
+**A push to `main` publishes the app**: `.github/workflows/ci.yml` runs `npm run check` on every push and, on `main`, deploys `dist` to Firebase Hosting (`firebase.json`). Only `dist` is published. GitHub signs in to Google Cloud without a key (Workload Identity Federation): the restriction to `main` of this repository is the condition of the provider in Google Cloud (claims `repository_id` and `ref`), not in the workflow. The ids are in the repository variables `FIREBASE_PROJECT_ID`, `GCP_WORKLOAD_IDENTITY_PROVIDER` and `GCP_SERVICE_ACCOUNT`.
+
+The version shown in the home screen is the one in `package.json`: for a new one, `npm version <x.y.z> --no-git-tag-version`, commit, and tag it `v<x.y.z>` once it is online.
+
 ## Stack
 TypeScript (strict) + React 19 + Vite, Zustand (app state), Dexie (IndexedDB), CSS Modules, Vitest, oxlint; fonts from `@fontsource`. Frontend only: no backend, data stays on the device.
 
@@ -25,7 +30,7 @@ TypeScript (strict) + React 19 + Vite, Zustand (app state), Dexie (IndexedDB), C
 Layout under `src/`:
 - `engine/`: the game rules, pure TypeScript. `board/` (layout, coordinates, line of sight), `game/` (the reducer and what happens in play: movement, reveal, searches, traps, spells, potions, weapons, monster AI, end of the quest), `quest/` (the quest model, the editor's edits and validation, the compiler that turns a draft written by an AI model into a quest, the prompt that asks a chat model for one), `files/` (export and import of quests, heroes and saved games).
 - `data/`: static data: the board layout and the default rules pack (monsters, traps, spells, potions, weapons, hero classes). Editable data, never hard-coded in engine logic.
-- `db/`: Dexie database and persistence. A saved game stores its whole setup (quest, heroes, rules, seed) plus the action log, and is resumed by replaying it. The hero roster and the quests made in the editor are stored here too. **A rule change that makes old logs invalid needs a log upgrade** (`db/migrations.ts` plus a new Dexie version), so games in progress can still be resumed. For now, during development, the user prefers to delete old test games instead (see DESIGN.md, Technical choices); say which games a change breaks.
+- `db/`: Dexie database and persistence. A saved game stores its whole setup (quest, heroes, rules, seed) plus the action log, and is resumed by replaying it. The hero roster and the quests made in the editor are stored here too. **A rule change that makes old logs invalid needs a log upgrade** (`db/migrations.ts` plus a new Dexie version), so games in progress can still be resumed. For now, also after version 1.0, the user prefers to let old games go instead (see DESIGN.md, Technical choices); say which games a change breaks.
 - `store/`: Zustand stores that wrap the engine for the UI.
 - `ui/`: React components. `game/` (the game screen, its map and popups), `editor/` (the quest editor), `menu/` (home, new game, quests), `art/` (the drawings and board shapes, shared by game and editor).
 
@@ -49,7 +54,7 @@ Key principles:
 
 ## Workflow
 - Wait for the user's explicit OK before starting a new feature or module.
-- Commit only when asked; commit messages in English.
+- Commit and push only when asked (a push to `main` goes online); commit messages in English.
 - Before every commit, in this order:
   1. the `docs-check` skill (docs up to date);
   2. the reviewer agents, in parallel, on the pending changes, told it is the pre-commit sequence (they skip the checks):
