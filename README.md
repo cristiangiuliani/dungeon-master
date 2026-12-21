@@ -19,11 +19,11 @@ Dice are always rolled by hand: you enter the results, the app applies the rules
 
 ## Features
 - **Quest editor**: build your own quests on the board, with rooms, monsters, furniture, traps, notes and objectives.
-- **AI-written quests**: a chat model writes a short draft (rooms, monsters, story), and the app turns it into a playable quest. A few ready-made ones are in `generated-quests/`.
+- **AI-written quests**: choose theme, objective, length and difficulty and the app has a free AI service write the quest (Gemini, Groq or OpenRouter, one after the other when one is busy), or copy its prompt into any AI chat. The AI writes a short draft (rooms, monsters, story), and the app turns it into a playable quest. A few ready-made ones are in `generated-quests/`.
 - **Editable rules pack**: monster, hero, spell and item stats are data you can change, not hard-coded rules.
 - **Undo and saved games**: a game is a log of actions, so any step can be undone and a game can be resumed later.
 - **Hero roster**: heroes are created once and reused in later games; quests, heroes and games can be exported and imported as files.
-- **No account, no server**: everything runs in the browser and stays on your device.
+- **No account**: everything runs in the browser and stays on your device. The only server is a small proxy that asks the AI services for a quest; it keeps no data of yours.
 
 The app ships no official artwork, quest texts or card texts: quests are made in the editor, and official stats are entered by the user.
 
@@ -46,10 +46,11 @@ Then open the address Vite prints (the dev server is also reachable from a table
 | `npm run lint` | Lint with oxlint |
 | `npm test` | Run the tests once (`npm run test:watch` for watch mode) |
 | `npm run check` | Run every check (types, lint, tests, build) with one-line output |
+| `npm run worker:deploy` | Deploy the AI proxy (`worker/`, a Cloudflare Worker; setup in CLAUDE.md, Publishing) |
 | `npm run quest:compile -- <draft>` | Compile an AI-written quest draft into a quest file in `generated-quests/` (`--board` prints the rooms and type ids a draft can use) |
 
 ## Publishing
-Every push is checked by GitHub Actions (`.github/workflows/ci.yml`); a push to `main` that passes is published on Firebase Hosting. Games, heroes and quests stay in the browser: to move them to another device or address, export and import them.
+Every push is checked by GitHub Actions (`.github/workflows/ci.yml`); a push to `main` that passes is published on Firebase Hosting, and the AI proxy on Cloudflare Workers. Games, heroes and quests stay in the browser: to move them to another device or address, export and import them.
 
 ## Learn more
 - [DESIGN.md](DESIGN.md): the core decisions, the roadmap and the index of the design docs.

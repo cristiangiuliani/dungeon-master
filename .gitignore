@@ -29,3 +29,7 @@ firebase-debug.log
 /rules/
 .claude/temp/
 temp/
+
+# The AI proxy: local keys and wrangler state, never committed
+worker/.dev.vars
+.wrangler/

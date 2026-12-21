@@ -37,7 +37,8 @@
   background: var(--panel);
 }
 
-.section h2 {
+.section h2,
+.subheading {
   margin: 0;
   font-family: var(--font-title);
   font-size: 1.5rem;
@@ -396,5 +397,17 @@
   .picture {
     position: static;
     height: 14rem;
+  }
+}
+
+/* The name of a choice in front of its buttons: the buttons of the rows line up. */
+.option {
+  min-width: 6.5rem;
+  font-weight: 600;
+}
+
+@media (max-width: 34rem) {
+  .option {
+    flex-basis: 100%;
   }
 }

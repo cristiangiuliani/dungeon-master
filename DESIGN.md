@@ -15,7 +15,7 @@ Game rules follow **HeroQuest: First Light** first; where it is silent or unclea
 | Device | A single tablet/PC shared in the middle of the table |
 | Map | Board grid (26×19) with fixed rooms and corridors |
 | Physical vs digital | Real board and miniatures; the app tells players what to place |
-| Generation | Quest drafts written by an AI model outside the app, then a procedural generator (offline, free); the app turns a draft into squares (decided with the user) |
+| Generation | Quest drafts written by an AI model (outside the app, or through the app's own AI proxy with free services), then a procedural generator (offline, free); the app turns a draft into squares (decided with the user) |
 | Monsters | The app decides their moves and gives instructions; players move the miniatures and enter results |
 | Imported images | Not needed |
 
@@ -55,7 +55,7 @@ All done: quest texts, victory, the dragon, healing hearth, sly storage, unthrea
 5. **Extras** (future, not in the first version): text read aloud, music and sound effects, offline use installed on the tablet (PWA).
 
 ## Technical choices
-- **Frontend only**, no backend: the app runs entirely in the tablet's browser.
+- **Frontend only**, no backend: the app runs entirely in the tablet's browser. The one exception is the **AI proxy** (`worker/`, a Cloudflare Worker), which keeps the keys of the AI services and writes quest drafts; it stores no player data, only counters for its limits (decided with the user, see [docs/quest-generation.md](docs/quest-generation.md)).
 - **TypeScript + React**, built with **Vite**.
 - App state with **Zustand**; the game engine is a pure reducer (state + action → new state).
 - Styles with **CSS Modules**; engine tests with **Vitest**; IndexedDB through **Dexie**.

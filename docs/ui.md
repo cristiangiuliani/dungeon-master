@@ -65,6 +65,7 @@ Reuse what exists before writing new styles. The shared styles are `Panel.module
 - **Popup** (`Popup.tsx`): in the middle of the map, 420px wide (520 when wide), one at a time; title in the gothic font, the hero's portrait or the monster on the left of it; a link-like button in the corner ("Show map", "Close"). A popup the players must answer before the game goes on (`stop`) has a thick `--danger-edge` border. A tap outside closes it; the map around stays draggable.
 - **Top bar**: round, then the heroes (portrait, name, life bar in the class colour, points), then Undo, the main step, Quest, Menu.
 - **Cards and rows**: `--panel` or `--raised` with `--line` border; title in bold, details in `--soft` below.
+- **Choice rows** (the options of "Generate with AI"): the name of the choice in bold on the left, then its options as buttons, the chosen one with the `on` border (or a text field or a select, for free text and long lists); under 34rem the name goes on its own line above the buttons.
 - **Hints**: one line in `--soft`, above what they explain. Error messages in `--bad`.
 - **Labels in the UI** are short and in English, with sentence case ("New game", "End turn").
 

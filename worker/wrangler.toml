@@ -1,0 +1,23 @@
+# The AI proxy (docs/quest-generation.md). Deploy: `npm run worker:deploy`; local: `npm run worker:dev`.
+# The keys of the AI services and the signing key are secrets: `npx wrangler secret put GEMINI_API_KEY` (and
+# GROQ_API_KEY, OPENROUTER_API_KEY, TOKEN_KEY), or in worker/.dev.vars for local runs. Never write them in this file.
+name = "quest-chronicler-ai"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+workers_dev = true
+# The Cloudflare account of the proxy: wrangler refuses to work on another account it may be logged in to.
+account_id = "243fc0fd139287c8a3d1d3f01c4a04ae"
+
+[vars]
+ALLOWED_ORIGINS = "https://quest-chronicler.web.app,https://quest-chronicler.firebaseapp.com"
+
+[[kv_namespaces]]
+binding = "LIMITS"
+# Created once with `npx wrangler kv namespace create LIMITS`: put its id here.
+id = "e4bdb97f44de4aee830bbf7c9b46bb67"
+
+# A hard limit on bursts per client (the KV counters are not atomic): 10 calls a minute.
+[[ratelimits]]
+name = "BURST"
+namespace_id = "1001"
+simple = { limit = 10, period = 60 }

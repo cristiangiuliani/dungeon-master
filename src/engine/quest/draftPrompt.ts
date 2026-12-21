@@ -92,18 +92,12 @@ const EXAMPLE = {
   },
 }
 
-/** The whole prompt to paste into a chat: the steps, the rules of a good draft, the board and the format. */
-export function draftPrompt(ctx: PromptContext): string {
-  return `You are helping me create an original quest for a fantasy dungeon board game played on a 26×19 square board with rooms and a corridor. A companion app turns your draft into the quest: you say what each room holds, never squares or coordinates, and the app places everything.
+const INTRO =
+  'You are helping me create an original quest for a fantasy dungeon board game played on a 26×19 square board with rooms and a corridor. A companion app turns your draft into the quest: you say what each room holds, never squares or coordinates, and the app places everything.'
 
-STEP 1. Before writing anything, ask me these questions in one message, in the language I write in, offering a default for each (I may answer "you decide"):
-1. theme and story idea (e.g. undead in a crypt, orcs in a mine, a sorcerer's tower);
-2. objective: find a treasure, defeat a boss, or something else (e.g. escape, rescue);
-3. length: short (3–4 rooms), medium (5–7) or long (8–10);
-4. difficulty: easy, normal or hard, and how many heroes (1–4, default 4);
-5. language of the quest texts (default English).
-
-STEP 2. Then write the draft, following these rules:
+/** How to write a good draft, in which format, on which board: the same for the chat prompt and the brief prompt. */
+function draftRules(step2: string, step3: string): string {
+  return `${step2}
 - Use only the room letters and the type ids listed below under "Board and types".
 - The wandering monster cannot be one that takes 2 squares.
 - Start: a room letter or "corridor" (the corridor is the usual choice). Exit: optional; without it the heroes leave by the entrance stairs.
@@ -116,12 +110,91 @@ STEP 2. Then write the draft, following these rules:
 
 ${STORY_VOICE}
 
-STEP 3. Answer with the draft only, as one JSON block in exactly this format (the example shows every field):
+${step3}
 
 ${JSON.stringify(EXAMPLE, null, 2)}
+`
+}
 
+/** The whole prompt to paste into a chat: the steps, the rules of a good draft, the board and the format. */
+export function draftPrompt(ctx: PromptContext): string {
+  return `${INTRO}
+
+STEP 1. Before writing anything, ask me these questions in one message, in the language I write in, offering a default for each (I may answer "you decide"):
+1. theme and story idea (e.g. undead in a crypt, orcs in a mine, a sorcerer's tower);
+2. objective: find a treasure, defeat a boss, or something else (e.g. escape, rescue);
+3. length: short (3–4 rooms), medium (5–7) or long (8–10);
+4. difficulty: easy, normal or hard, and how many heroes (1–4, default 4);
+5. language of the quest texts (default English).
+
+${draftRules('STEP 2. Then write the draft, following these rules:', 'STEP 3. Answer with the draft only, as one JSON block in exactly this format (the example shows every field):')}
 If I send you back errors from the app, fix the draft and answer again with the whole corrected JSON.
 
+Board and types:
+${boardSummary(ctx)}
+`
+}
+
+/** What the players choose before the app asks an AI service for a quest (the same questions as the chat prompt). */
+export interface QuestBrief {
+  /** Theme and story idea; empty: the model decides. */
+  readonly theme: string
+  readonly objective: 'treasure' | 'monster' | 'other' | 'any'
+  readonly length: 'short' | 'medium' | 'long'
+  readonly difficulty: 'easy' | 'normal' | 'hard'
+  readonly heroes: 1 | 2 | 3 | 4
+  readonly language: string
+}
+
+export const BRIEF_THEME_MAX = 200
+export const BRIEF_OBJECTIVES = ['any', 'treasure', 'monster', 'other'] as const
+export const BRIEF_LENGTHS = ['short', 'medium', 'long'] as const
+export const BRIEF_DIFFICULTIES = ['easy', 'normal', 'hard'] as const
+export const BRIEF_LANGUAGES = ['English', 'Italiano', 'Español', 'Français', 'Deutsch', 'Nederlands', 'Português'] as const
+
+export const DEFAULT_BRIEF: QuestBrief = { theme: '', objective: 'any', length: 'medium', difficulty: 'normal', heroes: 4, language: 'English' }
+
+/**
+ * A brief received from outside (the proxy reads it from the network): only the known choices and a
+ * short theme pass, so the proxy cannot be used to send free prompts to the AI services.
+ */
+export function readBrief(v: unknown): QuestBrief | null {
+  if (typeof v !== 'object' || v === null) return null
+  const r = v as Record<string, unknown>
+  const pick = <T extends string>(value: unknown, allowed: readonly T[]) => (allowed as readonly unknown[]).includes(value) ? (value as T) : null
+  const trimmed = typeof r.theme === 'string' ? r.theme.trim() : null
+  const theme = trimmed !== null && trimmed.length <= BRIEF_THEME_MAX ? trimmed : null
+  const objective = pick(r.objective, BRIEF_OBJECTIVES)
+  const length = pick(r.length, BRIEF_LENGTHS)
+  const difficulty = pick(r.difficulty, BRIEF_DIFFICULTIES)
+  const language = pick(r.language, BRIEF_LANGUAGES)
+  const heroes = r.heroes === 1 || r.heroes === 2 || r.heroes === 3 || r.heroes === 4 ? r.heroes : null
+  if (theme === null || !objective || !length || !difficulty || !language || heroes === null) return null
+  return { theme, objective, length, difficulty, heroes, language }
+}
+
+const BRIEF_OBJECTIVE_TEXT: Record<QuestBrief['objective'], string> = {
+  any: 'you decide',
+  treasure: 'find a treasure ("goal": "treasure")',
+  monster: 'defeat a boss ("goal": "monster")',
+  other: 'something else, such as an escape or a rescue ("goal": "other")',
+}
+const BRIEF_LENGTH_TEXT: Record<QuestBrief['length'], string> = { short: 'short (3–4 rooms)', medium: 'medium (5–7 rooms)', long: 'long (8–10 rooms)' }
+
+/** The prompt for an AI service called by the app: the answers are already chosen, the model writes the draft at once. */
+export function briefPrompt(ctx: PromptContext, brief: QuestBrief): string {
+  // The theme is the players' own words: quoted as data, so it can only shape the story.
+  const theme = brief.theme === '' ? 'you decide' : JSON.stringify(brief.theme)
+  return `${INTRO}
+
+The players chose:
+1. theme and story idea: ${theme};
+2. objective: ${BRIEF_OBJECTIVE_TEXT[brief.objective]};
+3. length: ${BRIEF_LENGTH_TEXT[brief.length]};
+4. difficulty: ${brief.difficulty}, for ${brief.heroes} hero${brief.heroes === 1 ? '' : 'es'};
+5. language of the quest texts: ${brief.language} (the JSON keys, type ids and room letters stay as in the format).
+
+${draftRules('Write the draft at once, without questions, following these rules:', 'Answer with the draft only: one JSON object in exactly this format, with no text before or after it (the example shows every field):')}
 Board and types:
 ${boardSummary(ctx)}
 `

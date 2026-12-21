@@ -14,6 +14,7 @@ Before deciding or changing any game rule, run the `rules-lookup` skill: the des
 - `npm test`: run all tests once (`npm run test:watch` for watch mode)
 - `npm run typecheck`, `npm run lint`, `npm run build`
 - `npm run quest:compile -- <draft> [--seed N] [--out <file>]`: compiles a quest draft into a `.quest.json` (`--board` prints rooms, type ids and the voice of the texts, the same as in the app's AI prompt); used by the `quest-writer` agent, which writes to `generated-quests/`: the app loads every `.quest.json` there (`data/generatedQuests.ts`)
+- `npm run worker:deploy`: deploys the AI proxy (`worker/`, Cloudflare Worker); `npm run worker:dev` runs it locally with keys in `worker/.dev.vars` (git-ignored, see `worker/.dev.vars.example`), but the Workers runtime needs macOS 13.5+
 - `npm run check`: every check (typecheck, lint, tests, build) with compact output: one line on success, only the failing check's output on failure (`scripts/check.sh`)
 
 Before considering a task done, run `npm run check` (the `test-gate` skill).
@@ -21,10 +22,12 @@ Before considering a task done, run `npm run check` (the `test-gate` skill).
 ## Publishing
 **A push to `main` publishes the app**: `.github/workflows/ci.yml` runs `npm run check` on every push and, on `main`, deploys `dist` to Firebase Hosting (`firebase.json`): site `quest-chronicler`, https://quest-chronicler.web.app, in the project `dungeon-master-board`. Only `dist` is published. GitHub signs in to Google Cloud without a key (Workload Identity Federation): the restriction to `main` of this repository is the condition of the provider in Google Cloud (claims `repository_id` and `ref`), not in the workflow. The ids are in the repository variables `FIREBASE_PROJECT_ID`, `GCP_WORKLOAD_IDENTITY_PROVIDER` and `GCP_SERVICE_ACCOUNT`.
 
+**The AI proxy** (`worker/`, docs/quest-generation.md) is deployed by the `deploy-worker` job on `main`, only when the repository variable `AI_PROXY_URL` (the Worker's address, also given to the app's build as `VITE_AI_PROXY_URL`) is set; it uses the secret `CLOUDFLARE_API_TOKEN` and the variable `CLOUDFLARE_ACCOUNT_ID`. One-time setup by the user: a Cloudflare account; `npx wrangler kv namespace create LIMITS` and its id in `worker/wrangler.toml` (done); the keys of the AI services with `npx wrangler secret put GEMINI_API_KEY --config worker/wrangler.toml` (and `GROQ_API_KEY`, `OPENROUTER_API_KEY`), and `TOKEN_KEY`, a long random text that signs its tickets and answers (`openssl rand -hex 32`), never in the repository; the account is fixed by `account_id` in `worker/wrangler.toml`; the token and the variables on GitHub. Its allowed origins are `ALLOWED_ORIGINS` in `worker/wrangler.toml`.
+
 The version shown in the home screen is the one in `package.json`: for a new one, `npm version <x.y.z> --no-git-tag-version`, commit, and tag it `v<x.y.z>` once it is online.
 
 ## Stack
-TypeScript (strict) + React 19 + Vite, Zustand (app state), Dexie (IndexedDB), CSS Modules, Vitest, oxlint; fonts from `@fontsource`. Frontend only: no backend, data stays on the device.
+TypeScript (strict) + React 19 + Vite, Zustand (app state), Dexie (IndexedDB), CSS Modules, Vitest, oxlint; fonts from `@fontsource`. Frontend only: no backend, data stays on the device; the one exception is the AI proxy in `worker/` (Cloudflare Worker), which holds the AI services' keys and no player data.
 
 ## Architecture
 Layout under `src/`:
@@ -32,11 +35,12 @@ Layout under `src/`:
 - `data/`: static data: the board layout and the default rules pack (monsters, traps, spells, potions, weapons, hero classes). Editable data, never hard-coded in engine logic.
 - `db/`: Dexie database and persistence. A saved game stores its whole setup (quest, heroes, rules, seed) plus the action log, and is resumed by replaying it. The hero roster and the quests made in the editor are stored here too. **A rule change that makes old logs invalid needs a log upgrade** (`db/migrations.ts` plus a new Dexie version), so games in progress can still be resumed. For now, also after version 1.0, the user prefers to let old games go instead (see DESIGN.md, Technical choices); say which games a change breaks.
 - `store/`: Zustand stores that wrap the engine for the UI.
+- `ai/`: the app's side of the AI proxy: the protocol shared with `worker/`, and the loop that asks for a draft, sends the errors back for repair and moves to the next service.
 - `ui/`: React components. `game/` (the game screen, its map and popups), `editor/` (the quest editor), `menu/` (home, new game, quests), `art/` (the drawings and board shapes, shared by game and editor).
 
 `src/engine/CLAUDE.md` and `src/ui/CLAUDE.md` hold the rules that apply only there: read them before working in those folders. Most features cross several folders: follow the change wherever it goes.
 
-Outside `src/`, `scripts/` holds Node scripts that load the engine through Vite (no build step), such as `compile-draft.mjs` behind `npm run quest:compile`.
+Outside `src/`, `worker/` is the AI proxy (a Cloudflare Worker that imports the prompt and the board from `src/`; its tests run with the others), and `scripts/` holds Node scripts that load the engine through Vite (no build step), such as `compile-draft.mjs` behind `npm run quest:compile`.
 
 Key principles:
 - **A game is an action log.** The current state is derived by replaying the log. Undo = drop the last action.
