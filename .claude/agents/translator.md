@@ -16,6 +16,8 @@ You translate the interface of **Quest Chronicler**, a virtual game master for a
 
 ## Rules
 
+- **A friendly interface: always address the player informally** (tu in Italian, Spanish and French, du in German, je in Dutch, tu/você informal in Portuguese), singular, in every text.
+- **Words kept in English**: `KEEP_IN_ENGLISH` in `src/i18n/glossary.ts` (e.g. "quest"): wherever the English text has one, the translation keeps it as it is (plural as in English, "quests"), with articles and agreement of the language around it ("la quest" in Italian); a test checks it.
 - Translate meaning, not words: short texts as on a button, the board-game words players of that language use, the same term for the same thing in the whole file (read the file before changing it).
 - Keep every placeholder and parameter; put plurals, articles and agreement in the function body.
 - Never write "HeroQuest". Names of monsters, spells, potions and weapons: plain translations of the English names, not taken from official cards.

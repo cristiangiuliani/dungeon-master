@@ -4,6 +4,7 @@ import { msg } from '../engine/messages'
 import { en } from './en'
 import { CATALOGUES, heroName, itemName, pickLanguage, say, UI_LANGUAGES } from './i18n'
 import { it as italian } from './it'
+import { hasWord, KEEP_IN_ENGLISH, wordsOf } from './glossary'
 import { flatten, outdated } from './sources'
 import recorded from './translations.json'
 
@@ -13,7 +14,7 @@ describe('language of the app', () => {
   })
 
   it('without a choice, is the first of the browser languages the app has', () => {
-    expect(pickLanguage(null, ['fr-FR', 'it-IT', 'en'])).toBe('it')
+    expect(pickLanguage(null, ['ja-JP', 'it-IT', 'en'])).toBe('it')
     expect(pickLanguage(null, ['IT'])).toBe('it')
   })
 
@@ -41,6 +42,20 @@ describe('translations', () => {
     for (const code of UI_LANGUAGES.filter((c) => c !== 'en')) {
       expect(outdated(en, (recorded as Record<string, Record<string, string>>)[code]), code).toEqual({ changed: [], removed: [] })
     }
+  })
+
+  it('words the players use in English stay in English in every language', () => {
+    const english = flatten(en)
+    const missing: string[] = []
+    for (const code of UI_LANGUAGES.filter((c) => c !== 'en')) {
+      const translated = flatten(CATALOGUES[code]!)
+      for (const [path, value] of Object.entries(english)) {
+        for (const word of KEEP_IN_ENGLISH) {
+          if (hasWord(wordsOf(value), word) && !hasWord(wordsOf(translated[path]), word)) missing.push(`${code} ${path}: ${word}`)
+        }
+      }
+    }
+    expect(missing).toEqual([])
   })
 
   it('the English names of the default rules pack are those of the pack', () => {

@@ -23,6 +23,8 @@ The interface languages are a subset of those of quest generation (`src/engine/q
 
 ## Style of the translations
 
+- **Always the informal "you"** (tu, du, je...), singular: the user wants a friendly interface.
+- **Words kept in English**: `KEEP_IN_ENGLISH` in `src/i18n/glossary.ts`, chosen by the user ("quest"...); a test checks every language keeps them. When the user names a new one, add it there and have each language fixed.
 - The players' everyday words for the board game in that language; short, as on a button; the same word for the same thing everywhere (read the existing catalogue first).
 - Never "HeroQuest" in any text; official card texts are not copied: names of the rules pack are plain translations, the user checks them against their own cards.
 - Keep placeholders and functions' parameters as they are; plurals and grammar in the function body.

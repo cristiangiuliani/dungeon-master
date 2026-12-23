@@ -3,10 +3,12 @@ import { HERO_CLASSES, POTIONS, WEAPONS, DEFAULT_RULES, FURNITURE_TYPES, MONSTER
 import { type Message, messageText } from '../engine/messages'
 import { type LanguageCode, languageOf } from '../engine/quest/languages'
 import { en, type Texts } from './en'
+import { es } from './es'
+import { fr } from './fr'
 import { it } from './it'
 
 /** The languages of the app's own texts, English first: the default. */
-export const CATALOGUES: Readonly<Partial<Record<LanguageCode, Texts>>> = { en, it }
+export const CATALOGUES: Readonly<Partial<Record<LanguageCode, Texts>>> = { en, it, es, fr }
 export const UI_LANGUAGES = Object.keys(CATALOGUES) as LanguageCode[]
 
 /** Where the language the players chose is kept: only a choice made by hand, never the browser's. */

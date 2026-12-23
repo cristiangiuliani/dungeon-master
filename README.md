@@ -23,7 +23,7 @@ Dice are always rolled by hand: you enter the results, the app applies the rules
 - **Editable rules pack**: monster, hero, spell and item stats are data you can change, not hard-coded rules.
 - **Undo and saved games**: a game is a log of actions, so any step can be undone and a game can be resumed later.
 - **Hero roster**: heroes are created once and reused in later games; quests, heroes and games can be exported and imported as files.
-- **Your language**: the app speaks English and Italian (more to come), picked from the browser or chosen by hand; each quest shows the flag of the language it is written in.
+- **Your language**: the app speaks English, Italian, Spanish and French (more to come), picked from the browser or chosen by hand; each quest shows the flag of the language it is written in.
 - **No account**: everything runs in the browser and stays on your device. The only server is a small proxy that asks the AI services for a quest; it keeps no data of yours.
 
 The app ships no official artwork, quest texts or card texts: quests are made in the editor, and official stats are entered by the user.
