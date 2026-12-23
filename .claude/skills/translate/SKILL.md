@@ -19,7 +19,7 @@ Quest texts are never translated: a quest stays in the language it was written i
 
 ## A new language
 
-The interface languages are a subset of those of quest generation (`src/engine/quest/languages.ts`, flags in `src/ui/art/flags.tsx`). To add one: copy `it.ts` to `<code>.ts` as the starting shape, have the `translator` agent translate it all, add it to `CATALOGUES` in `src/i18n/i18n.ts`, run `npm run i18n -- --done <code>`, check the screens in the browser in that language (longer words: buttons, the top bar at 390px).
+The interface speaks every language of quest generation: a new language is added to both (`src/engine/quest/languages.ts`, flags in `src/ui/art/flags.tsx`). To add one: copy `it.ts` to `<code>.ts` as the starting shape, have the `translator` agent translate it all, add it to `CATALOGUES` in `src/i18n/i18n.ts`, run `npm run i18n -- --done <code>`, check the screens in the browser in that language (longer words: buttons, the top bar at 390px).
 
 ## Style of the translations
 
