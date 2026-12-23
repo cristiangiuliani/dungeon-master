@@ -1,3 +1,4 @@
+import { useT } from '../../i18n/i18n'
 import { type PointerEvent, type ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { type Board, isOnBoard } from '../../engine/board/board'
 import { type Coord, sameSquare, squareKey } from '../../engine/board/coords'
@@ -69,6 +70,7 @@ interface GameMapProps {
 
 /** The board on the screen: zoom, dragging, and following what is going on. */
 export function GameMap({ board, focus, popupWidth, bottomBand, walker, onTap, onWalk, children }: GameMapProps) {
+  const t = useT()
   const boxRef = useRef<HTMLDivElement>(null)
   const [size, setSize] = useState<Size | null>(null)
   const [zoom, setZoom] = useState<Zoom>(savedZoom)
@@ -257,7 +259,7 @@ export function GameMap({ board, focus, popupWidth, bottomBand, walker, onTap, o
           <Coordinates board={board} view={view} shown={shown} scale={scale} />
         </svg>
       )}
-      <div className={styles.zoom} role="group" aria-label="Zoom">
+      <div className={styles.zoom} role="group" aria-label={t.game.zoom}>
         {ZOOMS.map((z) => (
           <button key={z} type="button" aria-pressed={z === zoom} className={z === zoom ? styles.zoomOn : undefined} onClick={() => changeZoom(z)}>
             {z}×

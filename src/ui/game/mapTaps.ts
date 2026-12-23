@@ -1,3 +1,4 @@
+import { type Message, msg } from '../../engine/messages'
 import { type Coord, sameSquare } from '../../engine/board/coords'
 import {
   activeHero,
@@ -200,8 +201,8 @@ export interface AttackPreview {
   /** The state the attack is made in: with the movement in progress closed, if there is one. */
   readonly state: GameState
   readonly options: readonly AttackOption[]
-  /** Why the active hero cannot attack this monster now, or null. */
-  readonly error: string | null
+  /** Why the active hero cannot attack this monster now, or null; `unreachable`: no weapon reaches it from here. */
+  readonly error: Message | 'unreachable' | null
 }
 
 /** The active hero's attacks on a monster. In the middle of a movement, attacking ends it (decided with the user). */
@@ -214,7 +215,7 @@ export function attackPreview(state: GameState, monsterId: string): AttackPrevie
   }
   const error = attackError(from)
   if (error) return { state: from, options: [], error }
-  if (activeHero(from).outside) return { state: from, options: [], error: 'The hero has not entered the dungeon yet' }
+  if (activeHero(from).outside) return { state: from, options: [], error: msg('notEnteredYet') }
   const options = attackOptions(from).filter((o) => o.monsterId === monsterId)
-  return { state: from, options, error: options.length === 0 ? `The ${activeHero(from).name} cannot reach it from here` : null }
+  return { state: from, options, error: options.length === 0 ? 'unreachable' : null }
 }

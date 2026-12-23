@@ -1,6 +1,7 @@
+import { type Message, msg } from '../messages'
 import { type Coord, edgeKey, squareKey } from '../board/coords'
 import { hasLineOfSight, type SightBlockers } from '../board/lineOfSight'
-import { type ActionResult, fail, succeed } from './result'
+import { type ActionResult, fail, failWith, succeed } from './result'
 import { sightBlockers } from './reveal'
 import { heroClassStats, monsterStats, type SpellStats } from '../rules'
 import {
@@ -116,17 +117,17 @@ const sameTarget = (a: SpellTarget, b: SpellTarget) =>
 /** Casting a spell is the hero's action; each spell can be cast once per quest. */
 export function castSpell(state: GameState, spellId: string, target: SpellTarget, damage: number | undefined): ActionResult {
   const error = state.pendingDeath ? dyingCastError(state, spellId, target) : actionError(state)
-  if (error) return fail(error)
+  if (error) return failWith(error)
   const hero = casterOf(state)
   const spell = heroSpells(state, hero).find((s) => s.id === spellId)
-  if (!spell) return fail('The hero does not have this spell')
-  if (isSpellCast(state, hero.id, spell.id)) return fail('This spell has already been cast in this quest')
-  if (!spellTargets(state, spell).some((t) => sameTarget(t, target))) return fail('The target is not in line of fire')
+  if (!spell) return fail('noSuchSpell')
+  if (isSpellCast(state, hero.id, spell.id)) return fail('spellAlreadyCast')
+  if (!spellTargets(state, spell).some((t) => sameTarget(t, target))) return fail('notInLineOfFire')
   const needsDamage = spellNeedsDamage(spell, target)
   if (needsDamage && (damage === undefined || !Number.isInteger(damage) || damage < 0)) {
-    return fail('Damage must be zero or a positive whole number')
+    return fail('damageWhole')
   }
-  if (!needsDamage && damage !== undefined) return fail('This spell deals no damage')
+  if (!needsDamage && damage !== undefined) return fail('spellDealsNoDamage')
 
   const cast: GameState = {
     ...state,
@@ -165,14 +166,14 @@ export function castSpell(state: GameState, spellId: string, target: SpellTarget
  * their own turn only if they have not acted yet (decided with the user). Their movement may still
  * be open, stopped by a trap.
  */
-function dyingCastError(state: GameState, spellId: string, target: SpellTarget): string | null {
+function dyingCastError(state: GameState, spellId: string, target: SpellTarget): Message | null {
   const dying = state.pendingDeath!
   const spell = allSpells(state).find((s) => s.id === spellId)
   if (state.phase === 'heroes' && state.activeHeroId === dying.heroId && state.heroTurn.acted) {
-    return 'A hero who has already acted this turn cannot cast a healing spell'
+    return msg('healAfterActing')
   }
   if (spell?.effect.kind !== 'heal' || target.kind !== 'hero' || target.heroId !== dying.heroId) {
-    return 'The dying hero can only cast a healing spell on themself'
+    return msg('dyingHealsOnlySelf')
   }
   return null
 }

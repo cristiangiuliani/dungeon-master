@@ -21,6 +21,7 @@ import {
 import styles from '../art/BoardView.module.css'
 import { Floor, TorchLight } from '../art/Floor'
 import { dropText } from './labels'
+import { useT } from '../../i18n/i18n'
 import { portraitsOf } from '../art/portraits'
 
 interface BoardPiecesProps {
@@ -39,6 +40,7 @@ interface BoardPiecesProps {
 
 /** Everything on the board as the players know it, in board squares. Redrawn only when the game changes, not when the map moves. */
 export const BoardPieces = memo(function BoardPieces({ state, validSteps, highlightIds, trapIds, tapSquares, tapDoorIds, selected }: BoardPiecesProps) {
+  const t = useT()
   const { board, quest } = state.setup
 
   const revealed = (c: Coord) => state.revealedSquares.has(squareKey(c))
@@ -116,9 +118,9 @@ export const BoardPieces = memo(function BoardPieces({ state, validSteps, highli
       <Floor board={board} revealed={state.revealedSquares} />
 
       {stairsSquares(quest).some(revealed) && (
-        <StairsShape at={quest.stairs} label={quest.exit || quest.exitDoor ? 'In' : undefined} />
+        <StairsShape at={quest.stairs} label={quest.exit || quest.exitDoor ? t.game.in : undefined} />
       )}
-      {quest.exit && exitSquares(quest).some(revealed) && <StairsShape at={quest.exit} label="Out" />}
+      {quest.exit && exitSquares(quest).some(revealed) && <StairsShape at={quest.exit} label={t.game.out} />}
 
       {rubbleSquares(state).filter(revealed).map((c) => (
         <RubbleShape key={squareKey(c)} at={c} />
@@ -129,8 +131,8 @@ export const BoardPieces = memo(function BoardPieces({ state, validSteps, highli
       <Walls d={walls} />
       <TorchLight board={board} revealed={state.revealedSquares} torches={inDungeon.map((h) => ({ at: h.position, active: isActive(h) }))} />
 
-      {quest.entranceDoor && <EdgeDoorShape board={board} at={quest.entranceDoor} label="In" />}
-      {quest.exitDoor && revealed(quest.exitDoor) && <EdgeDoorShape board={board} at={quest.exitDoor} label="Out" />}
+      {quest.entranceDoor && <EdgeDoorShape board={board} at={quest.entranceDoor} label={t.game.in} />}
+      {quest.exitDoor && revealed(quest.exitDoor) && <EdgeDoorShape board={board} at={quest.exitDoor} label={t.game.out} />}
 
       {/* Above the dark: what the players must see or tap. */}
       {furniture.filter((f) => highlightIds.has(f.id)).map((f) => piece(f, styles.highlight))}
@@ -222,10 +224,11 @@ export const BoardPieces = memo(function BoardPieces({ state, validSteps, highli
  * fallen hero's gold and things, so it is not mistaken for treasure.
  */
 function DropShape({ drop, weaponsOnly }: { drop: DroppedItems; weaponsOnly: boolean }) {
+  const t = useT()
   const { x, y } = drop.at
   return (
     <g className={styles.drop}>
-      <title>{`${dropText(drop)} on the floor`}</title>
+      <title>{t.labels.onFloor(dropText(t, drop))}</title>
       {weaponsOnly ? (
         <>
           <line className={styles.dropBlade} x1={x + 0.58} y1={y + 0.94} x2={x + 0.94} y2={y + 0.58} />

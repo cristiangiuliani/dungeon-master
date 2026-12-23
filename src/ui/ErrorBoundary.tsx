@@ -1,3 +1,4 @@
+import { currentTexts } from '../i18n/i18n'
 import { Component, type ErrorInfo, type ReactNode } from 'react'
 import styles from './menu/Menu.module.css'
 
@@ -18,14 +19,15 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, { error: E
 
   render() {
     if (!this.state.error) return this.props.children
+    const t = currentTexts()
     return (
       <div className={styles.page}>
         <div className={styles.content}>
-          <h1 className={styles.title}>Something went wrong</h1>
+          <h1 className={styles.title}>{t.error.title}</h1>
           <p className={styles.error}>{this.state.error.message}</p>
-          <p className={styles.hint}>Your saved games, heroes and quests are still on this device.</p>
+          <p className={styles.hint}>{t.error.dataSafe}</p>
           <button type="button" className={styles.primary} onClick={() => window.location.reload()}>
-            Back to the start
+            {t.error.reload}
           </button>
         </div>
       </div>

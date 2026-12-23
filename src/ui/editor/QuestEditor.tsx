@@ -26,46 +26,28 @@ import {
 } from '../../engine/quest/questEdit'
 import { validateQuest } from '../../engine/quest/questValidation'
 import { type EditorTap, EditorBoard } from './EditorBoard'
-import { EditorPalette, type Selection, type Tool } from './EditorPalette'
+import { EditorPalette, type Selection } from './EditorPalette'
 import panel from '../Panel.module.css'
 import { QuestNotes, QuestTexts } from './QuestTexts'
 import screen from './EditorScreen.module.css'
+import type { Message } from '../../engine/messages'
+import { say, useT } from '../../i18n/i18n'
 
 const board = STANDARD_BOARD
 
-const HINTS: Record<Tool, string> = {
-  door: 'Tap a wall, close to the edge between two squares. Tap it again to remove the door.',
-  secretDoor: 'Tap a wall, close to the edge. A normal door there becomes secret.',
-  monster: 'Tap a free square.',
-  furniture: 'Tap the top-left square: furniture stands inside one room.',
-  trap: 'Tap a floor square, or a piece of furniture to trap it (sprung by a treasure search).',
-  rubble: 'Tap a free square.',
-  stairs: 'Tap the top-left square of the 2×2 entrance stairs, where the heroes start.',
-  exit: 'Tap the top-left square of the 2×2 exit stairs. Without them the heroes leave by the entrance. Tap the entrance to remove the exit.',
-  entranceDoor:
-    'Tap a square on the edge of the board: the heroes line up outside that door, open from the start, and come in there instead of the stairs. Tap it again to go back to the stairs.',
-  exitDoor: 'Tap a square on the edge of the board: the heroes leave through that door after the objective. Tap it again to remove it.',
-  room: 'Tap a room to name it (written on the map) and to add its treasure, found by the first hero who searches it.',
-  erase: 'Tap a square to remove what is on it: a monster, a trap, furniture, rubble, the exit.',
-}
-
-const NOTE_HINT =
-  'Tap a square to write a new letter there; with a note open, taps add or take away its squares (the same letter can stand in several places). "Done" ends the note.'
-
 type Tab = 'board' | 'texts' | 'notes' | 'check'
 
-const TABS: readonly { id: Tab; name: string }[] = [
-  { id: 'board', name: 'Board' },
-  { id: 'texts', name: 'Texts' },
-  { id: 'notes', name: 'Notes' },
-  { id: 'check', name: 'Check' },
-]
+const TABS: readonly Tab[] = ['board', 'texts', 'notes', 'check']
+
+/** What the editor says after a tap: a refusal of the engine, or a hint of its own. */
+type EditorMessage = Message | 'tapCloser' | 'tapRoom'
 
 const persist = (quest: Quest) =>
   void saveQuest(db, quest, Date.now()).catch((error) => console.error('Could not save the quest', error))
 
 /** Edits a quest on the board; every change is saved at once. */
 export function QuestEditor({ initial, onBack }: { initial: Quest; onBack: () => void }) {
+  const t = useT()
   const [quest, setQuest] = useState(initial)
   const [past, setPast] = useState<Quest[]>([])
   const [tab, setTab] = useState<Tab>('board')
@@ -73,7 +55,7 @@ export function QuestEditor({ initial, onBack }: { initial: Quest; onBack: () =>
   const [turned, setTurned] = useState(false)
   const [room, setRoom] = useState<string | null>(null)
   const [selectedNote, setSelectedNote] = useState<string | null>(null)
-  const [message, setMessage] = useState<string | null>(null)
+  const [message, setMessage] = useState<EditorMessage | null>(null)
 
   const change = (next: Quest, undoable = true) => {
     if (undoable) setPast((p) => [...p, quest])
@@ -114,7 +96,7 @@ export function QuestEditor({ initial, onBack }: { initial: Quest; onBack: () =>
     switch (tool) {
       case 'door':
       case 'secretDoor':
-        if (!edge) return setMessage('Tap closer to the wall between two squares')
+        if (!edge) return setMessage('tapCloser')
         return apply(toggleDoor(board, quest, edge[0], edge[1], tool === 'secretDoor'))
       case 'monster': {
         const large = MONSTER_TYPES.find((m) => m.id === type)?.size === 2
@@ -141,13 +123,14 @@ export function QuestEditor({ initial, onBack }: { initial: Quest; onBack: () =>
         return apply(eraseAt(quest, square))
       case 'room': {
         const area = areaAt(board, square)
-        setMessage(area.kind === 'room' ? null : 'Tap a room')
+        setMessage(area.kind === 'room' ? null : 'tapRoom')
         return setRoom(area.kind === 'room' ? area.id : null)
       }
     }
   }
 
   const problems = validateQuest(board, QUEST_TYPES, quest)
+  const messageText = (m: EditorMessage) => (m === 'tapCloser' ? t.editor.tapCloser : m === 'tapRoom' ? t.editor.tapRoom : say(t, m))
 
   const openTab = (next: Tab) => {
     setTab(next)
@@ -169,31 +152,31 @@ export function QuestEditor({ initial, onBack }: { initial: Quest; onBack: () =>
         </div>
         <div className={screen.bar}>
           <button type="button" onClick={onBack}>
-            ← Quests
+            {t.editor.toQuests}
           </button>
           <button type="button" disabled={past.length === 0} onClick={undo}>
-            ↶ Undo
+            {t.common.undo}
           </button>
-          <strong className={screen.title}>{quest.title || 'Untitled'}</strong>
+          <strong className={screen.title}>{quest.title || t.common.untitled}</strong>
           <button type="button" className={problems.length === 0 ? screen.ready : screen.problems} onClick={() => openTab('check')}>
-            {problems.length === 0 ? 'Ready to play' : `⚠ ${problems.length} problem${problems.length === 1 ? '' : 's'}`}
+            {problems.length === 0 ? t.common.readyToPlay : t.editor.problems(problems.length)}
           </button>
         </div>
       </main>
       <aside className={panel.panel}>
-        <div className={screen.tabs} role="tablist" aria-label="Quest editor">
-          {TABS.map((t) => (
-            <button key={t.id} type="button" role="tab" aria-selected={t.id === tab} className={t.id === tab ? panel.primary : undefined} onClick={() => openTab(t.id)}>
-              {t.name}
-              {t.id === 'check' && problems.length > 0 && ` (${problems.length})`}
+        <div className={screen.tabs} role="tablist" aria-label={t.editor.editorLabel}>
+          {TABS.map((id) => (
+            <button key={id} type="button" role="tab" aria-selected={id === tab} className={id === tab ? panel.primary : undefined} onClick={() => openTab(id)}>
+              {t.editor.tabs[id]}
+              {id === 'check' && problems.length > 0 && ` (${problems.length})`}
             </button>
           ))}
         </div>
 
         {tab === 'board' && (
-          <div role="tabpanel" aria-label="Board">
-            <p className={panel.hint}>{HINTS[selection.tool]}</p>
-            {message && <p className={panel.error}>{message}</p>}
+          <div role="tabpanel" aria-label={t.editor.tabs.board}>
+            <p className={panel.hint}>{t.editor.hints[selection.tool]}</p>
+            {message && <p className={panel.error}>{messageText(message)}</p>}
             {tool === 'room' && room && (
               <RoomTreasure
                 quest={quest}
@@ -220,29 +203,29 @@ export function QuestEditor({ initial, onBack }: { initial: Quest; onBack: () =>
         )}
 
         {tab === 'texts' && (
-          <div role="tabpanel" aria-label="Texts">
+          <div role="tabpanel" aria-label={t.editor.tabs.texts}>
             <QuestTexts quest={quest} onChange={change} />
           </div>
         )}
 
         {tab === 'notes' && (
-          <div role="tabpanel" aria-label="Notes">
-            <p className={panel.hint}>{NOTE_HINT}</p>
-            {message && <p className={panel.error}>{message}</p>}
+          <div role="tabpanel" aria-label={t.editor.tabs.notes}>
+            <p className={panel.hint}>{t.editor.noteHint}</p>
+            {message && <p className={panel.error}>{messageText(message)}</p>}
             <QuestNotes quest={quest} selected={selectedNote} onSelect={setSelectedNote} onChange={change} />
           </div>
         )}
 
         {tab === 'check' && (
-          <div role="tabpanel" aria-label="Check">
+          <div role="tabpanel" aria-label={t.editor.tabs.check}>
             {problems.length === 0 ? (
-              <p className={panel.done}>Ready to play</p>
+              <p className={panel.done}>{t.common.readyToPlay}</p>
             ) : (
               <>
-                <p>To fix before the quest can be played:</p>
+                <p>{t.editor.toFix}</p>
                 <ul className={panel.hint}>
-                  {problems.map((p) => (
-                    <li key={p}>{p}</li>
+                  {problems.map((p, i) => (
+                    <li key={i}>{say(t, p)}</li>
                   ))}
                 </ul>
               </>
@@ -268,38 +251,39 @@ function RoomTreasure({
   onAdd: (description: string, gold: number | undefined) => boolean
   onRemove: (id: string) => void
 }) {
+  const t = useT()
   const [description, setDescription] = useState('')
   const [gold, setGold] = useState('')
   const treasures = quest.treasures.filter((t) => t.room === room)
   const first = board.areas.get(room)!.squares[0]
   return (
     <div className={panel.subgroup}>
-      <h3>Room at {squareLabel(first)}</h3>
+      <h3>{t.editor.roomAt(squareLabel(first))}</h3>
       <input
         className={panel.input}
         type="text"
-        aria-label="Room name"
-        placeholder="Name on the map (optional)"
+        aria-label={t.editor.roomName}
+        placeholder={t.editor.roomNamePlaceholder}
         value={quest.roomNames?.[room] ?? ''}
         onChange={(e) => onRename(e.target.value)}
       />
-      <h3>Treasure</h3>
-      {treasures.length === 0 && <p className={panel.hint}>None: a search draws from the treasure deck.</p>}
-      {treasures.map((t) => (
-        <div key={t.id} className={panel.row}>
+      <h3>{t.editor.treasure}</h3>
+      {treasures.length === 0 && <p className={panel.hint}>{t.editor.noTreasure}</p>}
+      {treasures.map((treasure) => (
+        <div key={treasure.id} className={panel.row}>
           <span>
-            {t.description}
-            {t.gold ? ` (${t.gold} gold)` : ''}
+            {treasure.description}
+            {treasure.gold ? ` (${t.common.gold(treasure.gold)})` : ''}
           </span>
-          <button type="button" onClick={() => onRemove(t.id)}>
-            Remove
+          <button type="button" onClick={() => onRemove(treasure.id)}>
+            {t.editor.remove}
           </button>
         </div>
       ))}
       <input
         className={panel.input}
         type="text"
-        placeholder="Description"
+        placeholder={t.editor.description}
         value={description}
         onChange={(e) => setDescription(e.target.value)}
       />
@@ -307,7 +291,7 @@ function RoomTreasure({
         className={panel.input}
         type="number"
         min={0}
-        placeholder="Gold (optional)"
+        placeholder={t.editor.goldOptional}
         value={gold}
         onChange={(e) => setGold(e.target.value)}
       />
@@ -319,7 +303,7 @@ function RoomTreasure({
           setGold('')
         }}
       >
-        Add treasure
+        {t.editor.addTreasure}
       </button>
     </div>
   )

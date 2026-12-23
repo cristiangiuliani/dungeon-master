@@ -4,6 +4,7 @@
   "quest": {
     "id": "dd06330b-1360-4202-bdd4-09bc28fb123d",
     "title": "The Drowned Chapel",
+    "language": "en",
     "stairs": {
       "x": 12,
       "y": 15
@@ -315,6 +316,7 @@
     },
     "draft": {
       "title": "The Drowned Chapel",
+      "language": "en",
       "start": "corridor",
       "wanderingMonster": "zombie",
       "objective": {

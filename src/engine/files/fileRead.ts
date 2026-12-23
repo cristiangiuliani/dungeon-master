@@ -1,4 +1,5 @@
 import type { Coord } from '../board/coords'
+import { type FileKind, type Message, msg } from '../messages'
 
 // Reading files made by the app (quests, heroes, saved games). They come from outside, so every
 // field is checked and only the known ones are kept.
@@ -18,24 +19,24 @@ export function readFile(
   text: string,
   format: string,
   version: number,
-  what: string,
-): { readonly ok: true; readonly data: Record<string, unknown> } | { readonly ok: false; readonly reason: string } {
+  what: FileKind,
+): { readonly ok: true; readonly data: Record<string, unknown> } | { readonly ok: false; readonly reason: Message } {
   let data: unknown
   try {
     data = JSON.parse(text)
   } catch {
-    return { ok: false, reason: `The file is not a ${what} file` }
+    return { ok: false, reason: msg('notAFile', { what }) }
   }
-  if (!isRecord(data) || data.format !== format) return { ok: false, reason: `The file is not a ${what} file` }
+  if (!isRecord(data) || data.format !== format) return { ok: false, reason: msg('notAFile', { what }) }
   if (typeof data.version !== 'number' || data.version > version) {
-    return { ok: false, reason: `The ${what} was saved by a newer version of the app` }
+    return { ok: false, reason: msg('newerVersion', { what }) }
   }
   return { ok: true, data }
 }
 
 /** The refusal for a file whose content does not read. */
-export function damaged(e: unknown, what: string): { readonly ok: false; readonly reason: string } {
-  return { ok: false, reason: e instanceof FileError ? `The ${what} file is damaged: ${e.message}` : `The ${what} file is damaged` }
+export function damaged(e: unknown, what: FileKind): { readonly ok: false; readonly reason: Message } {
+  return { ok: false, reason: msg('damagedFile', e instanceof FileError ? { what, detail: e.message } : { what }) }
 }
 
 export const optBool = (v: unknown, what: string): true | undefined => {

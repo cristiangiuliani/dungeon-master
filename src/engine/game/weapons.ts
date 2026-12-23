@@ -1,6 +1,6 @@
 import { isAdjacent } from '../board/coords'
 import { dropOnSquare, withoutOne } from './potions'
-import { type ActionResult, fail, succeed } from './result'
+import { type ActionResult, fail, failWith, succeed } from './result'
 import { canUseWeapon, heroClassStats, weaponNamed, type WeaponStats } from '../rules'
 import { inLineOfFire } from './spells'
 import {
@@ -89,12 +89,12 @@ export function attackOptions(state: GameState): AttackOption[] {
  */
 export function attack(state: GameState, monsterId: string, damage: number, weapon: string | undefined): ActionResult {
   const error = attackError(state)
-  if (error) return fail(error)
+  if (error) return failWith(error)
   const options = attackOptions(state).filter((o) => o.monsterId === monsterId)
-  if (options.length === 0) return fail('The hero cannot attack this monster')
+  if (options.length === 0) return fail('cannotAttackMonster')
   const option = options.find((o) => o.weapon === weapon)
-  if (!option) return fail(weapon ? 'The hero cannot attack this monster with this weapon' : 'Choose the weapon to attack with')
-  if (!Number.isInteger(damage) || damage < 0) return fail('Damage must be zero or a positive whole number')
+  if (!option) return fail(weapon ? 'cannotAttackWithWeapon' : 'chooseWeapon')
+  if (!Number.isInteger(damage) || damage < 0) return fail('damageWhole')
 
   const monster = state.monsters.find((m) => m.id === monsterId)!
   const hero = activeHero(state)

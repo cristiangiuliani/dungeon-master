@@ -1,3 +1,4 @@
+import { msg } from '../../engine/messages'
 import { describe, expect, it } from 'vitest'
 import type { GameAction } from '../../engine/game/game'
 import { play, setupWith, steps } from '../../engine/testUtils'
@@ -79,13 +80,13 @@ describe('attack from the monster popup', () => {
   })
 
   it('says why there is none out of reach, or after the action', () => {
-    expect(attackPreview(play(setupWith({ monsters: [{ id: 'm', type: 'orc', at: { x: 5, y: 0 } }] }), []), 'm').error).toMatch(/cannot reach/)
+    expect(attackPreview(play(setupWith({ monsters: [{ id: 'm', type: 'orc', at: { x: 5, y: 0 } }] }), []), 'm').error).toBe('unreachable')
     const acted = play(setupWith({ monsters: [{ id: 'm', type: 'ogre', at: { x: 2, y: 0 } }] }), [
       ...move(5, [1, 0]),
       { type: 'endMovement' },
       { type: 'attack', monsterId: 'm', damage: 1 },
     ])
-    expect(attackPreview(acted, 'm').error).toMatch(/already acted/)
+    expect(attackPreview(acted, 'm').error).toEqual(msg('alreadyActed'))
   })
 })
 

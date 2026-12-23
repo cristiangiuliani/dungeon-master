@@ -1,6 +1,7 @@
 import { type Board, parseBoard } from '../board/board'
 import { coord, damaged, FileError, fileSlug, int, isRecord, list, optBool, optStr, readFile, record, str, withOptional } from './fileRead'
 import { type GameAction, type GameSetup, type Phase, replay } from '../game/game'
+import { english, type Message, msg } from '../messages'
 import { partyError } from '../party'
 import { readQuest } from './questFile'
 import { validateQuest } from '../quest/questValidation'
@@ -44,7 +45,7 @@ export const gameFileName = (setup: GameSetup, createdAt: number) =>
 
 export type GameFileResult =
   | { readonly ok: true; readonly game: GameFileContent; readonly summary: { readonly round: number; readonly phase: Phase } }
-  | { readonly ok: false; readonly reason: string }
+  | { readonly ok: false; readonly reason: Message }
 
 /** What the app plays on: a game file must use this board and only furniture the app can draw. */
 export interface GameFileExpectations {
@@ -69,16 +70,16 @@ export function parseGameFile(text: string, expected: GameFileExpectations): Gam
   }
   const { setup } = game
   if (setup.board.areaIds.map((row) => row.join('')).join('\n') !== expected.board.areaIds.map((row) => row.join('')).join('\n')) {
-    return { ok: false, reason: 'The saved game was played on a board this app does not have' }
+    return { ok: false, reason: msg('gameOtherBoard') }
   }
   const types = { monsters: setup.rules.monsters, traps: setup.rules.traps, furniture: expected.furniture }
   const problem = validateQuest(setup.board, types, setup.quest)[0] ?? partyError(setup.quest, setup.heroes, setup.rules, { allowDuplicateClasses: true })
-  if (problem) return { ok: false, reason: `The saved game file is damaged: ${problem}` }
+  if (problem) return { ok: false, reason: msg('damagedFile', { what: 'saved game', detail: english(problem) }) }
   try {
     const { state } = replay(game.setup, game.log)
     return { ok: true, game, summary: { round: state.round, phase: state.phase } }
   } catch {
-    return { ok: false, reason: 'The saved game cannot be resumed by this version of the app' }
+    return { ok: false, reason: msg('gameCannotResume') }
   }
 }
 

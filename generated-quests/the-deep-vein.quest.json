@@ -4,6 +4,7 @@
   "quest": {
     "id": "07370fe0-9f2c-4f58-8c1d-d9a09a3628c2",
     "title": "The Deep Vein",
+    "language": "en",
     "stairs": {
       "x": 12,
       "y": 12
@@ -308,6 +309,7 @@
     "rewardGold": 100,
     "draft": {
       "title": "The Deep Vein",
+      "language": "en",
       "start": "corridor",
       "wanderingMonster": "orc",
       "objective": {

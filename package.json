@@ -12,6 +12,7 @@
     "test:watch": "vitest",
     "preview": "vite preview",
     "quest:compile": "node scripts/compile-draft.mjs",
+    "i18n": "node scripts/i18n.mjs",
     "worker:dev": "npx --yes wrangler@4.176.0 dev --config worker/wrangler.toml",
     "worker:deploy": "npx --yes wrangler@4.176.0 deploy --config worker/wrangler.toml",
     "check": "bash scripts/check.sh"

@@ -1,3 +1,4 @@
+import { english } from '../messages'
 import { describe, expect, it } from 'vitest'
 import {
   applyAction,
@@ -29,7 +30,7 @@ const intoRoomA: GameAction[] = [
 
 function apply(state: GameState, action: GameAction) {
   const result = applyAction(state, action)
-  if (!result.ok) throw new Error(result.reason)
+  if (!result.ok) throw new Error(english(result.reason))
   return result
 }
 
@@ -41,12 +42,12 @@ const withItems = (state: GameState, items: string[]): GameState => ({
 describe('search rules', () => {
   it('searching for traps needs no monster in sight', () => {
     const state = play(setupWith({ monsters: [{ id: 'm', type: 'orc', at: { x: 5, y: 0 } }] }), [])
-    expect(trapSearchError(state)).toMatch(/monster is in sight/)
+    expect(english(trapSearchError(state))).toMatch(/monster is in sight/)
   })
 
   it('searching for treasure needs no monster in the room', () => {
     const inRoomWithOrc = play(setupWith({ doors: [roomDoor], monsters: [{ id: 'm', type: 'orc', at: { x: 3, y: 3 } }] }), intoRoomA)
-    expect(treasureSearchError(inRoomWithOrc)).toMatch(/monster is in the room/)
+    expect(english(treasureSearchError(inRoomWithOrc))).toMatch(/monster is in the room/)
   })
 
   it('a monster in sight outside the room does not stop a treasure search', () => {
@@ -59,19 +60,19 @@ describe('search rules', () => {
       { type: 'endMovement' },
     ])
     expect(state.revealedMonsters.has('m')).toBe(true)
-    expect(treasureSearchError(state)).toBeNull()
+    expect(english(treasureSearchError(state))).toBeNull()
   })
 
   it('treasure can only be searched for in rooms', () => {
-    expect(treasureSearchError(play(setupWith(), []))).toMatch(/only be searched for in rooms/)
+    expect(english(treasureSearchError(play(setupWith(), [])))).toMatch(/only be searched for in rooms/)
   })
 
   it('a hero in a pit cannot search for treasure or secret doors, only for traps', () => {
     const setup = setupWith({ doors: [roomDoor], traps: [{ id: 'pit', type: 'pit', at: { x: 2, y: 2 } }] })
     const inPit = play(setup, [...intoRoomA.slice(0, -1), { type: 'resolveTrap', damage: 1 }])
-    expect(treasureSearchError(inPit)).toMatch(/in a pit/)
-    expect(secretDoorSearchError(inPit)).toMatch(/in a pit/)
-    expect(trapSearchError(inPit)).toBeNull()
+    expect(english(treasureSearchError(inPit))).toMatch(/in a pit/)
+    expect(english(secretDoorSearchError(inPit))).toMatch(/in a pit/)
+    expect(english(trapSearchError(inPit))).toBeNull()
 
     const out = play(setup, [
       ...intoRoomA.slice(0, -1),
@@ -80,8 +81,8 @@ describe('search rules', () => {
       ...steps([3, 2]),
       { type: 'endMovement' },
     ])
-    expect(treasureSearchError(out)).toBeNull()
-    expect(secretDoorSearchError(out)).toBeNull()
+    expect(english(treasureSearchError(out))).toBeNull()
+    expect(english(secretDoorSearchError(out))).toBeNull()
   })
 
   it('searching is the action of the turn', () => {
@@ -106,7 +107,7 @@ describe('treasure search', () => {
   it('each hero searches a room for treasure only once', () => {
     const state = play(setupWith(treasureQuest), [...intoRoomA, { type: 'searchTreasure' }, { type: 'endTurn' }])
     expect(state.round).toBe(2)
-    expect(treasureSearchError(state)).toMatch(/already searched this room/)
+    expect(english(treasureSearchError(state))).toMatch(/already searched this room/)
   })
 
   it('without a quest treasure, players draw a card and enter it', () => {
@@ -171,7 +172,7 @@ describe('hearth and cupboard', () => {
     expect(events).toContainEqual({ type: 'hearthHealed', heroId: 'h1' })
     expect(state.heroes[0].body).toBe(3)
     expect(state.heroTurn.acted).toBe(true)
-    expect(treasureSearchError(state)).not.toBeNull()
+    expect(english(treasureSearchError(state))).not.toBeNull()
   })
 
   it('the hearth is not offered when no card would be drawn', () => {
@@ -226,10 +227,10 @@ describe('trap and secret door search', () => {
 
   it('each hero searches an area once for traps and once for secret doors', () => {
     const searched = play(setupWith(), [{ type: 'searchTraps' }, { type: 'endTurn' }])
-    expect(trapSearchError(searched)).toMatch(/already searched here for traps/)
-    expect(secretDoorSearchError(searched)).toBeNull()
+    expect(english(trapSearchError(searched))).toMatch(/already searched here for traps/)
+    expect(english(secretDoorSearchError(searched))).toBeNull()
     const both = play(setupWith(), [{ type: 'searchTraps' }, { type: 'endTurn' }, { type: 'searchSecretDoors' }, { type: 'endTurn' }])
-    expect(secretDoorSearchError(both)).toMatch(/already searched here for secret doors/)
+    expect(english(secretDoorSearchError(both))).toMatch(/already searched here for secret doors/)
   })
 
   it('a trap found in a piece of furniture still springs on a treasure search until it is disarmed', () => {
@@ -265,7 +266,7 @@ describe('trap and secret door search', () => {
   it('a known trap still springs on a hero who steps on it', () => {
     const setup = setupWith({ traps: [{ id: 'pit', type: 'pit', at: { x: 1, y: 0 } }] })
     const state = play(setup, [{ type: 'searchTraps' }, { type: 'startMovement', points: 3 }])
-    expect(stepError(state, { x: 1, y: 0 })).toBeNull()
+    expect(english(stepError(state, { x: 1, y: 0 }))).toBeNull()
     const { events } = apply(state, { type: 'step', to: { x: 1, y: 0 } })
     expect(events).toContainEqual({ type: 'trapSprung', trapId: 'pit', heroId: 'h1' })
   })
@@ -320,7 +321,7 @@ describe('jumping traps', () => {
     const setup = setupWith({ traps: [{ id: 'pit', type: 'pit', at: { x: 2, y: 0 } }] }, 3)
     const firstInPit = play(setup, [{ type: 'startMovement', points: 3 }, ...steps([1, 0], [2, 0]), { type: 'resolveTrap', damage: 0 }])
     const moving = apply(firstInPit, { type: 'startMovement', points: 1 }).state
-    expect(stepError(moving, { x: 2, y: 0 })).toBeNull()
+    expect(english(stepError(moving, { x: 2, y: 0 }))).toBeNull()
     const all = play(setup, [
       { type: 'startMovement', points: 3 },
       ...steps([1, 0], [2, 0]),
@@ -433,7 +434,7 @@ describe('sprung traps', () => {
     const after = apply(sprung, { type: 'resolveTrap', damage: 1, moveTo: { x: 3, y: 0 } }).state
     expect(after.heroes[0].position).toEqual({ x: 3, y: 0 })
     const moving = apply(after, { type: 'startMovement', points: 2 }).state
-    expect(stepError(moving, { x: 2, y: 0 })).toMatch(/blocked/)
+    expect(english(stepError(moving, { x: 2, y: 0 }))).toMatch(/blocked/)
     expect(jumpOptions(moving)).toEqual([])
   })
 

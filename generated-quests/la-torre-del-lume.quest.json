@@ -4,6 +4,7 @@
   "quest": {
     "id": "7e0fd978-4d72-451b-b3e2-c150550f32c5",
     "title": "La torre del lume",
+    "language": "it",
     "stairs": {
       "x": 12,
       "y": 3
@@ -372,6 +373,7 @@
     "rewardGold": 100,
     "draft": {
       "title": "La torre del lume",
+      "language": "it",
       "start": "corridor",
       "wanderingMonster": "skeleton",
       "objective": {

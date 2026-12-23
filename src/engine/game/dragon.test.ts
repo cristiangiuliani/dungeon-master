@@ -1,3 +1,4 @@
+import { english } from '../messages'
 import { describe, expect, it } from 'vitest'
 import { applyAction, attackOptions, createGame, type GameAction, monsterAt } from './game'
 import type { QuestMonster } from '../quest/quest'
@@ -40,7 +41,7 @@ describe('the dragon', () => {
     const { state } = createGame(setup)
     const planned = (s: typeof state) => {
       const result = applyAction(s, endTurn)
-      if (!result.ok) throw new Error(result.reason)
+      if (!result.ok) throw new Error(english(result.reason))
       return result.state.monsterPlan!
     }
     const dice = planned(state).attackDice

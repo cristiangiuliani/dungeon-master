@@ -1,3 +1,4 @@
+import { heroName, useT } from '../../i18n/i18n'
 import { activeHero, disarmMethod, type GameAction, type GameState, validSteps } from '../../engine/game/game'
 import { sameSquare, squareLabel } from '../../engine/board/coords'
 import type { TrapOption } from './mapTaps'
@@ -15,6 +16,7 @@ export function KnownTrap({
   dispatch: (action: GameAction) => void
   onBack: () => void
 }) {
+  const t = useT()
   const { trap, jump, disarm } = option
   const method = disarmMethod(state)
   const at = trap.at
@@ -22,42 +24,39 @@ export function KnownTrap({
     <>
       {jump && (
         <>
-          <p>
-            Jump to {squareLabel(jump.landing)}: 2 movement points, roll one combat die. On a skull the hero lands on the trap.
-          </p>
+          <p>{t.trap.jumpTo(squareLabel(jump.landing))}</p>
           <div className={styles.row}>
             <button type="button" className={styles.primary} onClick={() => dispatch({ type: 'jump', over: jump.over, success: true })}>
-              Jumped
+              {t.trap.jumped}
             </button>
             <button type="button" onClick={() => dispatch({ type: 'jump', over: jump.over, success: false })}>
-              Skull
+              {t.trap.skull}
             </button>
           </div>
         </>
       )}
       {at && validSteps(state).some((c) => sameSquare(c, at)) && (
         <button type="button" onClick={() => dispatch({ type: 'step', to: at })}>
-          Step on it
+          {t.trap.stepOn}
         </button>
       )}
       {disarm && (
         <>
           <p>
-            {at ? `The ${activeHero(state).name} moves onto it and rolls one combat die.` : 'Roll one combat die.'}{' '}
-            {method === 'dwarf' ? 'It fails only on a black shield.' : 'It fails on a skull.'}
+            {at ? t.trap.movesOnto(heroName(t, activeHero(state).name)) : t.trap.rollDie} {method === 'dwarf' ? t.trap.failsOnShield : t.trap.failsOnSkull}
           </p>
           <div className={styles.row}>
             <button type="button" className={styles.primary} onClick={() => dispatch({ type: 'disarmTrap', trapId: trap.id, success: true })}>
-              Disarmed
+              {t.trap.disarmed}
             </button>
             <button type="button" onClick={() => dispatch({ type: 'disarmTrap', trapId: trap.id, success: false })}>
-              {method === 'dwarf' ? 'Failed (black shield)' : 'Failed (skull)'}
+              {method === 'dwarf' ? t.trap.failedShield : t.trap.failedSkull}
             </button>
           </div>
         </>
       )}
       <button type="button" onClick={onBack}>
-        Back
+        {t.game.back}
       </button>
     </>
   )

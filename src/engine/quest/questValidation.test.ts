@@ -1,3 +1,4 @@
+import { english } from '../messages'
 import { describe, expect, it } from 'vitest'
 import { STANDARD_BOARD } from '../../data/board'
 import { QUEST_TYPES } from '../../data/rules'
@@ -6,7 +7,7 @@ import { squareLabel } from '../board/coords'
 import type { Quest } from './quest'
 import { validateQuest } from './questValidation'
 
-const problems = (change: Partial<Quest>) => validateQuest(STANDARD_BOARD, QUEST_TYPES, { ...SAMPLE_QUEST, ...change })
+const problems = (change: Partial<Quest>) => validateQuest(STANDARD_BOARD, QUEST_TYPES, { ...SAMPLE_QUEST, ...change }).map(english)
 const [goblin, orc] = SAMPLE_QUEST.monsters
 
 describe('quest validation of imported files', () => {

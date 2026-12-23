@@ -1,4 +1,6 @@
-import { MONSTER_TYPES, monsterType } from '../../data/rules'
+import { MONSTER_TYPES } from '../../data/rules'
+import { isLanguageCode, LANGUAGES } from '../../engine/quest/languages'
+import { monsterName, useT } from '../../i18n/i18n'
 import { squareLabel } from '../../engine/board/coords'
 import type { NoteTrigger, ObjectiveGoal, Quest } from '../../engine/quest/quest'
 import { removeNote, setObjective, updateNote } from '../../engine/quest/questEdit'
@@ -20,15 +22,34 @@ function parseGoal(value: string): ObjectiveGoal {
 
 /** Title, short description, introduction, general notes, objective, reward and wandering monster of a quest. */
 export function QuestTexts({ quest, onChange }: { quest: Quest; onChange: OnChange }) {
+  const t = useT()
   const objective = quest.objective ?? { text: '', goal: { kind: 'other' } as const }
   return (
     <div className={panel.column}>
       <label className={`${panel.meta} ${styles.field}`}>
-        Title
+        {t.editor.title}
         <input className={panel.input} type="text" value={quest.title} onChange={(e) => onChange({ ...quest, title: e.target.value }, false)} />
       </label>
       <label className={`${panel.meta} ${styles.field}`}>
-        Short description, shown when choosing a quest
+        {t.editor.language}
+        <select
+          className={panel.input}
+          value={quest.language ?? ''}
+          onChange={(e) => {
+            const { language: _, ...rest } = quest
+            onChange(isLanguageCode(e.target.value) ? { ...rest, language: e.target.value } : rest, true)
+          }}
+        >
+          <option value="">{t.editor.noLanguage}</option>
+          {LANGUAGES.map((l) => (
+            <option key={l.code} value={l.code}>
+              {l.name}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className={`${panel.meta} ${styles.field}`}>
+        {t.editor.shortDescription}
         <textarea
           className={panel.input}
           rows={4}
@@ -38,7 +59,7 @@ export function QuestTexts({ quest, onChange }: { quest: Quest; onChange: OnChan
         />
       </label>
       <label className={`${panel.meta} ${styles.field}`}>
-        Introduction, read aloud at the start
+        {t.editor.introduction}
         <textarea
           className={panel.input}
           rows={9}
@@ -47,7 +68,7 @@ export function QuestTexts({ quest, onChange }: { quest: Quest; onChange: OnChan
         />
       </label>
       <label className={`${panel.meta} ${styles.field}`}>
-        General notes: gifts and special rules of the whole quest
+        {t.editor.generalNotes}
         <textarea
           className={panel.input}
           rows={3}
@@ -56,7 +77,7 @@ export function QuestTexts({ quest, onChange }: { quest: Quest; onChange: OnChan
         />
       </label>
       <label className={`${panel.meta} ${styles.field}`}>
-        Objective
+        {t.editor.objective}
         <input
           className={panel.input}
           type="text"
@@ -65,27 +86,27 @@ export function QuestTexts({ quest, onChange }: { quest: Quest; onChange: OnChan
         />
       </label>
       <label className={`${panel.meta} ${styles.field}`}>
-        Achieved when{' '}
+        {t.editor.achievedWhen}{' '}
         <select
           className={panel.input}
           value={goalValue(objective.goal)}
           onChange={(e) => onChange(setObjective(quest, { ...objective, goal: parseGoal(e.target.value) }), true)}
         >
-          <option value="other">the players say so</option>
-          {quest.treasures.map((t) => (
-            <option key={t.id} value={`treasure:${t.id}`}>
-              the treasure is found: {t.description}
+          <option value="other">{t.editor.playersSay}</option>
+          {quest.treasures.map((treasure) => (
+            <option key={treasure.id} value={`treasure:${treasure.id}`}>
+              {t.editor.treasureFound(treasure.description)}
             </option>
           ))}
           {quest.monsters.map((m) => (
             <option key={m.id} value={`monster:${m.id}`}>
-              the monster is killed: {monsterType(m.type).name} on {squareLabel(m.at)}
+              {t.editor.monsterKilled(monsterName(t, m.type), squareLabel(m.at))}
             </option>
           ))}
         </select>
       </label>
       <label className={`${panel.meta} ${styles.field}`}>
-        Reward gold, split among the survivors{' '}
+        {t.editor.reward}{' '}
         <input
           className={panel.input}
           type="number"
@@ -98,11 +119,11 @@ export function QuestTexts({ quest, onChange }: { quest: Quest; onChange: OnChan
         />
       </label>
       <label className={`${panel.meta} ${styles.field}`}>
-        Wandering monster, when the treasure card calls it
+        {t.editor.wandering}
         <select className={panel.input} value={quest.wanderingMonster} onChange={(e) => onChange({ ...quest, wanderingMonster: e.target.value }, true)}>
           {MONSTER_TYPES.filter((m) => m.size !== 2 || m.id === quest.wanderingMonster).map((m) => (
             <option key={m.id} value={m.id}>
-              {m.name}
+              {monsterName(t, m.id)}
             </option>
           ))}
         </select>
@@ -111,12 +132,7 @@ export function QuestTexts({ quest, onChange }: { quest: Quest; onChange: OnChan
   )
 }
 
-const TRIGGERS: readonly { id: NoteTrigger; label: string }[] = [
-  { id: 'seen', label: 'one of its squares is seen (a room: when revealed)' },
-  { id: 'stepped', label: 'a hero steps on one of its squares' },
-  { id: 'doorOpened', label: 'a door next to one of its squares is opened' },
-  { id: 'manual', label: 'the players open it from the list' },
-]
+const TRIGGERS: readonly NoteTrigger[] = ['seen', 'stepped', 'doorOpened', 'manual']
 
 /** The lettered notes: the selected one is edited here, the others can be picked. */
 export function QuestNotes({
@@ -130,8 +146,9 @@ export function QuestNotes({
   onSelect: (id: string | null) => void
   onChange: OnChange
 }) {
+  const t = useT()
   const notes = quest.notes ?? []
-  if (notes.length === 0) return <p className={panel.hint}>No notes yet.</p>
+  if (notes.length === 0) return <p className={panel.hint}>{t.editor.noNotes}</p>
   return (
     <div className={panel.column}>
       {notes.map((note) => {
@@ -145,15 +162,15 @@ export function QuestNotes({
             {isSelected ? (
               <>
                 <label className={`${panel.meta} ${styles.field}`}>
-                  Shown when
+                  {t.editor.shownWhen}
                   <select
                     className={panel.input}
                     value={note.shownWhen}
                     onChange={(e) => onChange(updateNote(quest, note.id, { shownWhen: e.target.value as NoteTrigger }), true)}
                   >
-                    {TRIGGERS.map((t) => (
-                      <option key={t.id} value={t.id}>
-                        {t.label}
+                    {TRIGGERS.map((trigger) => (
+                      <option key={trigger} value={trigger}>
+                        {t.editor.triggers[trigger]}
                       </option>
                     ))}
                   </select>
@@ -161,14 +178,14 @@ export function QuestNotes({
                 <textarea
                   className={`${panel.input} ${styles.noteText}`}
                   rows={3}
-                  aria-label={`Note ${note.letter}`}
-                  placeholder="What happens here; text in quotation marks is read aloud"
+                  aria-label={t.editor.note(note.letter)}
+                  placeholder={t.editor.notePlaceholder}
                   value={note.text}
                   onChange={(e) => onChange(updateNote(quest, note.id, { text: e.target.value }), false)}
                 />
                 <div className={panel.row}>
                   <button type="button" onClick={() => onSelect(null)}>
-                    Done
+                    {t.common.done}
                   </button>
                   <button
                     type="button"
@@ -177,13 +194,13 @@ export function QuestNotes({
                       onChange(removeNote(quest, note.id), true)
                     }}
                   >
-                    Delete
+                    {t.common.delete}
                   </button>
                 </div>
               </>
             ) : (
               <button type="button" className={panel.meta} onClick={() => onSelect(note.id)}>
-                {note.text.trim() === '' ? 'No text yet: tap to write it' : note.text}
+                {note.text.trim() === '' ? t.editor.noText : note.text}
               </button>
             )}
           </div>

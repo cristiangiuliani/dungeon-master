@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useT } from '../../i18n/i18n'
 import styles from './Menu.module.css'
 
 export interface MoreAction {
@@ -10,6 +11,7 @@ export interface MoreAction {
 
 /** The "⋯" button of a row, and the less used actions it opens under the row (which must wrap). */
 export function MoreActions({ of, actions }: { of: string; actions: readonly MoreAction[] }) {
+  const t = useT()
   const [open, setOpen] = useState(false)
   const [asking, setAsking] = useState<MoreAction | null>(null)
   const close = () => {
@@ -22,7 +24,7 @@ export function MoreActions({ of, actions }: { of: string; actions: readonly Mor
   }
   return (
     <>
-      <button type="button" className={styles.small} aria-expanded={open} aria-label={`More for ${of}`} onClick={() => (open ? close() : setOpen(true))}>
+      <button type="button" className={styles.small} aria-expanded={open} aria-label={t.common.more(of)} onClick={() => (open ? close() : setOpen(true))}>
         ⋯
       </button>
       {open && (
@@ -34,7 +36,7 @@ export function MoreActions({ of, actions }: { of: string; actions: readonly Mor
                 {asking.name}
               </button>
               <button type="button" onClick={() => setAsking(null)}>
-                Keep
+                {t.common.keep}
               </button>
             </>
           ) : (

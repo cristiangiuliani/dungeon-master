@@ -7,6 +7,7 @@ import { AI_PROXY_URL } from '../../ai/generateDraft'
 import { copyText } from './files'
 import { GenerateQuest } from './GenerateQuest'
 import styles from './Menu.module.css'
+import { useT } from '../../i18n/i18n'
 
 export type DraftSaveResult = { readonly ok: true; readonly title: string } | { readonly ok: false; readonly errors: readonly string[] }
 
@@ -18,15 +19,17 @@ const PROMPT = draftPrompt({ board: STANDARD_BOARD, monsters: MONSTER_TYPES, tra
  * back; errors can be copied back to the chat until the draft works.
  */
 export function AiQuest({ onDraft }: { onDraft: (draft: QuestDraft) => Promise<DraftSaveResult> }) {
+  const t = useT()
   const [answer, setAnswer] = useState('')
   const [errors, setErrors] = useState<readonly string[]>([])
   const [message, setMessage] = useState<string | null>(null)
   const [showPrompt, setShowPrompt] = useState(false)
 
-  const copy = async (text: string, what: string) => {
+  const copy = async (text: string, what: 'prompt' | 'errors') => {
     const copied = await copyText(text)
-    setMessage(copied ? `${what} copied: paste it into the chat.` : `Could not copy ${what.toLowerCase()}: select the text below and copy it.`)
-    if (!copied && text === PROMPT) setShowPrompt(true)
+    const prompt = what === 'prompt'
+    setMessage(copied ? (prompt ? t.ai.promptCopied : t.ai.errorsCopied) : prompt ? t.ai.promptNotCopied : t.ai.errorsNotCopied)
+    if (!copied && prompt) setShowPrompt(true)
   }
 
   const create = async () => {
@@ -39,7 +42,7 @@ export function AiQuest({ onDraft }: { onDraft: (draft: QuestDraft) => Promise<D
     }
     setErrors([])
     setAnswer('')
-    setMessage(`Created "${result.title}" among your quests: ready to play, open it in the editor only if you want to see the map.`)
+    setMessage(t.ai.created(result.title))
   }
 
   // One main button per screen: with the proxy, Generate is the main one.
@@ -48,34 +51,34 @@ export function AiQuest({ onDraft }: { onDraft: (draft: QuestDraft) => Promise<D
   return (
     <>
       {AI_PROXY_URL && <GenerateQuest url={AI_PROXY_URL} onDraft={onDraft} />}
-      {AI_PROXY_URL && <h2 className={styles.subheading}>Or use any AI chat</h2>}
-      <p className={styles.hint}>Any AI chat can write a quest: the app gives it the instructions, then places everything on the board.</p>
+      {AI_PROXY_URL && <h2 className={styles.subheading}>{t.ai.orAnyChat}</h2>}
+      <p className={styles.hint}>{t.ai.anyChatHint}</p>
       <section className={styles.section}>
-        <h2 className={styles.stepTitle}>1. Copy the prompt</h2>
-        <p className={styles.hint}>Paste it into the chat and answer its questions.</p>
+        <h2 className={styles.stepTitle}>{t.ai.step1}</h2>
+        <p className={styles.hint}>{t.ai.step1Hint}</p>
         <div className={styles.row}>
-          <button type="button" className={main} onClick={() => copy(PROMPT, 'Prompt')}>
-            Copy AI prompt
+          <button type="button" className={main} onClick={() => copy(PROMPT, 'prompt')}>
+            {t.ai.copyPrompt}
           </button>
           <button type="button" onClick={() => setShowPrompt(!showPrompt)}>
-            {showPrompt ? 'Hide prompt' : 'Show prompt'}
+            {showPrompt ? t.ai.hidePrompt : t.ai.showPrompt}
           </button>
         </div>
-        {showPrompt && <textarea readOnly value={PROMPT} aria-label="AI prompt" onFocus={(e) => e.target.select()} />}
+        {showPrompt && <textarea readOnly value={PROMPT} aria-label={t.ai.promptLabel} onFocus={(e) => e.target.select()} />}
       </section>
       <section className={styles.section}>
-        <h2 className={styles.stepTitle}>2. Paste the answer</h2>
-        <textarea value={answer} placeholder="Paste the AI's answer here" aria-label="AI answer" onChange={(e) => setAnswer(e.target.value)} />
+        <h2 className={styles.stepTitle}>{t.ai.step2}</h2>
+        <textarea value={answer} placeholder={t.ai.answerPlaceholder} aria-label={t.ai.answerLabel} onChange={(e) => setAnswer(e.target.value)} />
       </section>
       <section className={styles.section}>
-        <h2 className={styles.stepTitle}>3. Create the quest</h2>
+        <h2 className={styles.stepTitle}>{t.ai.step3}</h2>
         <div className={styles.row}>
           <button type="button" className={main} disabled={answer.trim() === ''} onClick={create}>
-            Create quest
+            {t.ai.createQuest}
           </button>
           {errors.length > 0 && (
-            <button type="button" onClick={() => copy(draftErrorsMessage(errors), 'Errors')}>
-              Copy errors for the AI
+            <button type="button" onClick={() => copy(draftErrorsMessage(errors), 'errors')}>
+              {t.ai.copyErrors}
             </button>
           )}
         </div>
@@ -84,8 +87,9 @@ export function AiQuest({ onDraft }: { onDraft: (draft: QuestDraft) => Promise<D
             {message}
           </p>
         )}
+        {errors.length > 0 && <p className={styles.hint}>{t.ai.draftErrorsHint}</p>}
         {errors.length > 0 && (
-          <ul className={styles.error}>
+          <ul className={styles.error} lang="en">
             {errors.map((e, i) => (
               <li key={i}>{e}</li>
             ))}

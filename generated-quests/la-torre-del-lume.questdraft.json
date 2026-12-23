@@ -3,6 +3,7 @@
   "version": 1,
   "draft": {
     "title": "La torre del lume",
+    "language": "it",
     "description": "Il faro della brughiera guidava a casa i viandanti. Ora chi segue la sua luce non torna più. Salite alla torre e fermate il suo guardiano.",
     "intro": "C'era un tempo in cui la brughiera non aveva strade, e la nebbia saliva ogni sera come un mare senza rive. Allora gli uomini innalzarono una torre, e sulla cima accesero un lume, perché chi si era perduto trovasse la via di casa. Per trent'anni lo custodì Aldemaro, e nessuno morì nella nebbia. Poi venne un inverno più lungo degli altri, e la luce cambiò colore. Brucia ancora, ogni notte, pallida come la luna sull'acqua, ma chi la segue non fa ritorno. Questa sera la nebbia è salita fino alle porte del villaggio, e il lume ha cominciato a chiamare. Andate voi, prima che qualcun altro risponda.",
     "start": "corridor",

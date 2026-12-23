@@ -1,5 +1,7 @@
+import type { Message } from '../messages'
 import { coord, damaged, FileError, fileSlug, int, isRecord, list, optCoord, optStr, readFile, record, str, withOptional } from './fileRead'
 import { readDraft } from '../quest/questDraft'
+import { languageOf } from '../quest/languages'
 import type {
   NoteTrigger,
   ObjectiveGoal,
@@ -24,7 +26,7 @@ export function questToFile(quest: Quest): string {
 /** A file name for the quest, from its title. */
 export const questFileName = (quest: Quest) => `${fileSlug(quest.title, 'quest')}.quest.json`
 
-export type QuestFileResult = { readonly ok: true; readonly quest: Quest } | { readonly ok: false; readonly reason: string }
+export type QuestFileResult = { readonly ok: true; readonly quest: Quest } | { readonly ok: false; readonly reason: Message }
 
 /**
  * Reads a quest file. The file comes from outside the app, so every field is checked and only the
@@ -131,6 +133,8 @@ export function readQuest(v: unknown): Quest {
     wanderingMonster: str(r.wanderingMonster, 'The wandering monster'),
   }
   return withOptional(base, {
+    // A language this version does not know is left out: the quest still plays, without its flag.
+    language: typeof r.language === 'string' ? languageOf(r.language) : undefined,
     description: optStr(r.description, 'The short description'),
     intro: optStr(r.intro, 'The introduction'),
     generalNotes: optStr(r.generalNotes, 'The general notes'),

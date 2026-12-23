@@ -1,7 +1,8 @@
+import { english } from '../messages'
 import { describe, expect, it } from 'vitest'
 import { applyAction, createGame, type GameAction, type GameState, leaveError, stepsLeft } from './game'
 import type { Quest, QuestNote } from '../quest/quest'
-import { play, setupWith, steps } from '../testUtils'
+import { play, setupWith, steps, inEnglish } from '../testUtils'
 
 const roomDoor = { id: 'door-a', a: { x: 2, y: 1 }, b: { x: 2, y: 2 } }
 const toDoor: GameAction[] = [{ type: 'startMovement', points: 4 }, ...steps([1, 0], [2, 0], [2, 1])]
@@ -9,7 +10,7 @@ const intoRoomA: GameAction[] = [...toDoor, { type: 'openDoor', doorId: 'door-a'
 
 function apply(state: GameState, action: GameAction) {
   const result = applyAction(state, action)
-  if (!result.ok) throw new Error(result.reason)
+  if (!result.ok) throw new Error(english(result.reason))
   return result
 }
 
@@ -65,7 +66,7 @@ describe('quest notes', () => {
     expect(start.notesRead.size).toBe(0)
     const { state, events } = apply(start, { type: 'readNote', noteId: 'd' })
     expect(events).toEqual([{ type: 'noteShown', noteId: 'd' }])
-    expect(applyAction(state, { type: 'readNote', noteId: 'd' }).ok).toBe(false)
+    expect(inEnglish(applyAction(state, { type: 'readNote', noteId: 'd' })).ok).toBe(false)
   })
 
   it('a quest saved with notes on a room, a door or squares is read in the current shape', () => {
@@ -110,7 +111,7 @@ describe('quest objective', () => {
     const other = setupWith({ objective: { text: 'Free the prisoner', goal: { kind: 'other' } } })
     expect(apply(createGame(other).state, { type: 'confirmObjective' }).state.objectiveDone).toBe(true)
     const treasure = setupWith({ objective: { text: 'Find it', goal: { kind: 'treasure', treasureId: 't' } } })
-    expect(applyAction(createGame(treasure).state, { type: 'confirmObjective' }).ok).toBe(false)
+    expect(inEnglish(applyAction(createGame(treasure).state, { type: 'confirmObjective' })).ok).toBe(false)
   })
 })
 
@@ -203,7 +204,7 @@ describe('end of quest', () => {
   it('a hero leaves through a separate exit only after the objective', () => {
     const quest = { ...other, exit: { x: 2, y: 0 } }
     const onExit = play(setupWith(quest), [{ type: 'startMovement', points: 2 }, ...steps([1, 0], [2, 0]), { type: 'endMovement' }])
-    expect(leaveError(onExit)).toBe('Achieve the objective before leaving through the exit')
+    expect(english(leaveError(onExit))).toBe('Achieve the objective before leaving through the exit')
     const { state } = apply(apply(onExit, { type: 'confirmObjective' }).state, { type: 'leaveDungeon' })
     expect(state.heroes[0].left).toBe('exit')
     expect(state.phase).toBe('victory')
@@ -211,16 +212,16 @@ describe('end of quest', () => {
 
   it('a hero cannot leave away from the stairs or in the middle of a movement', () => {
     const moving = play(setupWith(other), [{ type: 'startMovement', points: 3 }, ...steps([1, 0], [2, 0])])
-    expect(leaveError(moving)).toBe('Finish the movement first')
+    expect(english(leaveError(moving))).toBe('Finish the movement first')
     const away = apply(moving, { type: 'endMovement' }).state
-    expect(leaveError(away)).toBe('The hero must stand on the exit or the entrance')
+    expect(english(leaveError(away))).toBe('The hero must stand on the exit or the entrance')
   })
 
   it('a hero who left is off the board and nothing more can be done once the quest is over', () => {
     const left = play(setupWith(other, 2), [{ type: 'leaveDungeon' }])
     expect(left.heroes[0].left).toBe('entrance')
     const over = apply(left, { type: 'leaveDungeon' }).state
-    expect(applyAction(over, { type: 'endTurn' }).ok).toBe(false)
+    expect(inEnglish(applyAction(over, { type: 'endTurn' })).ok).toBe(false)
   })
 })
 
@@ -239,25 +240,25 @@ describe('entrance and exit doors', () => {
     expect(events[0]).toEqual({ type: 'heroEntered', heroId: 'h1', at: { x: 0, y: 1 } })
     expect(state.heroes[0]).toMatchObject({ position: { x: 0, y: 1 }, outside: false })
     expect(stepsLeft(state.movement!)).toBe(2)
-    expect(applyAction(state, { type: 'step', to: { x: 1, y: 1 } }).ok).toBe(true)
+    expect(inEnglish(applyAction(state, { type: 'step', to: { x: 1, y: 1 } })).ok).toBe(true)
   })
 
   it('a hero cannot come in onto a monster inside the entrance door, and needs 2 points to pass a teammate there', () => {
     const blocked = createGame(setupWith({ ...door, monsters: [{ id: 'orc', type: 'orc', at: { x: 0, y: 1 } }] })).state
-    expect(applyAction(blocked, { type: 'startMovement', points: 3 })).toEqual({
+    expect(inEnglish(applyAction(blocked, { type: 'startMovement', points: 3 }))).toEqual({
       ok: false,
       reason: 'A monster stands inside the entrance door: the hero cannot come in yet',
     })
     const teammateInside = play(setupWith(door, 2), [{ type: 'startMovement', points: 1 }, { type: 'endMovement' }, { type: 'endTurn' }])
-    expect(applyAction(teammateInside, { type: 'startMovement', points: 1 }).ok).toBe(false)
-    expect(applyAction(teammateInside, { type: 'startMovement', points: 2 }).ok).toBe(true)
+    expect(inEnglish(applyAction(teammateInside, { type: 'startMovement', points: 1 })).ok).toBe(false)
+    expect(inEnglish(applyAction(teammateInside, { type: 'startMovement', points: 2 })).ok).toBe(true)
   })
 
   it('a hero outside can only come in or wait', () => {
     const start = createGame(setupWith(door)).state
-    expect(applyAction(start, { type: 'searchTreasure' })).toEqual({ ok: false, reason: 'The hero must enter the dungeon first' })
-    expect(leaveError(start)).toBe('The hero has not entered the dungeon yet')
-    expect(applyAction(start, { type: 'endTurn' }).ok).toBe(true)
+    expect(inEnglish(applyAction(start, { type: 'searchTreasure' }))).toEqual({ ok: false, reason: 'The hero must enter the dungeon first' })
+    expect(english(leaveError(start))).toBe('The hero has not entered the dungeon yet')
+    expect(inEnglish(applyAction(start, { type: 'endTurn' })).ok).toBe(true)
   })
 
   it('the quest goes on while a hero still waits outside; a hero inside the door can retreat', () => {

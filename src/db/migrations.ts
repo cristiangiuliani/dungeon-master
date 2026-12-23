@@ -1,3 +1,4 @@
+import { english } from '../engine/messages'
 import { applyAction, createGame, fallingBlockExits, type GameAction, type GameSetup, type GameState } from '../engine/game/game'
 
 /**
@@ -19,7 +20,7 @@ export function upgradeLog(setup: GameSetup, log: readonly GameAction[]): GameAc
 
   const tryApply = (action: GameAction): string | null => {
     const result = applyAction(state, action)
-    if (!result.ok) return result.reason
+    if (!result.ok) return english(result.reason)
     state = result.state
     upgraded.push(action)
     return null

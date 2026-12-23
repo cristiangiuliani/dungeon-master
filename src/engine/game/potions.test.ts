@@ -1,3 +1,4 @@
+import { english } from '../messages'
 import { describe, expect, it } from 'vitest'
 import {
   applyAction,
@@ -18,7 +19,7 @@ const mage: HeroSetup = { id: 'mage', name: 'Mage', heroClass: 'mage', spellElem
 
 function apply(state: GameState, action: GameAction) {
   const result = applyAction(state, action)
-  if (!result.ok) throw new Error(result.reason)
+  if (!result.ok) throw new Error(english(result.reason))
   return result
 }
 

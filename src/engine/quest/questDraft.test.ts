@@ -1,3 +1,4 @@
+import { english } from '../messages'
 import { describe, expect, it } from 'vitest'
 import { STANDARD_BOARD } from '../../data/board'
 import { DEFAULT_RULES, FURNITURE_TYPES, QUEST_TYPES } from '../../data/rules'
@@ -61,7 +62,7 @@ const errorsOf = (draft: QuestDraft) => {
 describe('quest drafts', () => {
   it('a draft becomes a playable quest with everything in its room', () => {
     const quest = compiled(DRAFT)
-    expect(validateQuest(STANDARD_BOARD, QUEST_TYPES, quest)).toEqual([])
+    expect(validateQuest(STANDARD_BOARD, QUEST_TYPES, quest).map(english)).toEqual([])
     expect(quest.title).toBe('The Sunken Shrine')
     expect(quest.roomNames).toEqual({ F: 'Guard room' })
     expect(quest.monsters.map((m) => [m.type, areaIdAt(STANDARD_BOARD, m.at)])).toEqual([
@@ -175,6 +176,12 @@ describe('quest drafts', () => {
     expect(errors).toEqual(['The objective is a treasure: mark exactly one room treasure with "objective": true'])
   })
 
+  it('the language of the draft becomes the language of the quest, by its code', () => {
+    expect(compiled({ ...DRAFT, language: 'IT' }).language).toBe('it')
+    expect(compiled({ ...DRAFT, language: 'klingon' }).language).toBeUndefined()
+    expect(compiled(DRAFT).language).toBeUndefined()
+  })
+
   it('a draft file is read even when a chat model wraps it in text', () => {
     const text = `Here is your quest:\n\`\`\`json\n${draftToFile(DRAFT)}\n\`\`\`\nHave fun!`
     expect(parseQuestDraft(text)).toEqual({ ok: true, draft: DRAFT })
@@ -211,6 +218,12 @@ describe('shuffling a quest', () => {
       .sort()
   const named: QuestDraft = { ...DRAFT, rooms: DRAFT.rooms.map((r) => ({ ...r, name: `Room of ${r.room}` })) }
 
+  it('a shuffled quest keeps the language of the quest', () => {
+    const quest = { ...compiled({ ...named, language: 'en' }), language: 'it' as const }
+    const result = shuffleQuest(quest, shuffleCtx, 5)
+    expect(result.ok && result.quest.language).toBe('it')
+  })
+
   it('a shuffled quest keeps its contents, texts and doors between the same rooms, elsewhere on the board', () => {
     const quest = compiled(named, 3)
     const moved = new Set<string>()
@@ -218,7 +231,7 @@ describe('shuffling a quest', () => {
       const result = shuffleQuest(quest, shuffleCtx, seed)
       if (!result.ok) throw new Error(result.errors.join('\n'))
       const shuffled = result.quest
-      expect(validateQuest(STANDARD_BOARD, QUEST_TYPES, shuffled)).toEqual([])
+      expect(validateQuest(STANDARD_BOARD, QUEST_TYPES, shuffled).map(english)).toEqual([])
       expect(contents(shuffled)).toEqual(contents(quest))
       expect(links(shuffled)).toEqual(links(quest))
       expect(shuffled.description).toBe(named.description)

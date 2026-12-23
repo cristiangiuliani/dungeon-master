@@ -1,3 +1,4 @@
+import { type Message, msg } from '../messages'
 import { type Board, hasBoardWall, isOnBoard } from '../board/board'
 import { type Coord, edgeKey, type EdgeKey, sameSquare, squareKey, type SquareKey } from '../board/coords'
 import { furnitureSquares, type Quest, type QuestDoor } from '../quest/quest'
@@ -409,23 +410,23 @@ export const heroAt = (state: GameState, c: Coord): HeroState | undefined =>
 export const squareKeys = (squares: readonly Coord[]): Set<SquareKey> => new Set(squares.map(squareKey))
 
 /** Why the heroes cannot act right now, or null. */
-export function heroPhaseError(state: GameState): string | null {
-  if (state.phase !== 'heroes') return "It is the monsters' turn"
-  if (state.pendingTrap) return "Apply the trap's effect first"
-  if (state.pendingDeath) return 'A hero at 0 body points must be saved first, or die'
+export function heroPhaseError(state: GameState): Message | null {
+  if (state.phase !== 'heroes') return msg('monstersTurn')
+  if (state.pendingTrap) return msg('applyTrapFirst')
+  if (state.pendingDeath) return msg('saveDyingFirst')
   return null
 }
 
 /** Why the active hero cannot take an action now (attack, search, disarm…), or null. */
-export function actionError(state: GameState): string | null {
+export function actionError(state: GameState): Message | null {
   const error = heroPhaseError(state)
   if (error) return error
-  if (state.movement) return 'Finish the movement first'
-  if (state.heroTurn.acted) return 'This hero has already acted this turn'
+  if (state.movement) return msg('finishMovementFirst')
+  if (state.heroTurn.acted) return msg('alreadyActed')
   return null
 }
 
 /** Like actionError, for an attack: the second attack of a Heroic Brew comes after the action. */
-export function attackError(state: GameState): string | null {
+export function attackError(state: GameState): Message | null {
   return state.heroTurn.twoAttacks === 'second' ? heroPhaseError(state) : actionError(state)
 }

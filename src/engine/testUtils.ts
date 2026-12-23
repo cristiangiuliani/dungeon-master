@@ -1,3 +1,4 @@
+import { english, type Message } from './messages'
 import { parseBoard } from './board/board'
 import { applyAction, createGame, type GameAction, type GameSetup, type GameState, type HeroSetup } from './game/game'
 import type { RulesPack } from './rules'
@@ -96,3 +97,7 @@ export function play(setup: GameSetup, actions: GameAction[]): GameState {
 
 export const steps = (...coords: [number, number][]): GameAction[] =>
   coords.map(([x, y]) => ({ type: 'step', to: { x, y } }))
+
+/** A refused result with its reason in English, for tests that compare the sentence. */
+export const inEnglish = <T extends { readonly ok: boolean }>(result: T) =>
+  'reason' in result && typeof result.reason === 'object' && result.reason !== null ? { ...result, reason: english(result.reason as Message) } : result

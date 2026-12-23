@@ -31,7 +31,7 @@ export function StairsShape({ at, label }: { at: Coord; label?: string }) {
         />
       ))}
       {label && (
-        <text className={styles.stairsLabel} x={at.x + 1} y={at.y + 1.15}>
+        <text className={styles.stairsLabel} x={at.x + 1} y={at.y + 1.15} {...fitText(label, 1.8, 0.27)}>
           {label}
         </text>
       )}
@@ -93,8 +93,16 @@ export function DoorShape({
 }
 
 /**
+ * Squeezes a label into `width` board units when its letters (about `letter` units each, bold) would
+ * not fit, as words in some languages are longer than "In" and "Out".
+ */
+function fitText(label: string, width: number, letter: number) {
+  return label.length * letter > width ? { textLength: width, lengthAdjust: 'spacingAndGlyphs' as const } : {}
+}
+
+/**
  * A door on the edge of the board where the heroes come in or leave: drawn open on the board's
- * outer wall, with "In" or "Out" on the square inside it.
+ * outer wall, with its label ("In" or "Out" in English) on the square inside it.
  */
 export function EdgeDoorShape({ board, at, label }: { board: Board; at: Coord; label: string }) {
   const side = edgeSide(board.width, board.height, at)
@@ -107,7 +115,7 @@ export function EdgeDoorShape({ board, at, label }: { board: Board; at: Coord; l
         open
         flip={side === 'left' || side === 'bottom'}
       />
-      <text className={styles.edgeDoorLabel} x={at.x + 0.5} y={at.y + 0.62}>
+      <text className={styles.edgeDoorLabel} x={at.x + 0.5} y={at.y + 0.62} {...fitText(label, 0.9, 0.24)}>
         {label}
       </text>
     </g>

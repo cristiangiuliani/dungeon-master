@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import type { Message } from '../engine/messages'
 import { db } from '../db'
 import { createSavedGame, deleteGame, getGame, saveGame, saveLog } from '../db/games'
 import {
@@ -37,7 +38,7 @@ export interface ActiveGame {
    */
   readonly taps: readonly number[]
   /** Why the latest attempted action was refused. */
-  readonly lastError: string | null
+  readonly lastError: Message | null
 }
 
 interface GameStore {
@@ -45,7 +46,8 @@ interface GameStore {
   /** Starts and saves a new game with this quest, party and rules (a new seed is drawn). */
   startGame(setup: Omit<GameSetup, 'seed'>): void
   /** Opens a saved game. Returns why it could not be resumed, or null. */
-  openGame(id: string): Promise<string | null>
+  /** Null when the game is open; `missing`: deleted meanwhile; `tooOld`: its log no longer replays. */
+  openGame(id: string): Promise<'missing' | 'tooOld' | null>
   closeGame(): void
   /** Applies the actions of one tap, all or none; they are also undone together. */
   dispatch(...actions: GameAction[]): boolean
@@ -86,7 +88,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
 
   async openGame(id) {
     const saved = await getGame(db, id)
-    if (!saved) return 'This game no longer exists'
+    if (!saved) return 'missing'
     try {
       const { state, history } = replay(saved.setup, saved.log)
       // A game left before its first action still has everything to place.
@@ -95,7 +97,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
       return null
     } catch (error) {
       console.error('Could not resume the saved game', error)
-      return 'This game was saved by an older version of the app and cannot be resumed'
+      return 'tooOld'
     }
   },
 

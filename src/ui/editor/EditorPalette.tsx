@@ -1,3 +1,4 @@
+import { furnitureName, monsterName, trapName, useT } from '../../i18n/i18n'
 import { type ReactNode, useState } from 'react'
 import { FURNITURE_TYPES, MONSTER_TYPES, TRAP_TYPES } from '../../data/rules'
 import { largeMonsterTail } from '../../engine/quest/quest'
@@ -48,6 +49,8 @@ const SQUARE = 28
 
 /** Every piece the editor can place (the notes have a tab of their own), one category at a time, each drawn with its real footprint in squares. */
 export function EditorPalette({ selection, turned, onTurned, onSelect }: PaletteProps) {
+  const t = useT()
+  const p = t.editor.palette
   const item = (key: string, choice: Selection, label: string, width: number, height: number, shape: ReactNode) => (
     <button
       key={key}
@@ -66,22 +69,22 @@ export function EditorPalette({ selection, turned, onTurned, onSelect }: Palette
   const categories: readonly { id: string; title: string; tools: readonly Tool[]; extra?: ReactNode; pieces: ReactNode }[] = [
     {
       id: 'doors',
-      title: 'Doors',
+      title: p.doors,
       tools: ['door', 'secretDoor'],
       pieces: (
         <>
-          {item('door', { tool: 'door' }, 'Door', 2, 1, <DoorShape x={1} y={0} vertical />)}
-          {item('secretDoor', { tool: 'secretDoor' }, 'Secret door', 2, 1, <DoorShape x={1} y={0} vertical secret />)}
+          {item('door', { tool: 'door' }, p.door, 2, 1, <DoorShape x={1} y={0} vertical />)}
+          {item('secretDoor', { tool: 'secretDoor' }, p.secretDoor, 2, 1, <DoorShape x={1} y={0} vertical secret />)}
         </>
       ),
     },
     {
       id: 'furniture',
-      title: 'Furniture',
+      title: p.furniture,
       tools: ['furniture'],
       extra: (
         <label className={panel.meta}>
-          <input type="checkbox" checked={turned} onChange={(e) => onTurned(e.target.checked)} /> Turned
+          <input type="checkbox" checked={turned} onChange={(e) => onTurned(e.target.checked)} /> {p.turned}
         </label>
       ),
       pieces: FURNITURE_TYPES.map((f) => {
@@ -89,7 +92,7 @@ export function EditorPalette({ selection, turned, onTurned, onSelect }: Palette
         return item(
           f.id,
           { tool: 'furniture', type: f.id },
-          f.name,
+          furnitureName(t, f.id),
           width,
           height,
           <FurnitureShape type={f.id} at={ORIGIN} width={width} height={height} />,
@@ -98,40 +101,40 @@ export function EditorPalette({ selection, turned, onTurned, onSelect }: Palette
     },
     {
       id: 'monsters',
-      title: 'Monsters',
+      title: p.monsters,
       tools: ['monster'],
       extra: (
         <label className={panel.meta}>
-          <input type="checkbox" checked={turned} onChange={(e) => onTurned(e.target.checked)} /> Turned (dragon)
+          <input type="checkbox" checked={turned} onChange={(e) => onTurned(e.target.checked)} /> {p.turnedDragon}
         </label>
       ),
       pieces: MONSTER_TYPES.map((m) => {
         if (m.size !== 2) {
-          return item(m.id, { tool: 'monster', type: m.id }, m.name, 1, 1, <MonsterShape type={m.id} at={ORIGIN} label={m.abbreviation} />)
+          return item(m.id, { tool: 'monster', type: m.id }, monsterName(t, m.id), 1, 1, <MonsterShape type={m.id} at={ORIGIN} label={m.abbreviation} />)
         }
         const tail = largeMonsterTail(ORIGIN, turned)
         const [width, height] = turned ? [1, 2] : [2, 1]
-        return item(m.id, { tool: 'monster', type: m.id }, m.name, width, height, <MonsterShape type={m.id} at={ORIGIN} tail={tail} label={m.abbreviation} />)
+        return item(m.id, { tool: 'monster', type: m.id }, monsterName(t, m.id), width, height, <MonsterShape type={m.id} at={ORIGIN} tail={tail} label={m.abbreviation} />)
       }),
     },
     {
       id: 'traps',
-      title: 'Traps',
+      title: p.traps,
       tools: ['trap'],
-      pieces: TRAP_TYPES.map((t) => item(t.id, { tool: 'trap', type: t.id }, t.name, 1, 1, <TrapShape at={ORIGIN} type={t.id} />)),
+      pieces: TRAP_TYPES.map((trap) => item(trap.id, { tool: 'trap', type: trap.id }, trapName(t, trap.id), 1, 1, <TrapShape at={ORIGIN} type={trap.id} />)),
     },
     {
       id: 'map',
-      title: 'Map',
+      title: p.map,
       tools: ['rubble', 'stairs', 'exit', 'entranceDoor', 'exitDoor', 'room'],
       pieces: (
         <>
-          {item('rubble', { tool: 'rubble' }, 'Rubble', 1, 1, <RubbleShape at={ORIGIN} />)}
-          {item('stairs', { tool: 'stairs' }, 'Entrance', 2, 2, <StairsShape at={ORIGIN} label="In" />)}
-          {item('exit', { tool: 'exit' }, 'Exit', 2, 2, <StairsShape at={ORIGIN} label="Out" />)}
-          {item('entranceDoor', { tool: 'entranceDoor' }, 'Entrance door', 1, 1, <EdgeDoorPiece label="In" />)}
-          {item('exitDoor', { tool: 'exitDoor' }, 'Exit door', 1, 1, <EdgeDoorPiece label="Out" />)}
-          {item('room', { tool: 'room' }, 'Room name and treasure', 1, 1, <TreasureShape at={{ x: 0.2, y: 0.2 }} />)}
+          {item('rubble', { tool: 'rubble' }, p.rubble, 1, 1, <RubbleShape at={ORIGIN} />)}
+          {item('stairs', { tool: 'stairs' }, p.entrance, 2, 2, <StairsShape at={ORIGIN} label={t.game.in} />)}
+          {item('exit', { tool: 'exit' }, p.exit, 2, 2, <StairsShape at={ORIGIN} label={t.game.out} />)}
+          {item('entranceDoor', { tool: 'entranceDoor' }, p.entranceDoor, 1, 1, <EdgeDoorPiece label={t.game.in} />)}
+          {item('exitDoor', { tool: 'exitDoor' }, p.exitDoor, 1, 1, <EdgeDoorPiece label={t.game.out} />)}
+          {item('room', { tool: 'room' }, p.room, 1, 1, <TreasureShape at={{ x: 0.2, y: 0.2 }} />)}
         </>
       ),
     },
@@ -167,7 +170,7 @@ export function EditorPalette({ selection, turned, onTurned, onSelect }: Palette
           className={`${styles.tab} ${erasing ? styles.tabOpen : ''}`}
           onClick={() => onSelect({ tool: 'erase' })}
         >
-          Erase
+          {p.erase}
         </button>
       </div>
       {current && (

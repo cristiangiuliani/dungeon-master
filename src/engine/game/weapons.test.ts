@@ -1,3 +1,4 @@
+import { english } from '../messages'
 import { describe, expect, it } from 'vitest'
 import { applyAction, attackOptions, type GameAction, type GameState, reachableDrops } from './game'
 import { play, setupWith } from '../testUtils'
@@ -8,7 +9,7 @@ const hero = (state: GameState, id: string) => state.heroes.find((h) => h.id ===
 
 function apply(state: GameState, action: GameAction) {
   const result = applyAction(state, action)
-  if (!result.ok) throw new Error(result.reason)
+  if (!result.ok) throw new Error(english(result.reason))
   return result
 }
 

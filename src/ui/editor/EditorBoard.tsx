@@ -1,3 +1,4 @@
+import { useT } from '../../i18n/i18n'
 import { type PointerEvent, useRef } from 'react'
 import { monsterType } from '../../data/rules'
 import { type Board, hasBoardWall, isOnBoard } from '../../engine/board/board'
@@ -43,6 +44,7 @@ const EDGE_ZONE = 0.25
 
 /** The whole quest, nothing hidden: what the quest editor shows and edits. */
 export function EditorBoard({ board, quest, selectedRoom, selectedNote, onTap }: EditorBoardProps) {
+  const t = useT()
   const svgRef = useRef<SVGSVGElement>(null)
 
   const onPointerDown = (e: PointerEvent<SVGSVGElement>) => {
@@ -112,8 +114,8 @@ export function EditorBoard({ board, quest, selectedRoom, selectedNote, onTap }:
         <rect key={`sel-${squareKey(c)}`} className={styles.validStep} x={c.x + 0.04} y={c.y + 0.04} width={0.92} height={0.92} />
       ))}
 
-      {!quest.entranceDoor && <StairsShape at={quest.stairs} label={quest.exit || quest.exitDoor ? 'In' : undefined} />}
-      {quest.exit && <StairsShape at={quest.exit} label="Out" />}
+      {!quest.entranceDoor && <StairsShape at={quest.stairs} label={quest.exit || quest.exitDoor ? t.game.in : undefined} />}
+      {quest.exit && <StairsShape at={quest.exit} label={t.game.out} />}
 
       {quest.blocked.map((c) => (
         <RubbleShape key={squareKey(c)} at={c} />
@@ -145,8 +147,8 @@ export function EditorBoard({ board, quest, selectedRoom, selectedNote, onTap }:
       })}
 
       <Walls d={walls} />
-      {quest.entranceDoor && <EdgeDoorShape board={board} at={quest.entranceDoor} label="In" />}
-      {quest.exitDoor && <EdgeDoorShape board={board} at={quest.exitDoor} label="Out" />}
+      {quest.entranceDoor && <EdgeDoorShape board={board} at={quest.entranceDoor} label={t.game.in} />}
+      {quest.exitDoor && <EdgeDoorShape board={board} at={quest.exitDoor} label={t.game.out} />}
 
       {doors.map(({ door, vertical, x, y }) => (
         <DoorShape key={door.id} x={x} y={y} vertical={vertical} secret={door.secret ?? false} />

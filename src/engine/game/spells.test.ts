@@ -1,3 +1,4 @@
+import { english } from '../messages'
 import { describe, expect, it } from 'vitest'
 import {
   applyAction,
@@ -22,7 +23,7 @@ const orc = (id: string, x: number, y: number) => ({ id, type: 'orc', at: { x, y
 
 function apply(state: GameState, action: GameAction) {
   const result = applyAction(state, action)
-  if (!result.ok) throw new Error(result.reason)
+  if (!result.ok) throw new Error(english(result.reason))
   return result
 }
 
@@ -169,13 +170,13 @@ describe('spell elements', () => {
   const strict = { allowDuplicateClasses: false }
 
   it('each spellcaster needs as many elements as the class allows', () => {
-    expect(partyError(quest, [{ ...mage, spellElements: ['earth'] }], TEST_RULES, strict)).toMatch(/needs 2 spell elements/)
-    expect(partyError(quest, [{ ...fighter, spellElements: ['earth'] }], TEST_RULES, strict)).toMatch(/casts no spells/)
-    expect(partyError(quest, [mage, elf], TEST_RULES, strict)).toBeNull()
+    expect(english(partyError(quest, [{ ...mage, spellElements: ['earth'] }], TEST_RULES, strict))).toMatch(/needs 2 spell elements/)
+    expect(english(partyError(quest, [{ ...fighter, spellElements: ['earth'] }], TEST_RULES, strict))).toMatch(/casts no spells/)
+    expect(english(partyError(quest, [mage, elf], TEST_RULES, strict))).toBeNull()
   })
 
   it('two heroes cannot share an element', () => {
-    expect(partyError(quest, [mage, { ...elf, spellElements: ['fire'] }], TEST_RULES, strict)).toMatch(/cannot share the fire/)
+    expect(english(partyError(quest, [mage, { ...elf, spellElements: ['fire'] }], TEST_RULES, strict))).toMatch(/cannot share the fire/)
   })
 
   it('the caster with fewer elements is suggested the first one, the other gets the rest', () => {

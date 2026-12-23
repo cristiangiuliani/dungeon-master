@@ -1,4 +1,4 @@
-import { monsterType } from '../../data/rules'
+import { heroName, monsterName, useT } from '../../i18n/i18n'
 import { heroClassStats, monsterStats } from '../../engine/rules'
 import { sameSquare, squareLabel } from '../../engine/board/coords'
 import { type GameAction, type GameState, pitDice } from '../../engine/game/game'
@@ -7,10 +7,11 @@ import styles from '../Panel.module.css'
 
 /** Instructions for the monster acting in the monsters' phase. */
 export function MonsterTurn({ state, dispatch }: { state: GameState; dispatch: (action: GameAction) => void }) {
+  const t = useT()
   const plan = state.monsterPlan
   if (!plan) return null
   const monster = state.monsters.find((m) => m.id === plan.monsterId)!
-  const name = monsterType(monster.type).name
+  const name = monsterName(t, monster.type)
   const target = state.heroes.find((h) => h.id === plan.targetHeroId)
   const moves = !sameSquare(plan.from, plan.to)
 
@@ -19,19 +20,17 @@ export function MonsterTurn({ state, dispatch }: { state: GameState; dispatch: (
     return (
       <>
         <p className={styles.big}>
-          {name} on {squareLabel(plan.from)} is asleep
+          {t.monsterTurn.isAsleep(name, squareLabel(plan.from))}
         </p>
         <p>
-          {mind > 0
-            ? `Roll ${mind} ${mind === 1 ? 'die' : 'dice'} (one per mind point): a 6 wakes it up.`
-            : 'It has no mind points to roll: it stays asleep.'}
+          {mind > 0 ? t.monsterTurn.rollToWake(mind) : t.monsterTurn.noMind}
         </p>
         <div className={styles.row}>
           <button type="button" disabled={mind === 0} onClick={() => dispatch({ type: 'wakeRoll', wakes: true })}>
-            It wakes up
+            {t.monsterTurn.wakesUp}
           </button>
           <button type="button" onClick={() => dispatch({ type: 'wakeRoll', wakes: false })}>
-            Still asleep
+            {t.monsterTurn.stillAsleep}
           </button>
         </div>
       </>
@@ -43,34 +42,34 @@ export function MonsterTurn({ state, dispatch }: { state: GameState; dispatch: (
       {moves && (
         <p className={styles.step}>
           {plan.tailTo
-            ? `Fly it from ${squareLabel(plan.from)} to ${squareLabel(plan.to)} (head) and ${squareLabel(plan.tailTo)} (tail), over any figure in the way (highlighted on the map).`
-            : `Move it from ${squareLabel(plan.from)} to ${squareLabel(plan.to)} (highlighted on the map).`}
+            ? t.monsterTurn.fly(squareLabel(plan.from), squareLabel(plan.to), squareLabel(plan.tailTo))
+            : t.monsterTurn.move(squareLabel(plan.from), squareLabel(plan.to))}
         </p>
       )}
       {target ? (
         <>
           <div className={styles.step}>
             <p>
-              It attacks the <strong>{target.name}</strong>: roll
+              {t.monsterTurn.attacks} <strong>{heroName(t, target.name)}</strong>{t.monsterTurn.roll}
             </p>
             <div className={styles.dice}>
               <span>
-                <strong>{plan.attackDice}</strong> attack dice
+                <strong>{plan.attackDice}</strong> {t.monsterTurn.attackDice}
               </span>
               <span>
-                <strong>{pitDice(state, target.position, heroClassStats(state.setup.rules, target.heroClass).defend)}</strong> defend dice
+                <strong>{pitDice(state, target.position, heroClassStats(state.setup.rules, target.heroClass).defend)}</strong> {t.monsterTurn.defendDice}
               </span>
             </div>
           </div>
-          <h3>Damage taken</h3>
+          <h3>{t.monsterTurn.damageTaken}</h3>
           <Numbers from={0} to={6} onPick={(damage) => dispatch({ type: 'resolveMonster', damage })} />
         </>
       ) : (
         <button type="button" className={styles.primary} onClick={() => dispatch({ type: 'resolveMonster', damage: 0 })}>
-          Done
+          {t.common.done}
         </button>
       )}
-      {state.monsterQueue.length > 0 && <p className={styles.hint}>Monsters still to act: {state.monsterQueue.length}</p>}
+      {state.monsterQueue.length > 0 && <p className={styles.hint}>{t.monsterTurn.stillToAct(state.monsterQueue.length)}</p>}
     </>
   )
 }

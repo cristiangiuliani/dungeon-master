@@ -1,3 +1,4 @@
+import { english } from '../engine/messages'
 import { describe, expect, it } from 'vitest'
 import { createGame } from '../engine/game/game'
 import { validateQuest } from '../engine/quest/questValidation'
@@ -23,7 +24,7 @@ describe('standard board', () => {
 
 describe('sample quest', () => {
   it('is valid on the standard board', () => {
-    expect(validateQuest(STANDARD_BOARD, QUEST_TYPES, SAMPLE_QUEST)).toEqual([])
+    expect(validateQuest(STANDARD_BOARD, QUEST_TYPES, SAMPLE_QUEST).map(english)).toEqual([])
   })
 
   it('starts with the heroes on the stairs and the nearby doors revealed', () => {

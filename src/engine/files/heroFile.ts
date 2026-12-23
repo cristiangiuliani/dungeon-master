@@ -1,3 +1,4 @@
+import type { Message } from '../messages'
 import { damaged, FileError, list, optStr, readFile, record, str, withOptional } from './fileRead'
 
 /** Marks a file as the heroes' roster exported by this app. */
@@ -17,7 +18,7 @@ export function heroesToFile(heroes: readonly HeroEntry[]): string {
   return JSON.stringify({ format: HEROES_FILE_FORMAT, version: HEROES_FILE_VERSION, heroes: entries }, null, 2)
 }
 
-export type HeroesFileResult = { readonly ok: true; readonly heroes: HeroEntry[] } | { readonly ok: false; readonly reason: string }
+export type HeroesFileResult = { readonly ok: true; readonly heroes: HeroEntry[] } | { readonly ok: false; readonly reason: Message }
 
 /** Reads a heroes file; every hero must have a name and one of `classIds`. */
 export function parseHeroesFile(text: string, classIds: readonly string[]): HeroesFileResult {

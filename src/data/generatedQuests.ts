@@ -1,3 +1,4 @@
+import { english } from '../engine/messages'
 import { type Quest, upgradeQuest } from '../engine/quest/quest'
 import { parseQuestFile } from '../engine/files/questFile'
 import { validateQuest } from '../engine/quest/questValidation'
@@ -18,12 +19,12 @@ export function readGeneratedQuests(files: Readonly<Record<string, string>>): { 
     const name = path.split('/').pop()
     const result = parseQuestFile(text)
     if (!result.ok) {
-      problems.push(`${name}: ${result.reason}`)
+      problems.push(`${name}: ${english(result.reason)}`)
       continue
     }
     const quest = upgradeQuest(result.quest, roomSquares)
     const errors = validateQuest(STANDARD_BOARD, QUEST_TYPES, quest)
-    if (errors.length > 0) problems.push(`${name}: ${errors.join('; ')}`)
+    if (errors.length > 0) problems.push(`${name}: ${errors.map((m) => english(m)).join('; ')}`)
     else if (quests.some((q) => q.id === quest.id)) problems.push(`${name}: the same quest as another file`)
     else quests.push(quest)
   }

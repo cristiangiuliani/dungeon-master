@@ -1,3 +1,4 @@
+import { english } from '../messages'
 import { describe, expect, it } from 'vitest'
 import { squareKey } from '../board/coords'
 import {
@@ -65,13 +66,13 @@ describe('step-by-step movement', () => {
 
   it('rejects diagonal and non-adjacent steps', () => {
     const state = play(setupWith(), [{ type: 'startMovement', points: 4 }])
-    expect(stepError(state, { x: 1, y: 1 })).toMatch(/diagonals/)
-    expect(stepError(state, { x: 2, y: 0 })).toMatch(/diagonals/)
+    expect(english(stepError(state, { x: 1, y: 1 }))).toMatch(/diagonals/)
+    expect(english(stepError(state, { x: 2, y: 0 }))).toMatch(/diagonals/)
   })
 
   it('does not exceed the movement points', () => {
     const state = play(setupWith(), [{ type: 'startMovement', points: 1 }, ...steps([1, 0], [2, 0])])
-    expect(stepError(state, { x: 3, y: 0 })).toMatch(/No movement points/)
+    expect(english(stepError(state, { x: 3, y: 0 }))).toMatch(/No movement points/)
   })
 
   it('cannot walk through walls or closed doors', () => {
@@ -79,12 +80,12 @@ describe('step-by-step movement', () => {
       { type: 'startMovement', points: 4 },
       ...steps([1, 0], [1, 1]),
     ])
-    expect(stepError(state, { x: 1, y: 2 })).toMatch(/wall or a closed door/)
+    expect(english(stepError(state, { x: 1, y: 2 }))).toMatch(/wall or a closed door/)
     const atDoor = play(setupWith({ doors: [roomDoor] }), [
       { type: 'startMovement', points: 4 },
       ...steps([1, 0], [2, 0], [2, 1]),
     ])
-    expect(stepError(atDoor, { x: 2, y: 2 })).toMatch(/wall or a closed door/)
+    expect(english(stepError(atDoor, { x: 2, y: 2 }))).toMatch(/wall or a closed door/)
   })
 
   it('cannot walk through monsters', () => {
@@ -92,7 +93,7 @@ describe('step-by-step movement', () => {
       { type: 'startMovement', points: 4 },
       ...steps([1, 0]),
     ])
-    expect(stepError(state, { x: 2, y: 0 })).toMatch(/monsters/)
+    expect(english(stepError(state, { x: 2, y: 0 }))).toMatch(/monsters/)
   })
 
   it('cannot walk onto furniture or rubble', () => {
@@ -109,14 +110,14 @@ describe('step-by-step movement', () => {
   it('can pass through a teammate but cannot stop on their square', () => {
     const setup = setupWith({}, 2)
     const onTeammate = play(setup, [{ type: 'startMovement', points: 4 }, ...steps([1, 0])])
-    expect(endMovementError(onTeammate)).toMatch(/cannot stop/)
+    expect(english(endMovementError(onTeammate))).toMatch(/cannot stop/)
     const past = play(setup, [{ type: 'startMovement', points: 4 }, ...steps([1, 0], [2, 0])])
-    expect(endMovementError(past)).toBeNull()
+    expect(english(endMovementError(past))).toBeNull()
   })
 
   it('the last step cannot end on a teammate', () => {
     const state = play(setupWith({}, 2), [{ type: 'startMovement', points: 1 }])
-    expect(stepError(state, { x: 1, y: 0 })).toBe('The hero has no steps left to move on from there')
+    expect(english(stepError(state, { x: 1, y: 0 }))).toBe('The hero has no steps left to move on from there')
   })
 
   it('cannot end the turn during a movement', () => {
@@ -130,14 +131,14 @@ describe('traps', () => {
     const setup = setupWith({ traps: [{ id: 't1', type: 'pit', at: { x: 2, y: 0 } }] })
     let state = play(setup, [{ type: 'startMovement', points: 6 }, ...steps([1, 0])])
     const result = applyAction(state, { type: 'step', to: { x: 2, y: 0 } })
-    if (!result.ok) throw new Error(result.reason)
+    if (!result.ok) throw new Error(english(result.reason))
     state = result.state
 
     expect(result.events).toContainEqual({ type: 'trapSprung', trapId: 't1', heroId: 'h1' })
     expect(state.heroes[0].position).toEqual({ x: 2, y: 0 })
     expect(stepsLeft(state.movement!)).toBe(0)
-    expect(stepError(state, { x: 3, y: 0 })).toMatch(/No movement points/)
-    expect(endMovementError(state)).toMatch(/trap's effect/)
+    expect(english(stepError(state, { x: 3, y: 0 }))).toMatch(/No movement points/)
+    expect(english(endMovementError(state))).toMatch(/trap's effect/)
   })
 
   it('a sprung trap does not spring again', () => {
@@ -168,7 +169,7 @@ describe('doors and reveal', () => {
     const setup = setupWith({ doors: [roomDoor], monsters: [{ id: 'm1', type: 'orc', at: { x: 3, y: 3 } }] })
     const atDoor = play(setup, toDoor)
     const result = applyAction(atDoor, { type: 'openDoor', doorId: 'door-a' })
-    if (!result.ok) throw new Error(result.reason)
+    if (!result.ok) throw new Error(english(result.reason))
 
     expect(isRevealed(result.state, 1, 2)).toBe(true)
     expect(isRevealed(result.state, 3, 3)).toBe(true)
@@ -187,8 +188,8 @@ describe('doors and reveal', () => {
     const setup = setupWith({ doors: [roomDoor], monsters: [{ id: 'm1', type: 'orc', at: { x: 2, y: 2 } }] })
     const state = play(setup, [...toDoor, { type: 'openDoor', doorId: 'door-a' }])
     expect(stepsLeft(state.movement!)).toBe(1)
-    expect(stepError(state, { x: 2, y: 2 })).toMatch(/monsters/)
-    expect(stepError(state, { x: 3, y: 1 })).toBeNull()
+    expect(english(stepError(state, { x: 2, y: 2 }))).toMatch(/monsters/)
+    expect(english(stepError(state, { x: 3, y: 1 }))).toBeNull()
   })
 })
 

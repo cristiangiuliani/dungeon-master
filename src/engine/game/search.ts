@@ -1,9 +1,10 @@
+import { type Message, msg } from '../messages'
 import { areaAt } from '../board/board'
 import { type Coord, isAdjacent, neighbors, sameSquare, squareKey } from '../board/coords'
 import { hasLineOfSight } from '../board/lineOfSight'
 import { furnitureSquares, type QuestTrap, type QuestTreasure } from '../quest/quest'
 import { pickOne } from '../random'
-import { type ActionResult, fail, succeed } from './result'
+import { type ActionResult, fail, failWith, succeed } from './result'
 import { sightBlockers } from './reveal'
 import { heroClassStats, monsterStats } from '../rules'
 import {
@@ -60,10 +61,10 @@ export function monstersInSight(state: GameState, hero: HeroState): MonsterState
 }
 
 /** Searching for traps or for secret doors needs no monster in sight. */
-function searchError(state: GameState): string | null {
+function searchError(state: GameState): Message | null {
   const error = actionError(state)
   if (error) return error
-  if (monstersInSight(state, activeHero(state)).length > 0) return 'Heroes cannot search while a monster is in sight'
+  if (monstersInSight(state, activeHero(state)).length > 0) return msg('searchMonsterInSight')
   return null
 }
 
@@ -71,8 +72,8 @@ function searchError(state: GameState): string | null {
  * A pit is a room of its own for these searches (First Light), and nothing is ever hidden in it:
  * the hero has to climb out first (decided with the user).
  */
-const pitSearchError = (state: GameState, what: string) =>
-  inPit(state, activeHero(state).position) ? `The hero is in a pit: climb out to search for ${what}` : null
+const pitSearchError = (state: GameState, what: 'treasure' | 'secret doors') =>
+  inPit(state, activeHero(state).position) ? msg(what === 'treasure' ? 'inPitTreasure' : 'inPitSecretDoors') : null
 
 /** Revealed, living monsters inside the active hero's room. */
 function monstersInRoom(state: GameState, area: SearchArea): MonsterState[] {
@@ -86,14 +87,14 @@ function monstersInRoom(state: GameState, area: SearchArea): MonsterState[] {
 // ---------------------------------------------------------------------------
 
 /** Searching for treasure: in rooms only, and only with no monster in the room. */
-export function treasureSearchError(state: GameState): string | null {
+export function treasureSearchError(state: GameState): Message | null {
   const error = actionError(state) ?? pitSearchError(state, 'treasure')
   if (error) return error
   const hero = activeHero(state)
   const area = searchArea(state, hero)
-  if (area.kind !== 'room') return 'Treasure can only be searched for in rooms'
-  if (monstersInRoom(state, area).length > 0) return 'Heroes cannot search for treasure while a monster is in the room'
-  if (state.treasureSearches.has(`${hero.id}|${area.key}`)) return 'This hero has already searched this room for treasure'
+  if (area.kind !== 'room') return msg('treasureOnlyInRooms')
+  if (monstersInRoom(state, area).length > 0) return msg('treasureMonsterInRoom')
+  if (state.treasureSearches.has(`${hero.id}|${area.key}`)) return msg('alreadySearchedTreasure')
   return null
 }
 
@@ -150,20 +151,20 @@ interface TreasureSearch {
 export function searchTreasure(state: GameState, search: TreasureSearch): ActionResult {
   const { draw, secondDraw, hearth } = search
   const error = treasureSearchError(state)
-  if (error) return fail(error)
+  if (error) return failWith(error)
   const hero = activeHero(state)
   const area = searchArea(state, hero)
   const treasure = questTreasureHere(state)
   const drawsTwo = treasureSearchDrawsTwo(state)
   if (hearth) {
-    if (!hearthAvailable(state)) return fail('The hero cannot heal by the hearth here')
-    if (draw || secondDraw) return fail('No treasure card is drawn when healing by the hearth')
+    if (!hearthAvailable(state)) return fail('noHearth')
+    if (draw || secondDraw) return fail('noCardByHearth')
   } else if (treasureSearchNeedsCard(state)) {
     const drawError = treasureDrawError(draw) ?? (drawsTwo ? treasureDrawError(secondDraw) : null)
-    if (drawError) return fail(drawError)
-    if (!drawsTwo && secondDraw) return fail('Only one treasure card is drawn here')
+    if (drawError) return failWith(drawError)
+    if (!drawsTwo && secondDraw) return fail('onlyOneCard')
   } else if (draw || secondDraw) {
-    return fail('No treasure card is drawn here')
+    return fail('noCardHere')
   }
 
   const searched: GameState = {
@@ -226,10 +227,10 @@ function resolveCard(state: GameState, hero: HeroState, card: TreasureDraw): Act
   }
 }
 
-function treasureDrawError(draw: TreasureDraw | undefined): string | null {
-  if (!draw) return 'Draw a treasure card and enter what it is'
-  if (draw.kind === 'gold' && (!Number.isInteger(draw.amount) || draw.amount < 0)) return 'Enter the gold amount'
-  if (draw.kind === 'item' && draw.name.trim() === '') return 'Enter the name of the item'
+function treasureDrawError(draw: TreasureDraw | undefined): Message | null {
+  if (!draw) return msg('drawCard')
+  if (draw.kind === 'gold' && (!Number.isInteger(draw.amount) || draw.amount < 0)) return msg('enterGold')
+  if (draw.kind === 'item' && draw.name.trim() === '') return msg('enterItemName')
   return null
 }
 
@@ -302,27 +303,27 @@ function nearestFreeSquares(state: GameState, from: Coord): Coord[] {
 
 // Two separate actions, each once per hero per area (First Light, decided with the user).
 
-export function trapSearchError(state: GameState): string | null {
+export function trapSearchError(state: GameState): Message | null {
   const error = searchError(state)
   if (error) return error
   const hero = activeHero(state)
-  if (state.trapSearches.has(`${hero.id}|${searchArea(state, hero).key}`)) return 'This hero has already searched here for traps'
+  if (state.trapSearches.has(`${hero.id}|${searchArea(state, hero).key}`)) return msg('alreadySearchedTraps')
   return null
 }
 
-export function secretDoorSearchError(state: GameState): string | null {
+export function secretDoorSearchError(state: GameState): Message | null {
   const error = searchError(state) ?? pitSearchError(state, 'secret doors')
   if (error) return error
   const hero = activeHero(state)
   if (state.doorSearches.has(`${hero.id}|${searchArea(state, hero).key}`)) {
-    return 'This hero has already searched here for secret doors'
+    return msg('alreadySearchedDoors')
   }
   return null
 }
 
 export function searchTraps(state: GameState): ActionResult {
   const error = trapSearchError(state)
-  if (error) return fail(error)
+  if (error) return failWith(error)
   const hero = activeHero(state)
   const area = searchArea(state, hero)
   const { quest } = state.setup
@@ -351,7 +352,7 @@ export function searchTraps(state: GameState): ActionResult {
 
 export function searchSecretDoors(state: GameState): ActionResult {
   const error = secretDoorSearchError(state)
-  if (error) return fail(error)
+  if (error) return failWith(error)
   const hero = activeHero(state)
   const area = searchArea(state, hero)
   const inArea = (c: Coord) => area.squares.some((s) => sameSquare(s, c))
@@ -406,10 +407,10 @@ export function disarmMethod(state: GameState): 'dwarf' | 'toolKit' | 'impossibl
 
 export function disarmTrap(state: GameState, trapId: string, success: boolean): ActionResult {
   const error = actionError(state)
-  if (error) return fail(error)
-  if (!disarmableTraps(state).some((t) => t.id === trapId)) return fail('The hero cannot reach this trap')
+  if (error) return failWith(error)
+  if (!disarmableTraps(state).some((t) => t.id === trapId)) return fail('cannotReachTrap')
   const method = disarmMethod(state)
-  if (method === 'impossible') return fail(`Only heroes with a ${state.setup.rules.toolKitItem.toLowerCase()} can try to disarm traps`)
+  if (method === 'impossible') return fail('needsToolKit', { tool: state.setup.rules.toolKitItem })
 
   const hero = activeHero(state)
   const trap = state.setup.quest.traps.find((t) => t.id === trapId)!

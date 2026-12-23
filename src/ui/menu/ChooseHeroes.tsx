@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { DEFAULT_RULES, elementName, HERO_CLASSES, heroClass, SPELL_ELEMENTS, SPELLS } from '../../data/rules'
+import { DEFAULT_RULES, HERO_CLASSES, heroClass, SPELL_ELEMENTS, SPELLS } from '../../data/rules'
+import { elementName, heroClassName, heroName, say, spellName, useT } from '../../i18n/i18n'
 import { db } from '../../db'
 import type { SavedHero } from '../../db/database'
 import { addHero, deleteHero, setHeroPortrait } from '../../db/heroes'
@@ -15,6 +16,7 @@ import type { PartyChoice } from './partyChoice'
 import { portraitIds, portraitsOf } from '../art/portraits'
 import { questDescription } from './questGames'
 import { HeroFace } from '../art/tokens'
+import { QuestFlag } from './QuestFlag'
 
 const MAX_HEROES = 4
 
@@ -36,6 +38,7 @@ export function ChooseHeroes({
   onChangeQuest: () => void
   onStart: (heroes: HeroSetup[]) => void
 }) {
+  const t = useT()
   const [managing, setManaging] = useState(false)
   const [creating, setCreating] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -73,7 +76,7 @@ export function ChooseHeroes({
       setError(null)
       onRosterChange()
     } catch {
-      setError('Could not save the portrait')
+      setError(t.heroes.savePortraitFailed)
     }
   }
 
@@ -86,7 +89,7 @@ export function ChooseHeroes({
       if (!full) add(hero.id)
       onRosterChange()
     } catch {
-      setError('Could not save the hero')
+      setError(t.heroes.saveHeroFailed)
     }
   }
 
@@ -95,11 +98,13 @@ export function ChooseHeroes({
       <div className={styles.card}>
         <div className={styles.cardMain}>
           <div className={styles.cardText}>
-            <h2 className={styles.cardTitle}>{quest.title}</h2>
+            <h2 className={styles.cardTitle}>
+              {quest.title} <QuestFlag language={quest.language} />
+            </h2>
             <p className={quest.description?.trim() ? undefined : styles.twoLines}>{questDescription(quest)}</p>
           </div>
           <button type="button" onClick={onChangeQuest}>
-            Change
+            {t.heroes.change}
           </button>
         </div>
       </div>
@@ -108,8 +113,8 @@ export function ChooseHeroes({
 
       <div className={styles.columns}>
         <section className={styles.section}>
-          <h2>Party</h2>
-          <p className={styles.hint}>Heroes play from left to right around the table: put them in the order you are sitting.</p>
+          <h2>{t.heroes.party}</h2>
+          <p className={styles.hint}>{t.heroes.partyHint}</p>
           <ol className={styles.list}>
             {setups.map((h, i) => (
               <PartyHero
@@ -125,7 +130,7 @@ export function ChooseHeroes({
               />
             ))}
           </ol>
-          {!full && <p className={styles.emptyPlace}>{setups.length === 0 ? 'Add the heroes who play' : 'Add a hero, or play with these'}</p>}
+          {!full && <p className={styles.emptyPlace}>{setups.length === 0 ? t.heroes.addWhoPlays : t.heroes.addOrPlay}</p>}
         </section>
 
         {managing ? (
@@ -140,12 +145,12 @@ export function ChooseHeroes({
         ) : (
           <section className={styles.section}>
             <div className={styles.row}>
-              <h2 className={styles.grow}>Your heroes</h2>
+              <h2 className={styles.grow}>{t.heroes.yourHeroes}</h2>
               <button type="button" onClick={() => setManaging(true)}>
-                Manage heroes
+                {t.heroes.manage}
               </button>
             </div>
-            {others.length === 0 && <p className={styles.hint}>{roster.length === 0 ? 'No heroes yet.' : 'Everyone is in the party.'}</p>}
+            {others.length === 0 && <p className={styles.hint}>{roster.length === 0 ? t.heroes.noHeroes : t.heroes.allInParty}</p>}
             <ul className={styles.list}>
               {others.map((h) => {
                 const cls = heroClass(h.heroClass)
@@ -153,13 +158,11 @@ export function ChooseHeroes({
                   <li key={h.id} className={styles.item}>
                     <HeroFace className={styles.face} classId={h.heroClass} portrait={portraitsOf([h]).get(h.id)} name={h.name} />
                     <div className={styles.grow}>
-                      <HeroName name={h.name} className={cls.name} />
-                      <div className={styles.meta}>
-                        Body {cls.body} · Mind {cls.mind} · Attack {cls.attack} · Defend {cls.defend}
-                      </div>
+                      <HeroName name={h.name} classId={h.heroClass} />
+                      <div className={styles.meta}>{t.heroes.stats(cls.body, cls.mind, cls.attack, cls.defend)}</div>
                     </div>
-                    <button type="button" disabled={full} aria-label={`Add ${h.name}`} onClick={() => add(h.id)}>
-                      Add
+                    <button type="button" disabled={full} aria-label={t.heroes.addNamed(heroName(t, h.name))} onClick={() => add(h.id)}>
+                      {t.heroes.add}
                     </button>
                   </li>
                 )
@@ -169,7 +172,7 @@ export function ChooseHeroes({
               <NewHeroForm onAdd={create} onCancel={() => setCreating(false)} />
             ) : (
               <button type="button" onClick={() => setCreating(true)}>
-                + New hero
+                {t.heroes.newHero}
               </button>
             )}
           </section>
@@ -178,22 +181,25 @@ export function ChooseHeroes({
 
       {problem && (
         <p className={styles.hint} role="status">
-          {problem}
-          {sameClass && '. To allow two of the same class, tap "Manage heroes"'}.
+          {say(t, problem)}
+          {sameClass && t.heroes.sameClassHint}.
         </p>
       )}
       <button type="button" className={styles.primary} disabled={problem !== null} onClick={() => onStart(setups)}>
-        Start the quest
+        {t.heroes.start}
       </button>
     </>
   )
 }
 
 /** The name, and the class when the name does not already say it. */
-function HeroName({ name, className }: { name: string; className: string }) {
+function HeroName({ name, classId }: { name: string; classId: string }) {
+  const t = useT()
+  const shown = heroName(t, name)
+  const className = heroClassName(t, classId)
   return (
     <span className={styles.name}>
-      {name} {name !== className && <span className={styles.meta}>{className}</span>}
+      {shown} {shown !== className && <span className={styles.meta}>{className}</span>}
     </span>
   )
 }
@@ -218,10 +224,12 @@ function PartyHero({
   onPortrait: (portrait: string) => void
   onElement: (element: string) => void
 }) {
+  const t = useT()
   const [choosing, setChoosing] = useState<'spells' | 'portrait' | null>(null)
   const toggle = (what: 'spells' | 'portrait') => setChoosing((c) => (c === what ? null : what))
   const cls = heroClass(hero.heroClass)
   const { spellElements } = hero
+  const name = heroName(t, hero.name)
   return (
     <li className={`${styles.item} ${styles.wrap}`}>
       <span className={styles.position}>{position}</span>
@@ -229,48 +237,48 @@ function PartyHero({
         type="button"
         className={styles.faceButton}
         aria-expanded={choosing === 'portrait'}
-        aria-label={`Change the portrait of ${hero.name}`}
+        aria-label={t.heroes.changePortrait(name)}
         onClick={() => toggle('portrait')}
       >
         <HeroFace classId={hero.heroClass} portrait={hero.portrait} name={hero.name} />
       </button>
       <div className={styles.grow}>
-        <HeroName name={hero.name} className={cls.name} />
-        {spellElements && <div className={styles.meta}>Spells: {spellElements.map(elementName).join(', ') || 'none'}</div>}
+        <HeroName name={hero.name} classId={hero.heroClass} />
+        {spellElements && (
+          <div className={styles.meta}>{t.heroes.spellsOf(spellElements.map((e) => elementName(t, e)).join(', ') || t.heroes.noSpells)}</div>
+        )}
       </div>
       {spellElements && (
         <button type="button" aria-expanded={choosing === 'spells'} onClick={() => toggle('spells')}>
-          Spells
+          {t.heroes.spells}
         </button>
       )}
-      <button type="button" className={styles.small} disabled={position === 1} onClick={() => onMove(-1)} aria-label={`Move ${hero.name} up`}>
+      <button type="button" className={styles.small} disabled={position === 1} onClick={() => onMove(-1)} aria-label={t.heroes.moveUp(name)}>
         ↑
       </button>
-      <button type="button" className={styles.small} disabled={last} onClick={() => onMove(1)} aria-label={`Move ${hero.name} down`}>
+      <button type="button" className={styles.small} disabled={last} onClick={() => onMove(1)} aria-label={t.heroes.moveDown(name)}>
         ↓
       </button>
-      <button type="button" className={styles.small} onClick={onRemove} aria-label={`Remove ${hero.name} from the party`}>
+      <button type="button" className={styles.small} onClick={onRemove} aria-label={t.heroes.remove(name)}>
         ✕
       </button>
       {choosing === 'portrait' && (
         <div className={styles.below}>
           <PortraitPicker heroClassId={hero.heroClass} chosen={hero.portrait} taken={takenPortraits} onChoose={onPortrait} />
-          {takenPortraits.length > 0 && <p className={styles.hint}>Two heroes of the same class cannot have the same portrait.</p>}
+          {takenPortraits.length > 0 && <p className={styles.hint}>{t.heroes.portraitTaken}</p>}
         </div>
       )}
       {spellElements && choosing === 'spells' && (
         <div className={styles.below}>
-          <p className={styles.hint}>
-            {cls.spellGroups} element{cls.spellGroups === 1 ? '' : 's'}; none goes to two heroes.
-          </p>
+          <p className={styles.hint}>{t.heroes.elementsHint(cls.spellGroups ?? 0)}</p>
           {SPELL_ELEMENTS.map((e) => (
             <label key={e} className={styles.check}>
               <input type="checkbox" checked={spellElements.includes(e)} onChange={() => onElement(e)} />
               <span>
-                {elementName(e)}{' '}
+                {elementName(t, e)}{' '}
                 <span className={styles.meta}>
                   {SPELLS.filter((s) => s.element === e)
-                    .map((s) => s.name)
+                    .map((s) => spellName(t, s.id))
                     .join(', ')}
                 </span>
               </span>
@@ -293,13 +301,14 @@ function PortraitPicker({
   taken?: readonly string[]
   onChoose: (portrait: string) => void
 }) {
+  const t = useT()
   return (
-    <div className={styles.portraits} role="group" aria-label="Portrait">
+    <div className={styles.portraits} role="group" aria-label={t.heroes.portrait}>
       {portraitIds(heroClassId).map((id, i) => (
         <button
           key={id}
           type="button"
-          aria-label={`Portrait ${i + 1}`}
+          aria-label={t.heroes.portraitNumber(i + 1)}
           aria-pressed={id === chosen}
           disabled={taken.includes(id)}
           className={id === chosen ? styles.portraitOn : undefined}
@@ -328,6 +337,7 @@ function ManageHeroes({
   onRosterChange: () => void
   onDone: () => void
 }) {
+  const t = useT()
   const [deleting, setDeleting] = useState<string | null>(null)
   const [imported, setImported] = useState<string[]>([])
   const [error, setError] = useState<string | null>(null)
@@ -340,7 +350,7 @@ function ManageHeroes({
       onDeleted(id)
       onRosterChange()
     } catch {
-      setError('Could not delete the hero')
+      setError(t.heroes.deleteHeroFailed)
     }
   }
 
@@ -351,7 +361,7 @@ function ManageHeroes({
     for (const file of files) {
       const result = parseHeroesFile(file.text, HERO_CLASSES.map((c) => c.id))
       if (!result.ok) {
-        lines.push(`${file.name}: ${result.reason}`)
+        lines.push(`${file.name}: ${say(t, result.reason)}`)
         continue
       }
       try {
@@ -360,9 +370,9 @@ function ManageHeroes({
           names.push(name)
           await addHero(db, { id: crypto.randomUUID(), name, heroClass: hero.heroClass, portrait: hero.portrait, createdAt: Date.now() })
         }
-        lines.push(`${file.name}: ${result.heroes.length} hero${result.heroes.length === 1 ? '' : 'es'} imported`)
+        lines.push(t.heroes.importedHeroes(file.name, result.heroes.length))
       } catch {
-        lines.push(`${file.name}: could not save the heroes`)
+        lines.push(t.heroes.saveHeroesFailed(file.name))
       }
     }
     setImported(lines)
@@ -372,33 +382,32 @@ function ManageHeroes({
   return (
     <section className={styles.section}>
       <div className={styles.row}>
-        <h2 className={styles.grow}>Manage heroes</h2>
+        <h2 className={styles.grow}>{t.heroes.manage}</h2>
         <button type="button" onClick={onDone}>
-          Done
+          {t.common.done}
         </button>
       </div>
       {error && <p className={styles.error}>{error}</p>}
       <ul className={styles.list}>
         {roster.map((h) => {
-          const cls = heroClass(h.heroClass)
           return (
             <li key={h.id} className={styles.item}>
               <HeroFace className={styles.face} classId={h.heroClass} portrait={portraitsOf([h]).get(h.id)} name={h.name} />
               <div className={styles.grow}>
-                <HeroName name={h.name} className={cls.name} />
+                <HeroName name={h.name} classId={h.heroClass} />
               </div>
               {deleting === h.id ? (
                 <>
                   <button type="button" className={styles.danger} onClick={() => remove(h.id)}>
-                    Delete hero
+                    {t.heroes.deleteHero}
                   </button>
                   <button type="button" onClick={() => setDeleting(null)}>
-                    Keep
+                    {t.common.keep}
                   </button>
                 </>
               ) : (
-                <button type="button" aria-label={`Delete ${h.name}`} onClick={() => setDeleting(h.id)}>
-                  Delete
+                <button type="button" aria-label={t.heroes.deleteNamed(heroName(t, h.name))} onClick={() => setDeleting(h.id)}>
+                  {t.common.delete}
                 </button>
               )}
             </li>
@@ -407,19 +416,20 @@ function ManageHeroes({
       </ul>
       <div className={styles.row}>
         <button type="button" disabled={roster.length === 0} onClick={() => downloadFile('heroes.heroes.json', heroesToFile(roster))}>
-          Export heroes
+          {t.heroes.exportHeroes}
         </button>
-        <ImportButton label="Import heroes" report={imported} onFiles={importFiles} />
+        <ImportButton label={t.heroes.importHeroes} report={imported} onFiles={importFiles} />
       </div>
       <label className={styles.check}>
         <input type="checkbox" checked={allowDuplicates} onChange={(e) => onAllowDuplicates(e.target.checked)} />
-        <span>Allow two heroes of the same class (house rule)</span>
+        <span>{t.heroes.allowDuplicates}</span>
       </label>
     </section>
   )
 }
 
 function NewHeroForm({ onAdd, onCancel }: { onAdd: (name: string, heroClass: string, portrait: string | undefined) => void; onCancel: () => void }) {
+  const t = useT()
   const [name, setName] = useState('')
   const [cls, setCls] = useState(HERO_CLASSES[0].id)
   const [chosen, setChosen] = useState<string | null>(null)
@@ -432,23 +442,23 @@ function NewHeroForm({ onAdd, onCancel }: { onAdd: (name: string, heroClass: str
         if (name.trim() !== '') onAdd(name, cls, portrait)
       }}
     >
-      <input type="text" placeholder="New hero's name" aria-label="New hero's name" autoFocus value={name} onChange={(e) => setName(e.target.value)} />
+      <input type="text" placeholder={t.heroes.newHeroName} aria-label={t.heroes.newHeroName} autoFocus value={name} onChange={(e) => setName(e.target.value)} />
       <select value={cls} onChange={(e) => {
           setCls(e.target.value)
           setChosen(null)
-        }} aria-label="Class">
+        }} aria-label={t.heroes.heroClass}>
         {HERO_CLASSES.map((c) => (
           <option key={c.id} value={c.id}>
-            {c.name}
+            {heroClassName(t, c.id)}
           </option>
         ))}
       </select>
       <PortraitPicker heroClassId={cls} chosen={portrait} onChoose={setChosen} />
       <button type="submit" disabled={name.trim() === ''}>
-        Add hero
+        {t.heroes.addHero}
       </button>
       <button type="button" onClick={onCancel}>
-        Cancel
+        {t.common.cancel}
       </button>
     </form>
   )

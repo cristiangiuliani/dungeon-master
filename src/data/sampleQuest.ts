@@ -11,6 +11,7 @@ const furniture = (id: string, type: string, x: number, y: number) => {
 export const SAMPLE_QUEST: Quest = {
   id: 'sample-cellar',
   title: 'The Forgotten Cellar',
+  language: 'en',
   stairs: { x: 12, y: 1 },
   doors: [
     { id: 'door-west', a: { x: 11, y: 3 }, b: { x: 12, y: 3 } },

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { DEFAULT_BRIEF } from '../engine/quest/draftPrompt'
 import { QUEST_DRAFT_FORMAT, QUEST_DRAFT_VERSION } from '../engine/quest/questDraft'
-import { type Accept, generateQuestDraft } from './generateDraft'
+import { type Accept, generateQuestDraft, type GenerateStatus } from './generateDraft'
 import type { DraftRequest, DraftResponse, Provider } from './protocol'
 
 /** A draft the parser reads; its title says whether the fake compiler accepts it. */
@@ -37,7 +37,7 @@ function proxy(answers: (DraftResponse | 'offline' | null)[]) {
   return { fetcher, requests }
 }
 
-const run = (fetcher: typeof fetch, onStatus?: (s: string) => void, signal?: AbortSignal) =>
+const run = (fetcher: typeof fetch, onStatus?: (s: GenerateStatus) => void, signal?: AbortSignal) =>
   generateQuestDraft(DEFAULT_BRIEF, { url: 'https://proxy.example/', accept, fetch: fetcher, onStatus, signal })
 
 describe('generating a quest through the AI proxy', () => {
@@ -48,12 +48,12 @@ describe('generating a quest through the AI proxy', () => {
   })
 
   it('the errors go back to the same service with its signed answer and the ticket', async () => {
-    const statuses: string[] = []
+    const statuses: GenerateStatus[] = []
     const broken = draft('broken')
     const { fetcher, requests } = proxy([answer('groq', broken), answer('groq', draft('good fixed'))])
     expect(await run(fetcher, (s) => statuses.push(s))).toMatchObject({ ok: true, value: 'good fixed', provider: 'groq' })
     expect(requests[1]).toEqual({ brief: DEFAULT_BRIEF, ticket: 'ticket-1', repair: { provider: 'groq', answer: broken, signature: `sig ${broken.length}`, errors: ['bad: broken'] } })
-    expect(statuses).toContain('Groq is fixing the draft (1 of 2)…')
+    expect(statuses).toContainEqual({ kind: 'fixing', provider: 'groq', repair: 1, of: 2 })
   })
 
   it('after two failed repairs the next service writes a new draft', async () => {

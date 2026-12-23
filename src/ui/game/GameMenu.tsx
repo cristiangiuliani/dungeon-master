@@ -1,3 +1,5 @@
+import { useT } from '../../i18n/i18n'
+import { LanguagePicker } from '../LanguagePicker'
 import { useState } from 'react'
 import { squareLabel } from '../../engine/board/coords'
 import { type GameState, isQuestOver, removableMonsters } from '../../engine/game/game'
@@ -17,47 +19,48 @@ export function GameMenu({
   onRestart: () => void
   onExit: () => void
 }) {
+  const t = useT()
   const [restarting, setRestarting] = useState(false)
   return (
     <>
       {state.droppedItems.length > 0 && (
         <section>
-          <h3>On the floor</h3>
+          <h3>{t.game.onTheFloor}</h3>
           {state.droppedItems.map((d) => (
             <p key={`${d.heroId}-${squareLabel(d.at)}`} className={styles.hint}>
-              {dropText(d)} ({heroName(state, d.heroId)}&apos;s) on {squareLabel(d.at)}: a hero in the same room, or seeing it from the corridor, can
-              pick it up.
+              {t.gameMenu.onFloor(dropText(t, d), heroName(t, state, d.heroId), squareLabel(d.at))}
             </p>
           ))}
         </section>
       )}
       {removableMonsters(state).length > 0 && !isQuestOver(state) && (
         <button type="button" onClick={() => onPick({ kind: 'removeMonster' })}>
-          Remove a monster…
+          {t.gameMenu.removeMonster}
         </button>
       )}
       {restarting ? (
         <div className={styles.confirm}>
-          <p>Restart the quest? This game will be lost.</p>
+          <p>{t.gameMenu.restartQuestion}</p>
           <div className={styles.row}>
             <button type="button" className={styles.danger} onClick={onRestart}>
-              Yes, restart
+              {t.gameMenu.yesRestart}
             </button>
             <button type="button" onClick={() => setRestarting(false)}>
-              Cancel
+              {t.common.cancel}
             </button>
           </div>
         </div>
       ) : (
         <div className={styles.row}>
           <button type="button" onClick={() => setRestarting(true)}>
-            Restart quest…
+            {t.gameMenu.restart}
           </button>
           <button type="button" onClick={onExit}>
-            Save and exit
+            {t.gameMenu.saveAndExit}
           </button>
         </div>
       )}
+      <LanguagePicker />
     </>
   )
 }

@@ -15,6 +15,7 @@ Before deciding or changing any game rule, run the `rules-lookup` skill: the des
 - `npm run typecheck`, `npm run lint`, `npm run build`
 - `npm run quest:compile -- <draft> [--seed N] [--out <file>]`: compiles a quest draft into a `.quest.json` (`--board` prints rooms, type ids and the voice of the texts, the same as in the app's AI prompt); used by the `quest-writer` agent, which writes to `generated-quests/`: the app loads every `.quest.json` there (`data/generatedQuests.ts`)
 - `npm run worker:deploy`: deploys the AI proxy (`worker/`, Cloudflare Worker); `npm run worker:dev` runs it locally with keys in `worker/.dev.vars` (git-ignored, see `worker/.dev.vars.example`), but the Workers runtime needs macOS 13.5+
+- `npm run i18n`: which interface texts each language must translate again (`-- --lang <code>` lists them, `-- --done <code>` records a language as translated)
 - `npm run check`: every check (typecheck, lint, tests, build) with compact output: one line on success, only the failing check's output on failure (`scripts/check.sh`)
 
 Before considering a task done, run `npm run check` (the `test-gate` skill).
@@ -35,6 +36,7 @@ Layout under `src/`:
 - `data/`: static data: the board layout and the default rules pack (monsters, traps, spells, potions, weapons, hero classes). Editable data, never hard-coded in engine logic.
 - `db/`: Dexie database and persistence. A saved game stores its whole setup (quest, heroes, rules, seed) plus the action log, and is resumed by replaying it. The hero roster and the quests made in the editor are stored here too. **A rule change that makes old logs invalid needs a log upgrade** (`db/migrations.ts` plus a new Dexie version), so games in progress can still be resumed. For now, also after version 1.0, the user prefers to let old games go instead (see DESIGN.md, Technical choices); say which games a change breaks.
 - `store/`: Zustand stores that wrap the engine for the UI.
+- `i18n/`: the interface texts, one catalogue per language (`en.ts` the source, the others typed like it), the language of the app (`useT()`, chosen by hand or from the browser) and the translated names of the default rules pack; `translations.json` records what each translation was made from (`npm run i18n`, the `translate` skill).
 - `ai/`: the app's side of the AI proxy: the protocol shared with `worker/`, and the loop that asks for a draft, sends the errors back for repair and moves to the next service.
 - `ui/`: React components. `game/` (the game screen, its map and popups), `editor/` (the quest editor), `menu/` (home, new game, quests), `art/` (the drawings and board shapes, shared by game and editor).
 
@@ -48,7 +50,7 @@ Key principles:
 - Board coordinates: 26 columns × 19 rows.
 
 ## Conventions
-- **English everywhere**: code, comments, UI texts, commit messages, docs.
+- **English everywhere**: code, comments, commit messages, docs. UI texts are written in English in `src/i18n/en.ts` and translated into the other languages there (the `translate` skill), never in components; the engine returns `msg(key, values)` from `engine/messages.ts`, never text.
 - Comments only for domain logic and non-obvious decisions, not for language syntax.
 - Tests live next to the code as `*.test.ts`.
 
@@ -66,5 +68,5 @@ Key principles:
      - when it touches `src/ui/`, `src/index.css` or `docs/ui.md`: `ui-reviewer`;
   3. fix what they find, or ask the user about it;
   4. commit: the project hook runs `npm run check` and blocks the commit if a check fails; then do not commit, stop and ask the user (the `test-gate` skill says how).
-- Skills work in the main conversation, where the user's decisions are known: `rules-lookup` before deciding a rule, `ui-style` before any UI or graphics change, `docs-check` before a commit, `test-gate` to run the checks, `generate-quest` (asks the questions, then launches `quest-writer`). Subagents in `.claude/agents/` start with an empty context. `quest-writer` writes a quest in `generated-quests/` from a brief. The others only review, read-only: `code-reviewer` (code and security), `rules-reviewer` (code against the design docs, the design docs against the rulebook) and `ui-reviewer` (UI and graphics against `docs/ui.md`). The first two read the rulebook as `.claude/skills/rules-lookup/reading-the-rulebook.md` says.
+- Skills work in the main conversation, where the user's decisions are known: `rules-lookup` before deciding a rule, `ui-style` before any UI or graphics change, `docs-check` before a commit, `test-gate` to run the checks, `generate-quest` (asks the questions, then launches `quest-writer`), `translate` after a change to the English texts (launches `translator`, one per language). Subagents in `.claude/agents/` start with an empty context. `quest-writer` writes a quest in `generated-quests/` from a brief; `translator` translates the interface texts into one language. The others only review, read-only: `code-reviewer` (code and security), `rules-reviewer` (code against the design docs, the design docs against the rulebook) and `ui-reviewer` (UI and graphics against `docs/ui.md`). The first two read the rulebook as `.claude/skills/rules-lookup/reading-the-rulebook.md` says.
 - A project hook (`.claude/settings.json` → `.claude/hooks/check-before-commit.sh`) runs `scripts/check.sh` before any `git commit` and blocks it on failure: do not run the checks again by hand just before committing.

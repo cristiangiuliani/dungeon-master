@@ -5,7 +5,7 @@ import { DEFAULT_RULES, FURNITURE_TYPES } from '../../data/rules'
 import type { GameAction, GameSetup } from '../game/game'
 import { GAME_FILE_FORMAT, gameFileName, gameToFile, parseGameFile } from './gameFile'
 import { parseHeroesFile, heroesToFile } from './heroFile'
-import { setupWith, steps, TEST_BOARD } from '../testUtils'
+import { setupWith, steps, TEST_BOARD, inEnglish } from '../testUtils'
 
 const log: GameAction[] = [{ type: 'startMovement', points: 3 }, ...steps([1, 0], [2, 0]), { type: 'endMovement' }, { type: 'endTurn' }]
 const createdAt = Date.UTC(2026, 11, 13)
@@ -47,7 +47,7 @@ describe('saved game files', () => {
   it('a game whose log cannot be replayed is refused', () => {
     const file = JSON.parse(gameToFile({ setup: testSetup(), log, createdAt }))
     file.game.log = [{ type: 'endMovement' }]
-    expect(parseGameFile(JSON.stringify(file), TEST)).toEqual({
+    expect(inEnglish(parseGameFile(JSON.stringify(file), TEST))).toEqual({
       ok: false,
       reason: 'The saved game cannot be resumed by this version of the app',
     })
@@ -55,15 +55,15 @@ describe('saved game files', () => {
 
   it('unknown actions and damaged setups are refused', () => {
     const file = JSON.parse(gameToFile({ setup: testSetup(), log, createdAt }))
-    expect(parseGameFile(withGame({ ...file.game, log: [{ type: 'deleteEverything' }] }), TEST)).toEqual({
+    expect(inEnglish(parseGameFile(withGame({ ...file.game, log: [{ type: 'deleteEverything' }] }), TEST))).toEqual({
       ok: false,
       reason: 'The saved game file is damaged: An action is unknown',
     })
-    expect(parseGameFile(withGame({ ...file.game, setup: { ...file.game.setup, boardRows: ['..', '.'] } }), TEST)).toEqual({
+    expect(inEnglish(parseGameFile(withGame({ ...file.game, setup: { ...file.game.setup, boardRows: ['..', '.'] } }), TEST))).toEqual({
       ok: false,
       reason: 'The saved game file is damaged: The board is not valid',
     })
-    expect(parseGameFile(gameToFile({ setup: testSetup(), log, createdAt }).replace('dungeon-master-game', 'other'), TEST).ok).toBe(false)
+    expect(inEnglish(parseGameFile(gameToFile({ setup: testSetup(), log, createdAt }).replace('dungeon-master-game', 'other'), TEST)).ok).toBe(false)
   })
 })
 
@@ -71,7 +71,7 @@ describe('saved game files from outside the app', () => {
   const file = () => JSON.parse(gameToFile({ setup: testSetup(), log, createdAt }))
 
   it('a game on another board is refused', () => {
-    expect(parseGameFile(gameToFile({ setup: testSetup(), log, createdAt }), REAL)).toEqual({
+    expect(inEnglish(parseGameFile(gameToFile({ setup: testSetup(), log, createdAt }), REAL))).toEqual({
       ok: false,
       reason: 'The saved game was played on a board this app does not have',
     })
@@ -80,7 +80,7 @@ describe('saved game files from outside the app', () => {
   it('a quest with a type the rules pack does not know is refused', () => {
     const f = file()
     f.game.setup.quest.wanderingMonster = 'troll'
-    expect(parseGameFile(JSON.stringify(f), TEST)).toEqual({
+    expect(inEnglish(parseGameFile(JSON.stringify(f), TEST))).toEqual({
       ok: false,
       reason: 'The saved game file is damaged: The wandering monster is of unknown type "troll"',
     })
@@ -89,7 +89,7 @@ describe('saved game files from outside the app', () => {
   it('a wandering monster missing from the game rules pack is refused', () => {
     const f = file()
     f.game.setup.rules.monsters = f.game.setup.rules.monsters.filter((m: { id: string }) => m.id !== 'orc')
-    expect(parseGameFile(JSON.stringify(f), TEST)).toEqual({
+    expect(inEnglish(parseGameFile(JSON.stringify(f), TEST))).toEqual({
       ok: false,
       reason: 'The saved game file is damaged: The wandering monster is of unknown type "orc"',
     })
@@ -98,11 +98,11 @@ describe('saved game files from outside the app', () => {
   it('a party the app could not have started is refused', () => {
     const f = file()
     f.game.setup.heroes = [{ id: 'h', name: 'Ghost', heroClass: 'ghost' }]
-    expect(parseGameFile(JSON.stringify(f), TEST)).toEqual({ ok: false, reason: 'The saved game file is damaged: Unknown hero class: ghost' })
+    expect(inEnglish(parseGameFile(JSON.stringify(f), TEST))).toEqual({ ok: false, reason: 'The saved game file is damaged: Unknown hero class: ghost' })
   })
 
   it('a start date later than any date can hold is refused', () => {
-    expect(parseGameFile(withGame({ ...file().game, createdAt: 9e15 }), TEST).ok).toBe(false)
+    expect(inEnglish(parseGameFile(withGame({ ...file().game, createdAt: 9e15 }), TEST)).ok).toBe(false)
   })
 })
 
@@ -112,7 +112,7 @@ describe('heroes files', () => {
       { id: 'x', name: 'Grom', heroClass: 'dwarf', createdAt: 1 },
       { id: 'y', name: 'Lia', heroClass: 'elf', createdAt: 2 },
     ]
-    expect(parseHeroesFile(heroesToFile(roster), ['dwarf', 'elf'])).toEqual({
+    expect(inEnglish(parseHeroesFile(heroesToFile(roster), ['dwarf', 'elf']))).toEqual({
       ok: true,
       heroes: [
         { name: 'Grom', heroClass: 'dwarf' },
@@ -122,11 +122,11 @@ describe('heroes files', () => {
   })
 
   it('a hero of an unknown class, or without a name, is refused', () => {
-    expect(parseHeroesFile(heroesToFile([{ name: 'Grom', heroClass: 'paladin' }]), ['dwarf'])).toEqual({
+    expect(inEnglish(parseHeroesFile(heroesToFile([{ name: 'Grom', heroClass: 'paladin' }]), ['dwarf']))).toEqual({
       ok: false,
       reason: 'The heroes file is damaged: the class "paladin" is unknown',
     })
-    expect(parseHeroesFile(heroesToFile([{ name: ' ', heroClass: 'dwarf' }]), ['dwarf']).ok).toBe(false)
-    expect(parseHeroesFile('[]', ['dwarf'])).toEqual({ ok: false, reason: 'The file is not a heroes file' })
+    expect(inEnglish(parseHeroesFile(heroesToFile([{ name: ' ', heroClass: 'dwarf' }]), ['dwarf'])).ok).toBe(false)
+    expect(inEnglish(parseHeroesFile('[]', ['dwarf']))).toEqual({ ok: false, reason: 'The file is not a heroes file' })
   })
 })

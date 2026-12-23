@@ -14,6 +14,8 @@ import {
   furnitureSquares,
   squaresOf2x2,
 } from './quest'
+import { english } from '../messages'
+import { languageOf } from './languages'
 import { validateQuest } from './questValidation'
 import { nextRandom } from '../random'
 
@@ -74,6 +76,8 @@ export interface DraftCorridorItem {
 
 export interface QuestDraft {
   readonly title: string
+  /** Code of the language of the texts (see LANGUAGES). */
+  readonly language?: string
   readonly description?: string
   readonly intro?: string
   readonly generalNotes?: string
@@ -101,11 +105,12 @@ export function parseQuestDraft(text: string): DraftFileResult {
   const end = text.lastIndexOf('}')
   const json = start >= 0 && end > start ? text.slice(start, end + 1) : text
   const result = readFile(json, QUEST_DRAFT_FORMAT, QUEST_DRAFT_VERSION, 'quest draft')
-  if (!result.ok) return result
+  // Drafts are written by AI models: what is wrong with them stays in English, for the model to fix.
+  if (!result.ok) return { ok: false, reason: english(result.reason) }
   try {
     return { ok: true, draft: readDraft(result.data.draft) }
   } catch (e) {
-    return damaged(e, 'quest draft')
+    return { ok: false, reason: english(damaged(e, 'quest draft').reason) }
   }
 }
 
@@ -127,6 +132,7 @@ export function readDraft(v: unknown): QuestDraft {
     corridorTraps: list(r.corridorTraps, 'A corridor trap', readCorridorItem, true),
   }
   return withOptional(base, {
+    language: optStr(r.language, 'The language'),
     description: optStr(r.description, 'The short description'),
     intro: optStr(r.intro, 'The introduction'),
     generalNotes: optStr(r.generalNotes, 'The general notes'),
@@ -261,6 +267,7 @@ class DraftCompiler {
     const objective = this.objectiveGoal()
     if (this.errors.length > 0 || !objective) return this.fail()
 
+    const language = draft.language === undefined ? undefined : languageOf(draft.language)
     const quest: Quest = {
       id: this.ctx.id,
       title: draft.title.trim(),
@@ -275,6 +282,8 @@ class DraftCompiler {
       objective: { text: draft.objective.text, goal: objective },
       notes: this.notes,
       roomNames: this.roomNames,
+      // A language the app does not know only loses its flag: the quest still plays.
+      ...(language && { language }),
       ...(draft.description !== undefined && { description: draft.description }),
       ...(draft.intro !== undefined && { intro: draft.intro }),
       ...(draft.generalNotes !== undefined && { generalNotes: draft.generalNotes }),
@@ -282,7 +291,7 @@ class DraftCompiler {
       ...(exit && { exit }),
       draft,
     }
-    const problems = validateQuest(this.board, this.ctx, quest)
+    const problems = validateQuest(this.board, this.ctx, quest).map((m) => english(m))
     return problems.length > 0 ? { ok: false, errors: problems } : { ok: true, quest }
   }
 
@@ -650,7 +659,11 @@ export function shuffleQuest(quest: Quest, ctx: Omit<DraftContext, 'seed'>, seed
     if (!rooms) continue
     const result = compileDraft(rooms, { ...ctx, seed: seed + i })
     if (!result.ok) failure = result
-    else if (layoutKey(result.quest) !== layoutKey(quest)) return { ok: true, quest: { ...result.quest, draft } }
+    else if (layoutKey(result.quest) !== layoutKey(quest)) {
+      // The language set on the quest (in the editor too) goes with it, else the draft's.
+      const language = quest.language ?? result.quest.language
+      return { ok: true, quest: { ...result.quest, ...(language && { language }), draft } }
+    }
   }
   return failure
 }

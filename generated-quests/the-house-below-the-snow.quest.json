@@ -4,6 +4,7 @@
   "quest": {
     "id": "d24e0208-6c3a-4e91-919a-7b1c1a88339f",
     "title": "The House Below the Snow",
+    "language": "en",
     "stairs": {
       "x": 12,
       "y": 17
@@ -348,6 +349,7 @@
     "rewardGold": 120,
     "draft": {
       "title": "The House Below the Snow",
+      "language": "en",
       "start": "corridor",
       "wanderingMonster": "zombie",
       "objective": {

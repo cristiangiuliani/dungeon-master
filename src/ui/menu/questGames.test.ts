@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { createSavedGame } from '../../db/games'
 import type { Phase } from '../../engine/game/game'
 import { emptyQuest, setupWith } from '../../engine/testUtils'
+import { en } from '../../i18n/en'
 import { endedText, QUEST_FILTERS, questDescription, questGames } from './questGames'
 
 const game = (id: string, questId: string, phase: Phase) => ({
@@ -29,8 +30,8 @@ describe('saved games of a quest', () => {
   })
 
   it('counts how the games ended', () => {
-    expect(endedText([])).toBeNull()
-    expect(endedText([game('a', 'q', 'defeat'), game('b', 'q', 'victory'), game('c', 'q', 'victory')])).toBe('Won 2 times · Lost 1 time')
+    expect(endedText(en, [])).toBeNull()
+    expect(endedText(en, [game('a', 'q', 'defeat'), game('b', 'q', 'victory'), game('c', 'q', 'victory')])).toBe('Won 2 times · Lost 1 time')
   })
 })
 

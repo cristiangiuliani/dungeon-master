@@ -1,3 +1,4 @@
+import { english } from '../messages'
 import { describe, expect, it } from 'vitest'
 import { squareKey } from '../board/coords'
 import { applyAction, endMovementError, fallingBlockExits, type GameAction, type GameSetup, type HeroSetup, stepError, stepsLeft } from './game'
@@ -36,7 +37,7 @@ describe('Pass Through Rock', () => {
 
   it('the power lasts for one movement only', () => {
     const state = play(withParty([mage]), [cast('rock'), move(3), ...steps([1, 0], [1, 1]), { type: 'endMovement' }, { type: 'endTurn' }, move(3)])
-    expect(stepError(state, { x: 1, y: 2 })).toBe('A wall or a closed door is in the way')
+    expect(english(stepError(state, { x: 1, y: 2 }))).toBe('A wall or a closed door is in the way')
   })
 
   it('cast after moving, the power waits for the next movement', () => {
@@ -49,20 +50,20 @@ describe('Pass Through Rock', () => {
     const door = { id: 'd1', a: { x: 2, y: 1 }, b: { x: 2, y: 2 } }
     const secret = { id: 'd2', a: { x: 1, y: 1 }, b: { x: 1, y: 2 }, secret: true }
     const setup = withParty([mage], { doors: [door, secret] })
-    expect(stepError(play(setup, [cast('rock'), move(3), ...steps([1, 0], [1, 1])]), { x: 1, y: 2 })).toBeNull()
-    expect(stepError(play(setup, [cast('rock'), move(4), ...steps([1, 0], [2, 0], [2, 1])]), { x: 2, y: 2 })).toBeNull()
+    expect(english(stepError(play(setup, [cast('rock'), move(3), ...steps([1, 0], [1, 1])]), { x: 1, y: 2 }))).toBeNull()
+    expect(english(stepError(play(setup, [cast('rock'), move(4), ...steps([1, 0], [2, 0], [2, 1])]), { x: 2, y: 2 }))).toBeNull()
   })
 
   it('the hero crosses rubble but cannot stop on it', () => {
     const setup = withParty([mage], { blocked: [{ x: 2, y: 0 }] })
     const onRubble = play(setup, [cast('rock'), move(3), ...steps([1, 0], [2, 0])])
-    expect(endMovementError(onRubble)).not.toBeNull()
+    expect(english(endMovementError(onRubble))).not.toBeNull()
     expect(play(setup, [cast('rock'), move(3), ...steps([1, 0], [2, 0], [3, 0])]).heroes[0].position).toEqual({ x: 3, y: 0 })
   })
 
   it('the last step cannot end on rubble', () => {
     const state = play(withParty([mage], { blocked: [{ x: 2, y: 0 }] }), [cast('rock'), move(1), ...steps([1, 0])])
-    expect(stepError(state, { x: 2, y: 0 })).not.toBeNull()
+    expect(english(stepError(state, { x: 2, y: 0 }))).not.toBeNull()
   })
 
   it('a hero shut in a room with no known door keeps the power for the next movement', () => {
@@ -76,20 +77,20 @@ describe('Pass Through Rock', () => {
   it('furniture still blocks the hero', () => {
     const chest = { id: 'f1', type: 'chest', at: { x: 1, y: 0 }, width: 1, height: 1 }
     const state = play(withParty([mage], { furniture: [chest] }), [cast('rock'), move(3)])
-    expect(stepError(state, { x: 1, y: 0 })).toBe('Furniture is in the way')
+    expect(english(stepError(state, { x: 1, y: 0 }))).toBe('Furniture is in the way')
   })
 
   it('bumping into unseen furniture through a wall shows it, and the hero stays with every step', () => {
     const chest = { id: 'f1', type: 'chest', at: { x: 1, y: 2 }, width: 1, height: 1 }
     const setup = withParty([mage], { furniture: [chest] })
     const before = play(setup, [cast('rock'), move(3), ...steps([1, 0], [1, 1])])
-    expect(stepError(before, { x: 1, y: 2 })).toBeNull()
+    expect(english(stepError(before, { x: 1, y: 2 }))).toBeNull()
     const bumped = play(setup, [cast('rock'), move(2), ...steps([1, 0], [1, 1], [1, 2])])
     expect(bumped.heroes[0].position).toEqual({ x: 1, y: 1 })
     expect(stepsLeft(bumped.movement!)).toBe(2)
     expect(bumped.revealedFurniture.has('f1')).toBe(true)
     expect(bumped.revealedSquares.has(squareKey({ x: 1, y: 2 }))).toBe(false)
-    expect(stepError(bumped, { x: 1, y: 2 })).toBe('Furniture is in the way')
+    expect(english(stepError(bumped, { x: 1, y: 2 }))).toBe('Furniture is in the way')
     const entered = play(setup, [cast('rock'), move(4), ...steps([1, 0], [1, 1], [1, 2], [2, 1], [2, 2])])
     expect(entered.revealedSquares.has(squareKey({ x: 3, y: 3 }))).toBe(true)
   })
@@ -98,27 +99,27 @@ describe('Pass Through Rock', () => {
     const state = play(withParty([mage], { monsters: [orc('o1', 1, 2)] }), [cast('rock'), move(4), ...steps([1, 0], [1, 1], [1, 2])])
     expect(state.heroes[0].position).toEqual({ x: 1, y: 1 })
     expect(state.revealedMonsters.has('o1')).toBe(true)
-    expect(stepError(state, { x: 1, y: 2 })).toBe('Heroes cannot move through monsters')
+    expect(english(stepError(state, { x: 1, y: 2 }))).toBe('Heroes cannot move through monsters')
   })
 })
 
 describe('Veil of Mist', () => {
   it('without the spell monsters block the hero', () => {
     const state = play(withParty([mage], { monsters: [orc('o1', 2, 0)] }), [move(3), ...steps([1, 0])])
-    expect(stepError(state, { x: 2, y: 0 })).toBe('Heroes cannot move through monsters')
+    expect(english(stepError(state, { x: 2, y: 0 }))).toBe('Heroes cannot move through monsters')
   })
 
   it("the hero moves through a monster's square but cannot stop there", () => {
     const setup = withParty([mage], { monsters: [orc('o1', 2, 0)] })
     const onMonster = play(setup, [cast('mist'), move(2), ...steps([1, 0], [2, 0])])
-    expect(endMovementError(onMonster)).not.toBeNull()
-    expect(stepError(onMonster, { x: 3, y: 0 })).toBeNull()
-    expect(stepError(play(setup, [cast('mist'), move(1), ...steps([1, 0])]), { x: 2, y: 0 })).not.toBeNull()
+    expect(english(endMovementError(onMonster))).not.toBeNull()
+    expect(english(stepError(onMonster, { x: 3, y: 0 }))).toBeNull()
+    expect(english(stepError(play(setup, [cast('mist'), move(1), ...steps([1, 0])]), { x: 2, y: 0 }))).not.toBeNull()
   })
 
   it('the spell does not let the hero through walls', () => {
     const state = play(withParty([mage]), [cast('mist'), move(3), ...steps([1, 0], [1, 1])])
-    expect(stepError(state, { x: 1, y: 2 })).toBe('A wall or a closed door is in the way')
+    expect(english(stepError(state, { x: 1, y: 2 }))).toBe('A wall or a closed door is in the way')
   })
 
   it('a trap under a monster does not spring when the hero crosses it', () => {

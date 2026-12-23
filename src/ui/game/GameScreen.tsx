@@ -1,5 +1,7 @@
 import { type ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { monsterType, spellType } from '../../data/rules'
+import { monsterType } from '../../data/rules'
+import type { Texts } from '../../i18n/en'
+import { heroName as shownName, itemName, monsterName, say, spellDescription, spellName, useT } from '../../i18n/i18n'
 import { type Coord, sameSquare, squareLabel } from '../../engine/board/coords'
 import {
   activeHero,
@@ -74,6 +76,7 @@ const DOUBLE_TAP_MS = 300
 const HINT_GAP = 12
 
 export function GameScreen({ game }: { game: ActiveGame }) {
+  const t = useT()
   const store = useGameStore()
   const { state, lastEvents, lastError, news } = game
   const [opened, setOpened] = useState<Opened | null>(null)
@@ -114,7 +117,7 @@ export function GameScreen({ game }: { game: ActiveGame }) {
     setOpened(next)
   }
 
-  const lines = useMemo(() => newsLines(state, news).filter((l) => !l.minor), [state, news])
+  const lines = useMemo(() => newsLines(t, state, news).filter((l) => !l.minor), [t, state, news])
   const due = autoPopups(state, lines.length > 0 ? `${news.at(-1)!.at}-${lines.length}` : null)
   const auto = due.find((p) => !minimised.includes(p.key))
 
@@ -133,23 +136,28 @@ export function GameScreen({ game }: { game: ActiveGame }) {
   const autoContent = (popup: AutoPopup): PopupContent => {
     switch (popup.kind) {
       case 'dying':
-        return { title: `The ${heroName(state, state.pendingDeath!.heroId)} is dying`, figure: heroFigure(state.pendingDeath!.heroId), stop: true, body: <DyingHero state={state} dispatch={dispatch} /> }
+        return { title: t.game.dying(heroName(t, state, state.pendingDeath!.heroId)), figure: heroFigure(state.pendingDeath!.heroId), stop: true, body: <DyingHero state={state} dispatch={dispatch} /> }
       case 'trap': {
         const trap = state.setup.quest.traps.find((t) => t.id === state.pendingTrap!.trapId)!
-        return { title: `${trapName(state, trap)}!`, stop: true, body: <TrapEffect state={state} dispatch={dispatch} onPick={pick} /> }
+        return { title: `${trapName(t, state, trap)}!`, stop: true, body: <TrapEffect state={state} dispatch={dispatch} onPick={pick} /> }
       }
       case 'news': {
         const onlyTexts = lines.every((l) => l.title)
-        return { title: news[0].at === 0 ? state.setup.quest.title : onlyTexts ? 'Read aloud' : 'On the board', body: <News lines={lines} onDone={store.dismissNews} /> }
+        return { title: news[0].at === 0 ? state.setup.quest.title : onlyTexts ? t.game.readAloud : t.game.onTheBoard, body: <News lines={lines} onDone={store.dismissNews} /> }
       }
       case 'monster': {
         const monster = state.monsters.find((m) => m.id === state.monsterPlan!.monsterId)!
-        return { title: `Monsters: ${monsterType(monster.type).name} on ${squareLabel(state.monsterPlan!.from)}`, figure: monsterFigure(monster.type), body: <MonsterTurn state={state} dispatch={dispatch} /> }
+        return { title: t.game.monsterAt(monsterName(t, monster.type), squareLabel(state.monsterPlan!.from)), figure: monsterFigure(monster.type), body: <MonsterTurn state={state} dispatch={dispatch} /> }
       }
       case 'turn': {
         const step = turnStep?.key === popup.key ? turnStep.step : firstStep(state)
-        const { name } = activeHero(state)
-        const titles: Record<TurnStep, string> = { roll: `${name}'s turn`, act: `${name}'s action`, spells: 'Cast a spell', treasure: 'Search for treasure' }
+        const name = shownName(t, activeHero(state).name)
+        const titles: Record<TurnStep, string> = {
+          roll: t.game.heroTurn(name),
+          act: t.game.heroAction(name),
+          spells: t.game.castSpell,
+          treasure: t.game.searchTreasure,
+        }
         return {
           title: titles[step],
           figure: heroFigure(state.activeHeroId),
@@ -169,7 +177,7 @@ export function GameScreen({ game }: { game: ActiveGame }) {
       }
       case 'end':
         return {
-          title: questEndTitle(state),
+          title: questEndTitle(t, state),
           body: (
             <QuestEnd
               state={state}
@@ -188,13 +196,13 @@ export function GameScreen({ game }: { game: ActiveGame }) {
     const close = () => setOpened(null)
     const back = (
       <button type="button" onClick={close}>
-        Cancel
+        {t.common.cancel}
       </button>
     )
     switch (popup.kind) {
       case 'menu':
         return {
-          title: 'Menu',
+          title: t.game.menu,
           closable: true,
           body: <GameMenu state={state} onPick={pick} onRestart={store.restart} onExit={store.closeGame} />,
         }
@@ -202,17 +210,17 @@ export function GameScreen({ game }: { game: ActiveGame }) {
         return { title: state.setup.quest.title, closable: true, body: <QuestInfo state={state} dispatch={dispatch} /> }
       case 'hero': {
         const hero = state.heroes.find((h) => h.id === popup.heroId)!
-        return { title: hero.name, figure: heroFigure(hero.id), closable: true, body: <HeroSheet state={state} hero={hero} dispatch={dispatch} onPick={pick} /> }
+        return { title: shownName(t, hero.name), figure: heroFigure(hero.id), closable: true, body: <HeroSheet state={state} hero={hero} dispatch={dispatch} onPick={pick} /> }
       }
       case 'door':
         return {
-          title: 'Closed door',
+          title: t.game.closedDoor,
           body: (
             <>
-              <p>Opening it shows what is behind: this cannot be undone.</p>
+              <p>{t.game.doorHint}</p>
               <div className={panel.row}>
                 <button type="button" className={panel.primary} onClick={() => dispatch({ type: 'openDoor', doorId: popup.doorId })}>
-                  Open
+                  {t.common.open}
                 </button>
                 {back}
               </div>
@@ -221,22 +229,22 @@ export function GameScreen({ game }: { game: ActiveGame }) {
         }
       case 'monster': {
         const monster = state.monsters.find((m) => m.id === popup.monsterId)!
-        return { title: monsterType(monster.type).name, figure: monsterFigure(monster.type), body: <MonsterPopup state={state} monster={monster} dispatch={dispatch} onCancel={close} /> }
+        return { title: monsterName(t, monster.type), figure: monsterFigure(monster.type), body: <MonsterPopup state={state} monster={monster} dispatch={dispatch} onCancel={close} /> }
       }
       case 'trap': {
         const option = trapOptions(state).find((t) => t.trap.id === popup.trapId)
         if (!option) return null
-        return { title: trapName(state, option.trap), body: <KnownTrap state={state} option={option} dispatch={dispatch} onBack={close} /> }
+        return { title: trapName(t, state, option.trap), body: <KnownTrap state={state} option={option} dispatch={dispatch} onBack={close} /> }
       }
       case 'drop':
         return {
-          title: 'On the floor',
+          title: t.game.onTheFloor,
           body: (
             <>
-              <p>{dropText(popup.drop)}</p>
+              <p>{dropText(t, popup.drop)}</p>
               <div className={panel.row}>
                 <button type="button" className={panel.primary} onClick={() => dispatch({ type: 'pickUp', fromHeroId: popup.drop.heroId })}>
-                  Pick up
+                  {t.game.pickUp}
                 </button>
                 {back}
               </div>
@@ -247,19 +255,14 @@ export function GameScreen({ game }: { game: ActiveGame }) {
         const { spellId, target } = popup
         const monster = target.kind === 'monster' ? state.monsters.find((m) => m.id === target.monsterId) : undefined
         return {
-          title: spellType(spellId).name,
+          title: spellName(t, spellId),
           body: (
             <>
-              <p>
-                On {spellTargetName(state, target)}: {spellType(spellId).description}
-              </p>
+              <p>{t.game.spellOn(spellTargetName(t, state, target), spellDescription(t, spellId))}</p>
               {monster && (
-                <p className={panel.hint}>
-                  It defends with {pitDice(state, monster.position, monsterStats(state.setup.rules, monster.type).defend)} combat dice where the spell
-                  allows it.
-                </p>
+                <p className={panel.hint}>{t.game.spellDefends(pitDice(state, monster.position, monsterStats(state.setup.rules, monster.type).defend))}</p>
               )}
-              <h3>Damage dealt</h3>
+              <h3>{t.game.damageDealt}</h3>
               <Numbers from={0} to={6} onPick={(damage) => dispatch({ type: 'castSpell', spellId, target, damage })} />
               {back}
             </>
@@ -269,13 +272,13 @@ export function GameScreen({ game }: { game: ActiveGame }) {
       case 'removeMonster': {
         const monster = state.monsters.find((m) => m.id === popup.monsterId)!
         return {
-          title: `Remove the ${monsterType(monster.type).name}?`,
+          title: t.game.removeMonster(monsterName(t, monster.type)),
           body: (
             <>
-              <p>It counts as killed.</p>
+              <p>{t.game.countsAsKilled}</p>
               <div className={panel.row}>
                 <button type="button" className={panel.danger} onClick={() => dispatch({ type: 'removeMonster', monsterId: monster.id })}>
-                  Yes, remove it
+                  {t.game.yesRemove}
                 </button>
                 {back}
               </div>
@@ -285,13 +288,13 @@ export function GameScreen({ game }: { game: ActiveGame }) {
       }
       case 'which':
         return {
-          title: 'Which hero?',
+          title: t.game.whichHero,
           body: (
             <>
-              {popup.targets.map((t) =>
-                t.kind === 'hero' ? (
-                  <button key={t.heroId} type="button" onClick={() => choose(popup.picking, t)}>
-                    {heroName(state, t.heroId)}
+              {popup.targets.map((target) =>
+                target.kind === 'hero' ? (
+                  <button key={target.heroId} type="button" onClick={() => choose(popup.picking, target)}>
+                    {heroName(t, state, target.heroId)}
                   </button>
                 ) : null,
               )}
@@ -437,7 +440,7 @@ export function GameScreen({ game }: { game: ActiveGame }) {
     return () => observer.disconnect()
   }, [])
 
-  const minor = eventLines(state, lastEvents).filter((l) => l.minor)
+  const minor = eventLines(t, state, lastEvents).filter((l) => l.minor)
   const { movement } = state
   const canPlay = heroPhaseError(state) === null
   return (
@@ -483,7 +486,7 @@ export function GameScreen({ game }: { game: ActiveGame }) {
             figure={content.figure}
             wide={content.wide}
             stop={content.stop}
-            button={openContent ? (content.closable ? 'Close' : undefined) : 'Show map'}
+            button={openContent ? (content.closable ? t.common.close : undefined) : t.game.showMap}
             onClose={closePopup}
           >
             {content.body}
@@ -491,7 +494,7 @@ export function GameScreen({ game }: { game: ActiveGame }) {
         )}
 
         <div ref={hintsRef} className={styles.hints} aria-live="polite">
-          {lastError && <p className={`${styles.hint} ${styles.error}`}>{lastError}</p>}
+          {lastError && <p className={`${styles.hint} ${styles.error}`}>{say(t, lastError)}</p>}
           {minor.map((l) => (
             <p key={l.key} className={styles.hint}>
               {l.text}
@@ -499,27 +502,27 @@ export function GameScreen({ game }: { game: ActiveGame }) {
           ))}
           {picking && (
             <p className={styles.hint}>
-              <span>{pickingText(state, picking, targets!.length)}</span>
+              <span>{pickingText(t, state, picking, targets!.length)}</span>
               <button type="button" onClick={() => setPicking(null)}>
-                Back
+                {t.game.back}
               </button>
             </p>
           )}
           {!picking && !content && movement && canPlay && (
             <p className={styles.hint}>
-              {endMovementError(state) ?? (movement.through ? powersText(movement.through) : `Tap the squares, or drag the ${activeHero(state).name}`)}
+              {moveHint(t, state)}
             </p>
           )}
           {!picking && !content && !movement && canPlay && isTurnDone(state) && (
             <p className={styles.hint}>
-              <span>The {activeHero(state).name} has moved and acted.</span>
+              <span>{t.game.movedAndActed(shownName(t, activeHero(state).name))}</span>
               {leaveError(state) === null && (
                 <button type="button" onClick={() => dispatch({ type: 'leaveDungeon' })}>
-                  Leave the dungeon
+                  {t.game.leaveDungeon}
                 </button>
               )}
               <button type="button" className={styles.main} onClick={() => dispatch({ type: 'endTurn' })}>
-                End turn
+                {t.game.endTurn}
               </button>
             </p>
           )}
@@ -530,7 +533,7 @@ export function GameScreen({ game }: { game: ActiveGame }) {
                 <p key={p.key} className={styles.hint}>
                   <span>{autoContent(p).title}</span>
                   <button type="button" className={styles.main} onClick={() => setMinimised((m) => m.filter((k) => k !== p.key))}>
-                    Open
+                    {t.game.open}
                   </button>
                 </p>
               ))}
@@ -617,19 +620,27 @@ function autoSquares(state: GameState, popup: AutoPopup, highlightIds: ReadonlyS
 /** The active hero, in the heroes' turn. */
 const heroSquares = (state: GameState): Coord[] => (state.phase === 'heroes' ? [activeHero(state).position] : [])
 
-function pickingText(state: GameState, picking: Picking, count: number): string {
+function pickingText(t: Texts, state: GameState, picking: Picking, count: number): string {
   switch (picking.kind) {
     case 'attack':
-      return 'Tap a monster to attack it'
+      return t.game.pickAttack
     case 'removeMonster':
-      return 'Tap the monster to take off the board, for a case the app does not cover'
+      return t.game.pickRemove
     case 'give':
-      return `Tap the hero who gets: ${picking.item}`
+      return t.game.pickGive(itemName(t, picking.item))
     case 'blockExit':
-      return `Tap where the ${heroName(state, state.pendingTrap!.heroId)} jumps: the square ahead or the one behind`
+      return t.game.pickBlockExit(heroName(t, state, state.pendingTrap!.heroId))
     case 'spell': {
-      const { name, description } = spellType(picking.spellId)
-      return count === 0 ? `${name}: nothing in line of fire` : `${name}: ${description} Tap the target`
+      const name = spellName(t, picking.spellId)
+      return count === 0 ? t.game.pickSpellNone(name) : t.game.pickSpell(name, spellDescription(t, picking.spellId))
     }
   }
+}
+
+/** The line at the bottom while the hero walks. */
+function moveHint(t: Texts, state: GameState): string {
+  const error = endMovementError(state)
+  if (error) return say(t, error)
+  const through = state.movement?.through
+  return through ? powersText(t, through) : t.game.tapSquares(shownName(t, activeHero(state).name))
 }

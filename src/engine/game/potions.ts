@@ -1,5 +1,6 @@
+import { type Message, msg } from '../messages'
 import { isAdjacent, sameSquare } from '../board/coords'
-import { type ActionResult, fail, succeed } from './result'
+import { type ActionResult, fail, failWith, succeed } from './result'
 import { heroClassStats, potionNamed, type PotionStats } from '../rules'
 import { searchArea } from './search'
 import { heroSpells, isSpellCast } from './spells'
@@ -39,25 +40,25 @@ const maxBody = (state: GameState, hero: HeroState) => heroClassStats(state.setu
 
 export function drinkPotion(state: GameState, heroId: string, item: string, healed: number | undefined): ActionResult {
   const hero = state.heroes.find((h) => h.id === heroId)
-  if (!hero || !isInDungeon(hero)) return fail('Only a living hero in the dungeon can drink a potion')
-  if (!hero.items.includes(item)) return fail('The hero does not carry this item')
+  if (!hero || !isInDungeon(hero)) return fail('onlyLivingDrinks')
+  if (!hero.items.includes(item)) return fail('notCarried')
   const potion = potionNamed(state.setup.rules, item)
-  if (!potion) return fail('This item is not a potion')
+  if (!potion) return fail('notAPotion')
   const dying = state.pendingDeath
-  if (dying && dying.heroId !== heroId) return fail('Only the dying hero can act now')
-  if (dying && potion.effect.kind !== 'heal') return fail('Only a healing potion can save the hero')
+  if (dying && dying.heroId !== heroId) return fail('onlyDyingActs')
+  if (dying && potion.effect.kind !== 'heal') return fail('onlyHealingSaves')
 
   const twoAttacks = potion.effect.kind === 'twoAttacks'
   if (twoAttacks) {
     const error = twoAttacksError(state, heroId)
-    if (error) return fail(error)
+    if (error) return failWith(error)
   }
 
   const heals = potion.effect.kind === 'heal'
   if (heals && (healed === undefined || !Number.isInteger(healed) || healed < 1)) {
-    return fail('Enter the body points healed, rolled with the dice')
+    return fail('enterHealed')
   }
-  if (!heals && healed !== undefined) return fail('This potion does not heal')
+  if (!heals && healed !== undefined) return fail('potionDoesNotHeal')
 
   const body = heals ? Math.min(maxBody(state, hero), hero.body + healed!) : hero.body
   const heroes = state.heroes.map((h) => (h.id === heroId ? { ...h, body, items: withoutOne(h.items, item) } : h))
@@ -68,11 +69,11 @@ export function drinkPotion(state: GameState, heroId: string, item: string, heal
 }
 
 /** A Heroic Brew works on this turn's attack, so it is drunk in the hero's own turn, before the action. */
-export function twoAttacksError(state: GameState, heroId: string): string | null {
+export function twoAttacksError(state: GameState, heroId: string): Message | null {
   const error = heroPhaseError(state)
   if (error) return error
-  if (state.activeHeroId !== heroId || state.heroTurn.acted) return "This potion is drunk in the hero's own turn, before the action"
-  if (state.heroTurn.twoAttacks) return 'This hero already has two attacks this turn'
+  if (state.activeHeroId !== heroId || state.heroTurn.acted) return msg('drinkInOwnTurn')
+  if (state.heroTurn.twoAttacks) return msg('alreadyTwoAttacks')
   return null
 }
 
@@ -101,11 +102,11 @@ export function itemReceivers(state: GameState): HeroState[] {
 /** Handing an item over (a potion, a weapon, anything) is not an action; it is done in the giver's turn. */
 export function giveItem(state: GameState, toHeroId: string, item: string): ActionResult {
   const error = heroPhaseError(state)
-  if (error) return fail(error)
+  if (error) return failWith(error)
   const giver = activeHero(state)
-  if (!giver.items.includes(item)) return fail('The hero does not carry this item')
+  if (!giver.items.includes(item)) return fail('notCarried')
   if (!itemReceivers(state).some((h) => h.id === toHeroId)) {
-    return fail('Items go to an adjacent hero, and neither hero may be next to a monster')
+    return fail('giveRules')
   }
   const heroes = state.heroes.map((h) =>
     h.id === giver.id ? { ...h, items: withoutOne(h.items, item) } : h.id === toHeroId ? { ...h, items: [...h.items, item] } : h,
@@ -173,7 +174,7 @@ export function woundHero(
 
 export function acceptDeath(state: GameState): ActionResult {
   const dying = state.pendingDeath
-  if (!dying) return fail('No hero is dying')
+  if (!dying) return fail('noHeroDying')
   const [dead, events] = killHero({ ...state, pendingDeath: null }, dying.heroId)
   return succeed(dead, events)
 }
@@ -192,9 +193,9 @@ export function reachableDrops(state: GameState): DroppedItems[] {
 /** Picking up a dead hero's gold and items is not an action. */
 export function pickUp(state: GameState, fromHeroId: string): ActionResult {
   const error = heroPhaseError(state)
-  if (error) return fail(error)
+  if (error) return failWith(error)
   const drop = reachableDrops(state).find((d) => d.heroId === fromHeroId)
-  if (!drop) return fail("The hero must be in the same room or corridor as the fallen hero's items")
+  if (!drop) return fail('sameAreaAsItems')
   const hero = activeHero(state)
   const heroes = state.heroes.map((h) =>
     h.id === hero.id ? { ...h, gold: h.gold + drop.gold, items: [...h.items, ...drop.items] } : h,

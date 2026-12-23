@@ -1,4 +1,5 @@
 import { areaIdAt, type Board, hasBoardWall, isOnBoard } from '../board/board'
+import { type Message, type MessageArgs, type MessageKey, msg, type Occupant } from '../messages'
 import { type Coord, edgeKey, isAdjacent, sameSquare } from '../board/coords'
 import {
   edgeSide,
@@ -16,10 +17,11 @@ import {
  * Pure edits for the quest editor. Each one returns the changed quest, or the reason it cannot
  * be done; the editor shows the reason and keeps the quest as it was.
  */
-export type EditResult = { readonly ok: true; readonly quest: Quest } | { readonly ok: false; readonly reason: string }
+export type EditResult = { readonly ok: true; readonly quest: Quest } | { readonly ok: false; readonly reason: Message }
 
 const done = (quest: Quest): EditResult => ({ ok: true, quest })
-const refuse = (reason: string): EditResult => ({ ok: false, reason })
+const refuse = <K extends MessageKey>(key: K, ...values: MessageArgs<K>): EditResult => ({ ok: false, reason: msg(key, ...values) })
+const refuseWith = (reason: Message): EditResult => ({ ok: false, reason })
 
 export function newQuest(id: string, title: string, wanderingMonster: string): Quest {
   return {
@@ -66,11 +68,11 @@ const rubbleAt = (quest: Quest, c: Coord) => quest.blocked.some((b) => sameSquar
 const floorTrapAt = (quest: Quest, c: Coord) => quest.traps.find((t) => t.at && sameSquare(t.at, c))
 
 /** What already stands on a square, for figures, furniture and rubble (traps lie under monsters). */
-function occupant(quest: Quest, c: Coord): string | null {
-  if (onStairs(quest, c)) return 'the stairs'
-  if (onEntranceDoor(quest, c)) return 'the entrance'
-  if (onExit(quest, c)) return 'the exit'
-  if (monsterAt(quest, c)) return 'a monster'
+function occupant(quest: Quest, c: Coord): Occupant | null {
+  if (onStairs(quest, c)) return 'stairs'
+  if (onEntranceDoor(quest, c)) return 'entrance'
+  if (onExit(quest, c)) return 'exit'
+  if (monsterAt(quest, c)) return 'monster'
   if (furnitureAt(quest, c)) return 'furniture'
   if (rubbleAt(quest, c)) return 'rubble'
   return null
@@ -79,11 +81,11 @@ function occupant(quest: Quest, c: Coord): string | null {
 /** A monster on `at`; a large one (the dragon) also takes `tail`, the next square in line. */
 export function placeMonster(board: Board, quest: Quest, type: string, at: Coord, tail?: Coord): EditResult {
   const squares = tail ? [at, tail] : [at]
-  if (!squares.every((c) => isOnBoard(board, c))) return refuse('Outside the board')
-  if (tail && hasBoardWall(board, at, tail)) return refuse('A large monster cannot stand across a wall')
+  if (!squares.every((c) => isOnBoard(board, c))) return refuse('outsideBoard')
+  if (tail && hasBoardWall(board, at, tail)) return refuse('largeAcrossWall')
   for (const c of squares) {
     const other = occupant(quest, c)
-    if (other) return refuse(`There is ${other} here`)
+    if (other) return refuse('occupiedHere', { what: other })
   }
   return done({ ...quest, monsters: [...quest.monsters, { id: nextId(quest, 'monster'), type, at, ...(tail && { tail }) }] })
 }
@@ -92,47 +94,47 @@ export function placeMonster(board: Board, quest: Quest, type: string, at: Coord
 export function placeFurniture(board: Board, quest: Quest, type: string, at: Coord, width: number, height: number): EditResult {
   const item: QuestFurniture = { id: nextId(quest, 'furniture'), type, at, width, height }
   const squares = furnitureSquares(item)
-  if (!squares.every((c) => isOnBoard(board, c))) return refuse('Outside the board')
+  if (!squares.every((c) => isOnBoard(board, c))) return refuse('outsideBoard')
   const room = areaIdAt(board, at)
   if (board.areas.get(room)?.kind !== 'room' || squares.some((c) => areaIdAt(board, c) !== room)) {
-    return refuse('Furniture must stand inside one room')
+    return refuse('furnitureOneRoom')
   }
   for (const c of squares) {
-    const other = occupant(quest, c) ?? (floorTrapAt(quest, c) ? 'a trap' : null)
-    if (other) return refuse(`There is ${other} in the way`)
+    const other = occupant(quest, c) ?? (floorTrapAt(quest, c) ? 'trap' : null)
+    if (other) return refuse('occupiedInTheWay', { what: other })
   }
   return done({ ...quest, furniture: [...quest.furniture, item] })
 }
 
 export function placeRubble(board: Board, quest: Quest, at: Coord): EditResult {
-  if (!isOnBoard(board, at)) return refuse('Outside the board')
-  const other = occupant(quest, at) ?? (floorTrapAt(quest, at) ? 'a trap' : null)
-  if (other) return refuse(`There is ${other} here`)
+  if (!isOnBoard(board, at)) return refuse('outsideBoard')
+  const other = occupant(quest, at) ?? (floorTrapAt(quest, at) ? 'trap' : null)
+  if (other) return refuse('occupiedHere', { what: other })
   return done({ ...quest, blocked: [...quest.blocked, at] })
 }
 
 /** A trap on a floor square, or inside the furniture standing there (sprung by a treasure search). */
 export function placeTrap(board: Board, quest: Quest, type: string, at: Coord): EditResult {
-  if (!isOnBoard(board, at)) return refuse('Outside the board')
+  if (!isOnBoard(board, at)) return refuse('outsideBoard')
   const furniture = furnitureAt(quest, at)
   if (furniture) {
-    if (quest.traps.some((t) => t.furnitureId === furniture.id)) return refuse('This furniture is already trapped')
+    if (quest.traps.some((t) => t.furnitureId === furniture.id)) return refuse('alreadyTrapped')
     return done({ ...quest, traps: [...quest.traps, { id: nextId(quest, 'trap'), type, furnitureId: furniture.id }] })
   }
-  if (onStairs(quest, at) || onExit(quest, at) || onEntranceDoor(quest, at)) return refuse('The heroes come in or leave here')
-  if (rubbleAt(quest, at)) return refuse('There is rubble here')
-  if (floorTrapAt(quest, at)) return refuse('There is already a trap here')
+  if (onStairs(quest, at) || onExit(quest, at) || onEntranceDoor(quest, at)) return refuse('heroesComeHere')
+  if (rubbleAt(quest, at)) return refuse('occupiedHere', { what: 'rubble' })
+  if (floorTrapAt(quest, at)) return refuse('trapAlreadyHere')
   return done({ ...quest, traps: [...quest.traps, { id: nextId(quest, 'trap'), type, at }] })
 }
 
 /** Why 2×2 stairs cannot have their top-left corner on `at`, or null: four free squares of one area. */
-function stairsError(board: Board, quest: Quest, at: Coord): string | null {
+function stairsError(board: Board, quest: Quest, at: Coord): Message | null {
   const squares = squaresOf2x2(at)
-  if (!squares.every((c) => isOnBoard(board, c))) return 'Outside the board'
-  if (squares.some((c) => areaIdAt(board, c) !== areaIdAt(board, at))) return 'The stairs cannot cross a wall'
+  if (!squares.every((c) => isOnBoard(board, c))) return msg('outsideBoard')
+  if (squares.some((c) => areaIdAt(board, c) !== areaIdAt(board, at))) return msg('stairsCannotCrossWall')
   for (const c of squares) {
-    const other = monsterAt(quest, c) ? 'a monster' : furnitureAt(quest, c) ? 'furniture' : rubbleAt(quest, c) ? 'rubble' : null
-    if (other ?? floorTrapAt(quest, c)) return `There is ${other ?? 'a trap'} in the way`
+    const other: Occupant | null = monsterAt(quest, c) ? 'monster' : furnitureAt(quest, c) ? 'furniture' : rubbleAt(quest, c) ? 'rubble' : floorTrapAt(quest, c) ? 'trap' : null
+    if (other) return msg('occupiedInTheWay', { what: other })
   }
   return null
 }
@@ -142,21 +144,21 @@ const overlaps2x2 = (a: Coord, b: Coord) => Math.abs(a.x - b.x) < 2 && Math.abs(
 /** The entrance stairs, where the heroes start. */
 export function moveStairs(board: Board, quest: Quest, at: Coord): EditResult {
   const error = stairsError(board, quest, at)
-  if (error) return refuse(error)
-  if (quest.exit && overlaps2x2(quest.exit, at)) return refuse('The entrance and the exit cannot overlap')
+  if (error) return refuseWith(error)
+  if (quest.exit && overlaps2x2(quest.exit, at)) return refuse('entranceExitOverlap')
   if (quest.exitDoor && squaresOf2x2(at).some((c) => sameSquare(c, quest.exitDoor!))) {
-    return refuse('The entrance and the exit cannot overlap')
+    return refuse('entranceExitOverlap')
   }
   const { entranceDoor: _, ...withoutDoor } = quest
   return done({ ...withoutDoor, stairs: at })
 }
 
 /** Why a door on the edge of the board cannot stand by `at`, or null. */
-function edgeDoorError(board: Board, quest: Quest, at: Coord): string | null {
-  if (!isOnBoard(board, at)) return 'Outside the board'
-  if (!edgeSide(board.width, board.height, at)) return 'Tap a square on the edge of the board, not a corner'
-  const other = occupant(quest, at) ?? (floorTrapAt(quest, at) && 'a trap')
-  return other ? `There is ${other} here` : null
+function edgeDoorError(board: Board, quest: Quest, at: Coord): Message | null {
+  if (!isOnBoard(board, at)) return msg('outsideBoard')
+  if (!edgeSide(board.width, board.height, at)) return msg('edgeSquare')
+  const other = occupant(quest, at) ?? (floorTrapAt(quest, at) ? 'trap' : null)
+  return other ? msg('occupiedHere', { what: other }) : null
 }
 
 /**
@@ -167,7 +169,7 @@ export function placeEntranceDoor(board: Board, quest: Quest, at: Coord): EditRe
   const { entranceDoor, ...rest } = quest
   if (entranceDoor && sameSquare(entranceDoor, at)) return done(rest)
   const error = edgeDoorError(board, rest, at)
-  return error ? refuse(error) : done({ ...rest, entranceDoor: at })
+  return error ? refuseWith(error) : done({ ...rest, entranceDoor: at })
 }
 
 /** The door on the edge of the board where the heroes leave, instead of exit stairs. Tapping it again takes it away. */
@@ -175,17 +177,17 @@ export function placeExitDoor(board: Board, quest: Quest, at: Coord): EditResult
   const { exitDoor, exit: _, ...rest } = quest
   if (exitDoor && sameSquare(exitDoor, at)) return done(rest)
   const error = edgeDoorError(board, rest, at)
-  return error ? refuse(error) : done({ ...rest, exitDoor: at })
+  return error ? refuseWith(error) : done({ ...rest, exitDoor: at })
 }
 
 /** The exit stairs; without them the exit is the entrance. Tapping the entrance removes the exit. */
 export function placeExit(board: Board, quest: Quest, at: Coord): EditResult {
   if (onStairs(quest, at)) return done(withoutExit(quest))
   const error = stairsError(board, quest, at)
-  if (error) return refuse(error)
-  if (!quest.entranceDoor && overlaps2x2(quest.stairs, at)) return refuse('The entrance and the exit cannot overlap')
+  if (error) return refuseWith(error)
+  if (!quest.entranceDoor && overlaps2x2(quest.stairs, at)) return refuse('entranceExitOverlap')
   if (quest.entranceDoor && squaresOf2x2(at).some((c) => sameSquare(c, quest.entranceDoor!))) {
-    return refuse('The entrance and the exit cannot overlap')
+    return refuse('entranceExitOverlap')
   }
   return done({ ...withoutExit(quest), exit: at })
 }
@@ -200,8 +202,8 @@ const withoutExit = (quest: Quest): Quest => {
  * switched between normal and secret.
  */
 export function toggleDoor(board: Board, quest: Quest, a: Coord, b: Coord, secret: boolean): EditResult {
-  if (!isOnBoard(board, a) || !isOnBoard(board, b) || !isAdjacent(a, b)) return refuse('Outside the board')
-  if (!hasBoardWall(board, a, b)) return refuse('Doors go on walls')
+  if (!isOnBoard(board, a) || !isOnBoard(board, b) || !isAdjacent(a, b)) return refuse('outsideBoard')
+  if (!hasBoardWall(board, a, b)) return refuse('doorsOnWalls')
   const key = edgeKey(a, b)
   const existing = quest.doors.find((d) => edgeKey(d.a, d.b) === key)
   if (existing && !!existing.secret === secret) return done({ ...quest, doors: quest.doors.filter((d) => d !== existing) })
@@ -228,13 +230,13 @@ export function eraseAt(quest: Quest, at: Coord): EditResult {
     const { entranceDoor: _, ...rest } = quest
     return done(rest)
   }
-  return refuse('Nothing to remove here')
+  return refuse('nothingToRemove')
 }
 
 export function addTreasure(board: Board, quest: Quest, room: string, description: string, gold: number | undefined): EditResult {
-  if (board.areas.get(room)?.kind !== 'room') return refuse('Treasure goes in a room')
-  if (description.trim() === '') return refuse('Describe the treasure')
-  if (gold !== undefined && (!Number.isInteger(gold) || gold < 0)) return refuse('Gold must be zero or a positive whole number')
+  if (board.areas.get(room)?.kind !== 'room') return refuse('treasureInRoom')
+  if (description.trim() === '') return refuse('describeTreasure')
+  if (gold !== undefined && (!Number.isInteger(gold) || gold < 0)) return refuse('goldWhole')
   const treasure = { id: nextId(quest, 'treasure'), room, description: description.trim(), ...(gold && { gold }) }
   return done({ ...quest, treasures: [...quest.treasures, treasure] })
 }
@@ -253,7 +255,7 @@ export const removeTreasure = (quest: Quest, id: string): Quest => ({
  * seen; its text, squares and trigger are set afterwards.
  */
 export function addNote(board: Board, quest: Quest, at: Coord): EditResult {
-  if (!isOnBoard(board, at)) return refuse('Outside the board')
+  if (!isOnBoard(board, at)) return refuse('outsideBoard')
   const notes = quest.notes ?? []
   const note: QuestNote = { id: nextId(quest, 'note'), letter: nextNoteLetter(notes), text: '', squares: [at], shownWhen: 'seen' }
   return done({ ...quest, notes: [...notes, note] })
@@ -261,12 +263,12 @@ export function addNote(board: Board, quest: Quest, at: Coord): EditResult {
 
 /** Writes the note's letter on one more square, or takes it away from one. */
 export function toggleNoteSquare(board: Board, quest: Quest, noteId: string, at: Coord): EditResult {
-  if (!isOnBoard(board, at)) return refuse('Outside the board')
+  if (!isOnBoard(board, at)) return refuse('outsideBoard')
   const note = quest.notes?.find((n) => n.id === noteId)
-  if (!note) return refuse('Pick a note first')
+  if (!note) return refuse('pickNoteFirst')
   const has = note.squares.some((c) => sameSquare(c, at))
   const squares = has ? note.squares.filter((c) => !sameSquare(c, at)) : [...note.squares, at]
-  if (squares.length === 0) return refuse('A note needs at least one square: delete the note instead')
+  if (squares.length === 0) return refuse('noteNeedsSquare')
   return done(updateNote(quest, noteId, { squares }))
 }
 

@@ -1,6 +1,6 @@
 import type { QuestBrief } from '../engine/quest/draftPrompt'
 import { parseQuestDraft, type QuestDraft } from '../engine/quest/questDraft'
-import { type DraftRequest, type DraftResponse, isProvider, type Provider, PROVIDER_NAMES, PROVIDERS } from './protocol'
+import { type DraftRequest, type DraftResponse, isProvider, type Provider, PROVIDERS } from './protocol'
 
 /** The AI proxy (worker/), set at build time; without it the app offers only the copy-and-paste way. */
 export const AI_PROXY_URL: string | undefined = import.meta.env.VITE_AI_PROXY_URL || undefined
@@ -19,10 +19,16 @@ export type GenerateResult<T> =
    */
   | { readonly ok: false; readonly reason: 'busy' | 'limit' | 'offline'; readonly retryAfter?: number; readonly errors: readonly string[] }
 
+/** What is happening, for the players: the app says it in their language. */
+export type GenerateStatus =
+  | { readonly kind: 'writing' }
+  | { readonly kind: 'fixing'; readonly provider: Provider; readonly repair: number; readonly of: number }
+  | { readonly kind: 'another'; readonly provider: Provider }
+
 export interface GenerateOptions<T> {
   readonly url: string
   readonly accept: Accept<T>
-  readonly onStatus?: (status: string) => void
+  readonly onStatus?: (status: GenerateStatus) => void
   readonly signal?: AbortSignal
   readonly fetch?: typeof fetch
 }
@@ -54,7 +60,7 @@ export async function generateQuestDraft<T>(brief: QuestBrief, options: Generate
   const exclude: Provider[] = []
   let ticket: string | undefined
   let errors: readonly string[] = []
-  status('Writing the quest…')
+  status({ kind: 'writing' })
   while (exclude.length < PROVIDERS.length) {
     const first = await ask(ticket === undefined ? { brief } : { brief, ticket, exclude })
     if (first === 'offline') return { ok: false, reason: 'offline', errors }
@@ -63,7 +69,6 @@ export async function generateQuestDraft<T>(brief: QuestBrief, options: Generate
     // The services that failed inside the proxy are not asked again for this quest.
     for (const p of first.failed) if (!exclude.includes(p)) exclude.push(p)
     const { provider } = first
-    const name = PROVIDER_NAMES[provider]
     let { answer, signature } = first
     for (let repair = 0; ; repair++) {
       const parsed = parseQuestDraft(answer)
@@ -71,7 +76,7 @@ export async function generateQuestDraft<T>(brief: QuestBrief, options: Generate
       if (accepted.ok) return { ok: true, value: accepted.value, provider }
       errors = accepted.errors
       if (repair === REPAIRS) break
-      status(`${name} is fixing the draft (${repair + 1} of ${REPAIRS})…`)
+      status({ kind: 'fixing', provider, repair: repair + 1, of: REPAIRS })
       const fixed = await ask({ brief, ticket, repair: { provider, answer, signature, errors } })
       if (fixed === 'offline') return { ok: false, reason: 'offline', errors }
       if (!fixed.ok) {
@@ -81,7 +86,7 @@ export async function generateQuestDraft<T>(brief: QuestBrief, options: Generate
       ;({ answer, signature } = fixed)
     }
     exclude.push(provider)
-    if (exclude.length < PROVIDERS.length) status(`${name} could not write it: asking another service…`)
+    if (exclude.length < PROVIDERS.length) status({ kind: 'another', provider })
   }
   return { ok: false, reason: 'busy', errors }
 }

@@ -411,3 +411,18 @@
     flex-basis: 100%;
   }
 }
+
+/* The flag of a quest's language, after its title. */
+.questFlag {
+  display: inline-block;
+  vertical-align: baseline;
+  margin-left: 0.3rem;
+  border-radius: 2px;
+}
+
+/* A language among the choices of "Generate with AI": its flag before its name. */
+.languageChoice {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}

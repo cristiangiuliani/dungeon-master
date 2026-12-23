@@ -1,5 +1,6 @@
 import type { Board } from '../board/board'
 import { CORRIDOR_ID } from '../board/board'
+import { LANGUAGES } from './languages'
 import { DRAFT_CORRIDOR, QUEST_DRAFT_FORMAT, QUEST_DRAFT_VERSION } from './questDraft'
 
 // The prompt that lets any chat model write a quest draft: the app copies it, the player pastes it
@@ -63,6 +64,7 @@ const EXAMPLE = {
   version: QUEST_DRAFT_VERSION,
   draft: {
     title: 'The Drowned Chapel',
+    language: 'en',
     description: 'Shown when choosing a quest: one or two short sentences.',
     intro: 'Read aloud at the start: 3 to 6 sentences.',
     generalNotes: 'Optional notes for the game master.',
@@ -105,6 +107,7 @@ function draftRules(step2: string, step3: string): string {
 - Fit the contents to the room: small rooms (6 squares) take at most one small piece of furniture and 1–2 monsters; large furniture (3×2) needs a room of 15 squares or more.
 - Balance for 4 heroes: easy about 8–12 of the weaker monsters, normal 12–16 with a few strong ones, hard 16 or more, or a strong boss. Fewer heroes, fewer monsters. A few traps (in the corridor and in furniture), one or two treasures, a reward of 50–200 gold.
 - Objective "goal": "treasure" (mark exactly that treasure with "objective": true), "monster" (exactly one monster with "boss": true and "count": 1) or "other". Say in the objective text how to leave, e.g. "then go back to the stairs".
+- "language": the two-letter code of the language of the texts (${LANGUAGES.map((l) => l.code).join(', ')}).
 - Texts: a title, a short description for the list of quests, an introduction read aloud (3–6 sentences), room names, and a short note for the rooms worth describing. Write original texts: never copy or paraphrase published quests, cards or their texts, and never use the names of commercial games. Follow the voice described below.
 - Optional fields may be left out; "monsters", "furniture" and "traps" default to empty.
 
@@ -150,7 +153,7 @@ export const BRIEF_THEME_MAX = 200
 export const BRIEF_OBJECTIVES = ['any', 'treasure', 'monster', 'other'] as const
 export const BRIEF_LENGTHS = ['short', 'medium', 'long'] as const
 export const BRIEF_DIFFICULTIES = ['easy', 'normal', 'hard'] as const
-export const BRIEF_LANGUAGES = ['English', 'Italiano', 'Español', 'Français', 'Deutsch', 'Nederlands', 'Português'] as const
+export const BRIEF_LANGUAGES: readonly string[] = LANGUAGES.map((l) => l.name)
 
 export const DEFAULT_BRIEF: QuestBrief = { theme: '', objective: 'any', length: 'medium', difficulty: 'normal', heroes: 4, language: 'English' }
 

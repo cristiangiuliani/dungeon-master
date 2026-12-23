@@ -1,9 +1,10 @@
+import { english, type Message, msg } from '../messages'
 import { areaAt, isOnBoard } from '../board/board'
 import { type Coord, isAdjacent, neighbors, sameSquare } from '../board/coords'
 import { planMonster } from './monsterAI'
 import { edgeSide, entranceSquares, exitSquares, furnitureSquares, squaresOf2x2, stairsSquares, type Quest, type QuestDoor, upgradeQuest } from '../quest/quest'
 import { endQuestIfEmpty, followQuest } from './questFlow'
-import { type ActionResult, fail, succeed } from './result'
+import { type ActionResult, fail, failWith, succeed } from './result'
 import { updateReveal } from './reveal'
 import { heroClassStats, monsterStats, trapStats } from '../rules'
 import { disarmTrap, searchSecretDoors, searchTraps, searchTreasure } from './search'
@@ -134,7 +135,7 @@ export function replay(setup: GameSetup, actions: readonly GameAction[]): { stat
   const history: HistoryEntry[] = []
   for (const action of actions) {
     const result = applyAction(state, action)
-    if (!result.ok) throw new Error(`Invalid action in log (${action.type}): ${result.reason}`)
+    if (!result.ok) throw new Error(`Invalid action in log (${action.type}): ${english(result.reason)}`)
     state = result.state
     history.push({ action, events: result.events })
   }
@@ -146,11 +147,11 @@ export function replay(setup: GameSetup, actions: readonly GameAction[]): { stat
 // ---------------------------------------------------------------------------
 
 export function applyAction(state: GameState, action: GameAction): ActionResult {
-  if (isQuestOver(state)) return fail('The quest is over')
+  if (isQuestOver(state)) return fail('questOver')
   const dying = state.pendingDeath
-  if (dying && !DYING_ACTIONS.has(action.type)) return fail('A hero at 0 body points must be saved first, or die')
+  if (dying && !DYING_ACTIONS.has(action.type)) return fail('saveDyingFirst')
   if (state.phase === 'heroes' && activeHero(state).outside && !OUTSIDE_ACTIONS.has(action.type)) {
-    return fail('The hero must enter the dungeon first')
+    return fail('enterFirst')
   }
   const result = reduce(state, action)
   if (!result.ok) return result
@@ -247,10 +248,10 @@ export function unthreatenedPoints(state: GameState): number | null {
 
 function startMovement(state: GameState, points: number): ActionResult {
   const error = heroPhaseError(state)
-  if (error) return fail(error)
-  if (state.movement) return fail('A movement is already in progress')
-  if (state.heroTurn.moved) return fail('This hero has already moved this turn')
-  if (!Number.isInteger(points) || points < 1) return fail('Movement points must be a positive whole number')
+  if (error) return failWith(error)
+  if (state.movement) return fail('movementInProgress')
+  if (state.heroTurn.moved) return fail('alreadyMoved')
+  if (!Number.isInteger(points) || points < 1) return fail('movementPointsWhole')
   const hero = activeHero(state)
   // A Pass Through Rock or Veil of Mist cast on the hero lasts for this one movement, used or not.
   const through = state.nextMovement.get(hero.id)
@@ -265,8 +266,8 @@ function startMovement(state: GameState, points: number): ActionResult {
   // Coming in through the entrance door: the first step lands on the square inside it. A monster
   // there cannot be crossed, so the hero waits; a teammate there can be passed with a second point.
   const door = hero.position
-  if (monsterAt(state, door)) return fail('A monster stands inside the entrance door: the hero cannot come in yet')
-  if (points < 2 && heroAt(state, door)) return fail('A hero stands inside the entrance door: coming in needs at least 2 movement points')
+  if (monsterAt(state, door)) return fail('monsterInEntrance')
+  if (points < 2 && heroAt(state, door)) return fail('heroInEntrance')
   const entered: GameState = {
     ...state,
     nextMovement,
@@ -294,7 +295,7 @@ function outsideOf(state: GameState, door: Coord): Coord {
 
 function step(state: GameState, to: Coord): ActionResult {
   const error = stepError(state, to)
-  if (error) return fail(error)
+  if (error) return failWith(error)
 
   // Bumping into something not seen yet (through a wall): it is shown, the hero stays and keeps every step.
   const hidden = hiddenObstacle(state, to)
@@ -388,7 +389,7 @@ export function jumpOptions(state: GameState): JumpOption[] {
  */
 function jump(state: GameState, over: Coord, success: boolean): ActionResult {
   const option = jumpOptions(state).find((o) => sameSquare(o.over, over))
-  if (!option) return fail('There is no trap to jump here')
+  if (!option) return fail('noTrapToJump')
   const movement = state.movement!
   const heroId = movement.heroId
   const to = success ? option.landing : option.over
@@ -429,7 +430,7 @@ export function fallingBlockExits(state: GameState): Coord[] {
 
 function endMovement(state: GameState): ActionResult {
   const error = endMovementError(state)
-  if (error) return fail(error)
+  if (error) return failWith(error)
   return succeed({ ...keepPowersIfShutIn(state), movement: null, heroTurn: { ...state.heroTurn, moved: true } })
 }
 
@@ -454,30 +455,30 @@ function keepPowersIfShutIn(state: GameState): GameState {
 
 function openDoor(state: GameState, doorId: string): ActionResult {
   const error = heroPhaseError(state)
-  if (error) return fail(error)
+  if (error) return failWith(error)
   const door = state.setup.quest.doors.find((d) => d.id === doorId)
-  if (!door) return fail('Unknown door')
-  if (!state.revealedDoors.has(doorId)) return fail('This door has not been discovered')
-  if (state.openDoors.has(doorId)) return fail('This door is already open')
+  if (!door) return fail('unknownDoor')
+  if (!state.revealedDoors.has(doorId)) return fail('doorNotDiscovered')
+  if (state.openDoors.has(doorId)) return fail('doorAlreadyOpen')
   const hero = activeHero(state)
   if (!sameSquare(hero.position, door.a) && !sameSquare(hero.position, door.b)) {
-    return fail('The hero must stand next to the door')
+    return fail('standNextToDoor')
   }
   return succeed({ ...state, openDoors: new Set(state.openDoors).add(doorId) })
 }
 
 function readNote(state: GameState, noteId: string): ActionResult {
-  if (!state.setup.quest.notes?.some((n) => n.id === noteId)) return fail('Unknown note')
-  if (state.notesRead.has(noteId)) return fail('This note has already been read')
+  if (!state.setup.quest.notes?.some((n) => n.id === noteId)) return fail('unknownNote')
+  if (state.notesRead.has(noteId)) return fail('noteAlreadyRead')
   return succeed({ ...state, notesRead: new Set(state.notesRead).add(noteId) }, [{ type: 'noteShown', noteId }])
 }
 
 function confirmObjective(state: GameState): ActionResult {
   const error = heroPhaseError(state)
-  if (error) return fail(error)
-  if (state.objectiveDone) return fail('The objective is already achieved')
+  if (error) return failWith(error)
+  if (state.objectiveDone) return fail('objectiveAlreadyAchieved')
   const goal = state.setup.quest.objective?.goal
-  if (goal && goal.kind !== 'other') return fail('The app sees when this objective is achieved')
+  if (goal && goal.kind !== 'other') return fail('objectiveSeenByApp')
   return succeed({ ...state, objectiveDone: true }, [{ type: 'objectiveAchieved' }])
 }
 
@@ -487,7 +488,7 @@ function confirmObjective(state: GameState): ActionResult {
  */
 function leaveDungeon(state: GameState): ActionResult {
   const error = leaveError(state)
-  if (error) return fail(error)
+  if (error) return failWith(error)
   const hero = activeHero(state)
   const way = state.objectiveDone && onExit(state, hero.position) ? 'exit' : 'entrance'
   const left: GameState = { ...state, heroes: state.heroes.map((h) => (h.id === hero.id ? { ...h, left: way } : h)) }
@@ -500,21 +501,21 @@ const onExit = (state: GameState, c: Coord) => exitSquares(state.setup.quest).so
 const onEntrance = (state: GameState, c: Coord) => entranceSquares(state.setup.quest).some((s) => sameSquare(s, c))
 
 /** Why the active hero cannot leave the dungeon now, or null. */
-export function leaveError(state: GameState): string | null {
+export function leaveError(state: GameState): Message | null {
   const error = heroPhaseError(state)
   if (error) return error
-  if (state.movement) return 'Finish the movement first'
+  if (state.movement) return msg('finishMovementFirst')
   const { position, outside } = activeHero(state)
-  if (outside) return 'The hero has not entered the dungeon yet'
+  if (outside) return msg('notEnteredYet')
   if (onEntrance(state, position)) return null
-  if (onExit(state, position)) return state.objectiveDone ? null : 'Achieve the objective before leaving through the exit'
-  return 'The hero must stand on the exit or the entrance'
+  if (onExit(state, position)) return state.objectiveDone ? null : msg('achieveObjectiveFirst')
+  return msg('standOnExit')
 }
 
 function endTurn(state: GameState): ActionResult {
   const error = heroPhaseError(state)
-  if (error) return fail(error)
-  if (state.movement) return fail('Finish the movement first')
+  if (error) return failWith(error)
+  if (state.movement) return fail('finishMovementFirst')
   return succeed(nextHero(state))
 }
 
@@ -533,10 +534,10 @@ function nextHero(previous: GameState): GameState {
 
 function resolveMonster(state: GameState, damage: number): ActionResult {
   const plan = state.monsterPlan
-  if (!plan) return fail('No monster is acting')
-  if (plan.asleep) return fail('Roll to see whether the sleeping monster wakes up first')
-  if (!isDamage(damage)) return fail('Damage must be zero or a positive whole number')
-  if (!plan.targetHeroId && damage > 0) return fail('This monster attacks nobody')
+  if (!plan) return fail('noMonsterActing')
+  if (plan.asleep) return fail('rollWakeFirst')
+  if (!isDamage(damage)) return fail('damageWhole')
+  if (!plan.targetHeroId && damage > 0) return fail('monsterAttacksNobody')
 
   const monsters = state.monsters.map((m) =>
     m.id === plan.monsterId ? { ...m, position: plan.to, ...(plan.tailTo && { tail: plan.tailTo }) } : m,
@@ -552,16 +553,16 @@ function resolveMonster(state: GameState, damage: number): ActionResult {
 /** Applies the damage of the trap that just sprung. A sprung trap always ends the hero's turn. */
 function resolveTrap(state: GameState, damage: number, moveTo: Coord | undefined): ActionResult {
   const pending = state.pendingTrap
-  if (!pending) return fail('No trap to resolve')
-  if (!isDamage(damage)) return fail('Damage must be zero or a positive whole number')
+  if (!pending) return fail('noTrapToResolve')
+  if (!isDamage(damage)) return fail('damageWhole')
 
   const exits = fallingBlockExits(state)
   // Out from under a fallen block, ahead or back, even when brought to 0 (they may still be saved).
   // With nowhere to go, the hero stays on the rubble.
   const exit = exits.length > 0 ? moveTo : undefined
-  if (exit === undefined && exits.length > 0) return fail('Choose where the hero steps out of the falling block')
-  if (exit && !exits.some((c) => sameSquare(c, exit))) return fail('The hero cannot step out there')
-  if (!exit && moveTo) return fail('The hero does not move after this trap')
+  if (exit === undefined && exits.length > 0) return fail('chooseBlockExit')
+  if (exit && !exits.some((c) => sameSquare(c, exit))) return fail('cannotStepOutThere')
+  if (!exit && moveTo) return fail('noMoveAfterTrap')
 
   const moved: GameState = {
     ...state,
@@ -577,7 +578,7 @@ function resolveTrap(state: GameState, damage: number, moveTo: Coord | undefined
 /** A sleeping monster wakes on the players' roll and acts at once; otherwise it misses this turn. */
 function wakeRoll(state: GameState, wakes: boolean): ActionResult {
   const plan = state.monsterPlan
-  if (!plan?.asleep) return fail('No monster is asleep here')
+  if (!plan?.asleep) return fail('noMonsterAsleep')
   const rest: GameState = { ...state, monsterPlan: null }
   if (!wakes) return succeed(nextMonster(rest))
   const asleepMonsters = new Set(state.asleepMonsters)
@@ -610,7 +611,7 @@ export function removableMonsters(state: GameState): MonsterState[] {
 }
 
 function removeMonster(state: GameState, monsterId: string): ActionResult {
-  if (!removableMonsters(state).some((m) => m.id === monsterId)) return fail('There is no such monster to remove')
+  if (!removableMonsters(state).some((m) => m.id === monsterId)) return fail('noSuchMonster')
   const [removed, events] = hurtMonster(state, monsterId, Infinity)
   if (state.monsterPlan?.monsterId !== monsterId) return succeed(removed, events)
   return succeed(nextMonster({ ...removed, monsterPlan: null }), events)
@@ -676,26 +677,26 @@ const isFreeStep = (quest: Quest, from: Coord, to: Coord) =>
   )
 
 /** Why the active movement cannot step onto `to`, or null if it can. */
-export function stepError(state: GameState, to: Coord): string | null {
+export function stepError(state: GameState, to: Coord): Message | null {
   const movement = state.movement
-  if (!movement) return 'Start a movement first'
-  if (stepsLeft(movement) <= 0) return 'No movement points left'
+  if (!movement) return msg('startMovementFirst')
+  if (stepsLeft(movement) <= 0) return msg('noMovementPoints')
   const from = movement.path[movement.path.length - 1]
-  if (!isAdjacent(from, to)) return 'Heroes move one square at a time, without diagonals'
+  if (!isAdjacent(from, to)) return msg('noDiagonals')
   const { board } = state.setup
   const through = movement.through
-  if (!isOnBoard(board, to)) return 'Outside the board'
-  if (isEdgeClosed(state, from, to) && !through?.walls) return 'A wall or a closed door is in the way'
+  if (!isOnBoard(board, to)) return msg('outsideBoard')
+  if (isEdgeClosed(state, from, to) && !through?.walls) return msg('wallInTheWay')
   // Not shown as blocked before the hero bumps into it, so the board gives nothing away.
   if (hiddenObstacle(state, to)) return null
   const rubble = isRubble(state, to)
-  if (rubble && !through?.walls) return 'The square is blocked'
-  if (!rubble && isStaticallyBlocked(state, to)) return 'Furniture is in the way'
-  if (monsterAt(state, to) && !through?.monsters) return 'Heroes cannot move through monsters'
+  if (rubble && !through?.walls) return msg('squareBlocked')
+  if (!rubble && isStaticallyBlocked(state, to)) return msg('furnitureInTheWay')
+  if (monsterAt(state, to) && !through?.monsters) return msg('noThroughMonsters')
   // The last step cannot end where the hero may not stop: a step that reveals something cannot be undone.
   // Heroes may share a square only in a sprung pit (rulebook).
   const teammate = heroAt(state, to) && !inPit(state, to)
-  if (stepsLeft(movement) === 1 && (rubble || monsterAt(state, to) || teammate)) return 'The hero has no steps left to move on from there'
+  if (stepsLeft(movement) === 1 && (rubble || monsterAt(state, to) || teammate)) return msg('noStepsToMoveOn')
   return null
 }
 
@@ -725,18 +726,18 @@ export function validSteps(state: GameState): Coord[] {
 }
 
 /** Why the active movement cannot end now, or null if it can. */
-export function endMovementError(state: GameState): string | null {
+export function endMovementError(state: GameState): Message | null {
   const error = heroPhaseError(state)
   if (error) return error
   const movement = state.movement
-  if (!movement) return 'No movement in progress'
+  if (!movement) return msg('noMovement')
   const mover = state.heroes.find((h) => h.id === movement.heroId)!
   // Heroes may share a square only in a sprung pit (rulebook).
   const sharesSquare =
     !inPit(state, mover.position) && livingHeroes(state).some((h) => h.id !== mover.id && sameSquare(h.position, mover.position))
-  if (sharesSquare) return 'Heroes can move through teammates but cannot stop on their square'
-  if (monsterAt(state, mover.position)) return 'The hero can move through monsters but cannot stop on their square'
-  if (isRubble(state, mover.position)) return 'The hero can move through rubble but cannot stop inside it'
+  if (sharesSquare) return msg('noStopOnTeammate')
+  if (monsterAt(state, mover.position)) return msg('noStopOnMonster')
+  if (isRubble(state, mover.position)) return msg('noStopInRubble')
   return null
 }
 

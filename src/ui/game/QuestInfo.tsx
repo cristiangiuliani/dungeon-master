@@ -1,3 +1,4 @@
+import { heroName, itemName, useT } from '../../i18n/i18n'
 import { squareLabel } from '../../engine/board/coords'
 import { type GameAction, type GameState, heroPhaseError, isQuestOver, objectiveItem } from '../../engine/game/game'
 import { exitSquares } from '../../engine/quest/quest'
@@ -9,6 +10,7 @@ import styles from '../Panel.module.css'
  * and the notes already read.
  */
 export function QuestInfo({ state, dispatch }: { state: GameState; dispatch: (a: GameAction) => void }) {
+  const t = useT()
   const { quest } = state.setup
   const notesRead = (quest.notes ?? []).filter((n) => state.notesRead.has(n.id))
   const notesLeft = (quest.notes ?? []).filter((n) => !state.notesRead.has(n.id))
@@ -19,38 +21,48 @@ export function QuestInfo({ state, dispatch }: { state: GameState; dispatch: (a:
   return (
     <section className={styles.column}>
       <p>
-        <strong>Objective: </strong>
-        {quest.objective?.text || 'not set'}{' '}
+        <strong>{t.questInfo.objective}</strong>
+        {quest.objective?.text || t.questInfo.notSet}{' '}
         {state.objectiveDone ? (
-          <span className={styles.done}>Achieved. Leave by the {quest.exitDoor ? `exit door (${squareLabel(exit)})` : quest.exit ? `exit stairs (${squareLabel(exit)})` : quest.entranceDoor ? `entrance door (${squareLabel(exit)})` : 'stairs'}.</span>
+          <span className={styles.done}>
+            {t.questInfo.achievedLeaveBy(
+              quest.exitDoor
+                ? t.questInfo.exitDoor(squareLabel(exit))
+                : quest.exit
+                  ? t.questInfo.exitStairs(squareLabel(exit))
+                  : quest.entranceDoor
+                    ? t.questInfo.entranceDoor(squareLabel(exit))
+                    : t.questInfo.stairs,
+            )}
+          </span>
         ) : (
-          <span className={styles.hint}>Not achieved yet.</span>
+          <span className={styles.hint}>{t.questInfo.notAchieved}</span>
         )}
       </p>
       {state.objectiveDone && !isQuestOver(state) && <ObjectiveItem state={state} />}
       {canConfirm && (
         <button type="button" onClick={() => dispatch({ type: 'confirmObjective' })}>
-          The objective is achieved
+          {t.questInfo.confirm}
         </button>
       )}
 
       {quest.intro && (
         <details open>
-          <summary className={styles.meta}>Introduction</summary>
+          <summary className={styles.meta}>{t.questInfo.introduction}</summary>
           <p className={styles.readAloud}>{quest.intro}</p>
         </details>
       )}
 
       {quest.generalNotes && (
         <p className={styles.hint}>
-          <strong>Notes: </strong>
+          <strong>{t.questInfo.notes}</strong>
           {quest.generalNotes}
         </p>
       )}
 
       {notesRead.length > 0 && (
         <details>
-          <summary className={styles.meta}>Notes read ({notesRead.map((n) => n.letter).join(', ')})</summary>
+          <summary className={styles.meta}>{t.questInfo.notesRead(notesRead.map((n) => n.letter).join(', '))}</summary>
           <ul className={styles.notes}>
             {notesRead.map((n) => (
               <li key={n.id}>
@@ -63,12 +75,12 @@ export function QuestInfo({ state, dispatch }: { state: GameState; dispatch: (a:
 
       {notesLeft.length > 0 && !isQuestOver(state) && (
         <details>
-          <summary className={styles.meta}>Read a note by hand</summary>
-          <p className={styles.hint}>For notes the quest says to read at a given moment the app cannot see.</p>
+          <summary className={styles.meta}>{t.questInfo.readByHand}</summary>
+          <p className={styles.hint}>{t.questInfo.readByHandHint}</p>
           <div className={styles.row}>
             {notesLeft.map((n) => (
               <button key={n.id} type="button" onClick={() => dispatch({ type: 'readNote', noteId: n.id })}>
-                Note {n.letter}
+                {t.questInfo.note(n.letter)}
               </button>
             ))}
           </div>
@@ -80,47 +92,46 @@ export function QuestInfo({ state, dispatch }: { state: GameState; dispatch: (a:
 
 /** Where the objective's treasure is: the quest is won only if a hero takes it out through the exit. */
 function ObjectiveItem({ state }: { state: GameState }) {
+  const t = useT()
   const item = objectiveItem(state)
   if (item === undefined) return null
   const carrier = state.heroes.find((h) => h.items.includes(item))
   const drop = state.droppedItems.find((d) => d.items.includes(item))
+  const name = carrier && heroName(t, carrier.name)
   const where = carrier
     ? carrier.left
       ? carrier.left === 'exit'
-        ? `${carrier.name} took it out of the dungeon.`
-        : `${carrier.name} took it back through the entrance: the quest can no longer be won.`
-      : `${carrier.name} carries it.`
+        ? t.questInfo.tookOut(name!)
+        : t.questInfo.tookBack(name!)
+      : t.questInfo.carries(name!)
     : drop
-      ? `It lies on ${squareLabel(drop.at)}: a hero must pick it up.`
-      : 'No hero has it any more.'
-  return (
-    <p className={styles.hint}>
-      To win, a hero must leave by the exit with: {item}. {where}
-    </p>
-  )
+      ? t.questInfo.liesOn(squareLabel(drop.at))
+      : t.questInfo.nobodyHasIt
+  return <p className={styles.hint}>{t.questInfo.toWin(itemName(t, item), where)}</p>
 }
 
 /** The end of the quest: victory, unfinished or defeat, and what to do next. */
 export function QuestEnd({ state, onHome, onPlayAgain }: { state: GameState; onHome: () => void; onPlayAgain: () => void }) {
+  const t = useT()
   const survivors = state.heroes.filter((h) => !h.dead)
   const each = rewardEach(state)
   return (
     <>
-      {state.phase === 'victory' && <p>{survivors.map((h) => h.name).join(', ')} made it out with the objective achieved.</p>}
-      {each > 0 && <p>Each surviving hero receives {each} gold as a reward.</p>}
+      {state.phase === 'victory' && <p>{t.questInfo.madeItOut(survivors.map((h) => heroName(t, h.name)).join(', '))}</p>}
+      {each > 0 && <p>{t.questInfo.reward(each)}</p>}
       {state.phase === 'unfinished' && (
         <p>
           {state.objectiveDone && objectiveItem(state) !== undefined
-            ? `The heroes did not take this out through the exit: ${objectiveItem(state)}.`
-            : 'The heroes left the dungeon without achieving the objective.'}
+            ? t.questInfo.notTakenOut(itemName(t, objectiveItem(state)!))
+            : t.questInfo.leftWithout}
         </p>
       )}
-      {state.phase === 'defeat' && <p>All heroes have fallen.</p>}
+      {state.phase === 'defeat' && <p>{t.questInfo.allFallen}</p>}
       <button type="button" className={styles.primary} onClick={onHome}>
-        Back to home
+        {t.questInfo.backHome}
       </button>
       <button type="button" onClick={onPlayAgain}>
-        Play again
+        {t.questInfo.playAgain}
       </button>
     </>
   )

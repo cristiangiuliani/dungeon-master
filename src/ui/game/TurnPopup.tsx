@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { elementName, spellType } from '../../data/rules'
 import { squareLabel } from '../../engine/board/coords'
 import {
   activeHero,
@@ -17,6 +16,8 @@ import {
 } from '../../engine/game/game'
 import type { TurnStep } from './gamePopups'
 import { dropText, powersText, trapName } from './labels'
+import type { Message } from '../../engine/messages'
+import { elementName, say, spellDescription, spellName, useT } from '../../i18n/i18n'
 import { type Picking, trapOptions } from './mapTaps'
 import { Numbers } from './Numbers'
 import styles from '../Panel.module.css'
@@ -47,15 +48,17 @@ export function TurnPopup({ step, onStep, ...props }: TurnPopupProps & { step: T
 }
 
 function LeaveButton({ state, dispatch }: { state: GameState; dispatch: (action: GameAction) => void }) {
+  const t = useT()
   if (leaveError(state) !== null) return null
   return (
     <button type="button" onClick={() => dispatch({ type: 'leaveDungeon' })}>
-      Leave the dungeon
+      {t.game.leaveDungeon}
     </button>
   )
 }
 
 function MovementRoll({ state, dispatch, onAct }: { state: GameState; dispatch: (action: GameAction) => void; onAct: () => void }) {
+  const t = useT()
   const hero = activeHero(state)
   const powers = state.nextMovement.get(hero.id)
   const unthreatened = unthreatenedPoints(state)
@@ -63,21 +66,19 @@ function MovementRoll({ state, dispatch, onAct }: { state: GameState; dispatch: 
   return (
     <>
       <p>
-        {hero.outside
-          ? 'The hero waits outside the entrance door. Roll the movement dice and tap the result: the first step brings the hero in.'
-          : 'Roll the movement dice and tap the result.'}
+        {hero.outside ? t.turn.waitsOutside : t.turn.rollMovement}
       </p>
-      {powers && <p className={styles.hint}>{powersText(powers)}</p>}
-      {twoAttacks === 'second' && <p className={styles.hint}>Moving now gives up the second attack.</p>}
+      {powers && <p className={styles.hint}>{powersText(t, powers)}</p>}
+      {twoAttacks === 'second' && <p className={styles.hint}>{t.turn.movingGivesUp}</p>}
       <Numbers from={1} to={12} onPick={(points) => dispatch({ type: 'startMovement', points })} />
       {unthreatened !== null && (
         <button type="button" onClick={() => dispatch({ type: 'startMovement', points: unthreatened })}>
-          Move {unthreatened} without rolling
+          {t.turn.moveWithoutRolling(unthreatened)}
         </button>
       )}
       {!hero.outside && (!acted || twoAttacks === 'second') && (
         <button type="button" onClick={onAct}>
-          Act before moving
+          {t.turn.actBeforeMoving}
         </button>
       )}
       {/* At the start of the quest every hero stands on the entrance: leaving is offered with the actions. */}
@@ -87,6 +88,7 @@ function MovementRoll({ state, dispatch, onAct }: { state: GameState; dispatch: 
 }
 
 function HeroAction({ state, dispatch, onPick, onMonster, onTrap, onStep }: TurnPopupProps & { onStep: (step: TurnStep) => void }) {
+  const t = useT()
   const second = state.heroTurn.twoAttacks === 'second'
   const canAct = !state.heroTurn.acted
   const targets = [...new Set(attackOptions(state).map((o) => o.monsterId))]
@@ -100,57 +102,58 @@ function HeroAction({ state, dispatch, onPick, onMonster, onTrap, onStep }: Turn
 
   return (
     <>
-      {second && <p>{targets.length > 0 ? 'Second attack: choose the monster.' : 'A second attack is left, but there is no monster to attack.'}</p>}
-      {state.heroTurn.twoAttacks === 'ready' && <p className={styles.hint}>Two attacks instead of one this turn.</p>}
+      {second && <p>{targets.length > 0 ? t.turn.secondAttack : t.turn.noSecondTarget}</p>}
+      {state.heroTurn.twoAttacks === 'ready' && <p className={styles.hint}>{t.turn.twoAttacks}</p>}
       {(canAct || second) && targets.length > 0 && (
         <button type="button" className={styles.primary} onClick={() => (targets.length === 1 ? onMonster(targets[0]) : onPick({ kind: 'attack' }))}>
-          Attack
+          {t.turn.attack}
         </button>
       )}
       {spells.length > 0 && (
         <button type="button" onClick={() => onStep('spells')}>
-          Cast a spell ({spells.length} left)
+          {t.turn.castSpell(spells.length)}
         </button>
       )}
       {canAct && (
         <Searches
           searches={[
-            { name: 'Traps', error: trapSearchError(state), run: () => dispatch({ type: 'searchTraps' }) },
-            { name: 'Secret doors', error: secretDoorSearchError(state), run: () => dispatch({ type: 'searchSecretDoors' }) },
-            { name: 'Treasure', error: treasureSearchError(state), run: searchTreasure },
+            { name: t.turn.traps, error: trapSearchError(state), run: () => dispatch({ type: 'searchTraps' }) },
+            { name: t.turn.secretDoors, error: secretDoorSearchError(state), run: () => dispatch({ type: 'searchSecretDoors' }) },
+            { name: t.turn.treasure, error: treasureSearchError(state), run: searchTreasure },
           ]}
         />
       )}
       {trapOptions(state).map(({ trap }) => (
         <button key={trap.id} type="button" onClick={() => onTrap(trap.id)}>
-          Disarm the {trapName(state, trap)}
+          {t.turn.disarm(trapName(t, state, trap))}
         </button>
       ))}
       {reachableDrops(state).map((d) => (
         <button key={`${d.heroId}-${squareLabel(d.at)}`} type="button" onClick={() => dispatch({ type: 'pickUp', fromHeroId: d.heroId })}>
-          Pick up on {squareLabel(d.at)}: {dropText(d)}
+          {t.turn.pickUpOn(squareLabel(d.at), dropText(t, d))}
         </button>
       ))}
       <LeaveButton state={state} dispatch={dispatch} />
       {!state.heroTurn.moved && (
         <button type="button" onClick={() => onStep('roll')}>
-          Move
+          {t.turn.move}
         </button>
       )}
       <button type="button" onClick={() => dispatch({ type: 'endTurn' })}>
-        End turn
+        {t.game.endTurn}
       </button>
     </>
   )
 }
 
 /** A search not allowed now looks disabled, and tells why when tapped. */
-function Searches({ searches }: { searches: readonly { name: string; error: string | null; run: () => void }[] }) {
+function Searches({ searches }: { searches: readonly { name: string; error: Message | null; run: () => void }[] }) {
+  const t = useT()
   const [asked, setAsked] = useState<string | null>(null)
   const reason = searches.find((s) => s.name === asked)?.error
   return (
     <>
-      <h3>Search for</h3>
+      <h3>{t.turn.searchFor}</h3>
       <div className={styles.row}>
         {searches.map((s) => (
           <button
@@ -166,7 +169,7 @@ function Searches({ searches }: { searches: readonly { name: string; error: stri
       </div>
       {reason && (
         <p className={styles.hint} role="status">
-          {reason}.
+          {say(t, reason)}.
         </p>
       )}
     </>
@@ -174,18 +177,19 @@ function Searches({ searches }: { searches: readonly { name: string; error: stri
 }
 
 function Spells({ state, onPick, onBack }: { state: GameState; onPick: (picking: Picking) => void; onBack: () => void }) {
+  const t = useT()
   return (
     <>
       <div className={styles.dice}>
         {castableSpells(state).map((s) => (
           <button key={s.id} type="button" className={styles.spell} onClick={() => onPick({ kind: 'spell', spellId: s.id })}>
-            <strong>{s.name}</strong> <span className={styles.meta}>{elementName(s.element)}</span>
-            <span className={styles.hint}>{spellType(s.id).description}</span>
+            <strong>{spellName(t, s.id, s.name)}</strong> <span className={styles.meta}>{elementName(t, s.element)}</span>
+            <span className={styles.hint}>{spellDescription(t, s.id)}</span>
           </button>
         ))}
       </div>
       <button type="button" onClick={onBack}>
-        Back
+        {t.game.back}
       </button>
     </>
   )

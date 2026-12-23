@@ -8,7 +8,7 @@ Decided with the user on wireframes.
 - **No side panel in play** (the quest editor keeps its own): a top bar, the map on the rest of the screen, and one popup at a time in the centre with what to do now.
 - **Top bar**: round, heroes with their body points (tapping one opens the hero sheet: items, potions, spells), Undo, "End movement" with the steps left or "End turn", Quest, Menu. Undo is always in sight, disabled when the last action cannot be undone.
 - **Quest** (a popup, to read the quest again at any time): objective with its state, introduction, notes, notes already read; also the objective confirmed by hand and the notes read by hand.
-- **Menu** (a popup): things left on the floor, remove a monster, restart, save and exit.
+- **Menu** (a popup): things left on the floor, remove a monster, restart, save and exit, the language of the interface.
 - **Popups**: open by themselves for the movement roll, the choice of the action, the pieces to place, a sprung trap, a hero at 0 body points, each monster's turn and the end of the quest. None while the hero walks. **A tap outside a popup closes it** and does nothing else, so no step is taken by mistake; dragging and zooming the map leave it open. A popup that opened by itself shrinks to a label at the bottom that opens it again ("Show map" does the same). **A double tap on the active hero** reopens the popup of their turn; a single tap, or a double tap when there is no such popup (while walking), opens the hero sheet. To pick a target on the map, the popup gives way to a line at the bottom.
 - **Pieces to place** stay listed until the players tap "Done". A game resumed from the saved ones does not list them again: they are on the map.
 - **Doors**: the popup opens only when the players tap a closed door next to the active hero, never by itself.
@@ -27,11 +27,12 @@ Decided with the user on wireframes. Two steps:
 
 ## Home, quest list and editor screens (UI)
 Decided with the user on wireframes.
-- **Home**: the last game played and not ended stands out at the top with "Continue"; without one, "New game" takes its place. Then "New game" and "Quests", and the other saved games, with "Continue", or "View" for those ended. Export and Delete (confirmed) are under the "⋯" of each game. The version of the app is at the bottom.
+- **Home**: the last game played and not ended stands out at the top with "Continue"; without one, "New game" takes its place. Then "New game" and "Quests", and the other saved games, with "Continue", or "View" for those ended. Export and Delete (confirmed) are under the "⋯" of each game. The language of the interface, then the version of the app, are at the bottom.
+- **Flag of the quest**: in the quest list and when choosing a quest, a quest whose language is known shows its flag next to the title; one without a language shows none.
 - **Quest list**: one list with filters (all, mine, generated, built-in), each quest with its state ("Ready to play", or a draft with the number of problems) and one main action: Edit for those of the device, Shuffle for the generated ones and for those of the device that keep a draft (written by the AI or shuffled), Duplicate for the built-in ones. The others ("Edit (shows the map)" for a quest that keeps a draft, Duplicate, Export, Delete confirmed) are under "⋯". Generated quests do not offer Edit, so the map is not shown to those who want to play them. "Create with AI" is a page of its own: on top "Generate with AI" (the choices of the quest, "Generate quest", a line that says what is happening, Cancel while it works), then "Or use any AI chat" in three steps: copy the prompt, paste the answer, create the quest. Without the AI proxy only the three steps show, and their buttons are the main ones.
 - **Editor**: the board, with a bar below it (back, Undo, title, number of problems, which opens "Check"), and a side panel with four tabs:
   - **Board**, where the editor opens: the pieces and the room names and treasures;
-  - **Texts**: title, short description, introduction, general notes, objective, reward, wandering monster;
+  - **Texts**: title, language of the texts (a new quest takes the interface language; "Not set" is allowed), short description, introduction, general notes, objective, reward, wandering monster;
   - **Notes**: here taps on the board write the letters;
   - **Check**: the problems to fix.
   With "Texts" or "Check" open, a tap on the board only goes back to "Board": it never places a piece that is out of sight.

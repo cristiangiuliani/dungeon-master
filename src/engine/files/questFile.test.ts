@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Quest } from '../quest/quest'
 import { parseQuestFile, questFileName, questToFile } from './questFile'
-import { emptyQuest } from '../testUtils'
+import { emptyQuest, inEnglish } from '../testUtils'
 
 const fullQuest: Quest = emptyQuest({
   title: 'The Lost Tomb',
@@ -27,8 +27,14 @@ const fullQuest: Quest = emptyQuest({
 
 describe('quest files', () => {
   it('a quest exported to a file reads back the same', () => {
-    expect(parseQuestFile(questToFile(fullQuest))).toEqual({ ok: true, quest: fullQuest })
-    expect(parseQuestFile(questToFile(emptyQuest()))).toEqual({ ok: true, quest: emptyQuest() })
+    expect(inEnglish(parseQuestFile(questToFile(fullQuest)))).toEqual({ ok: true, quest: fullQuest })
+    expect(inEnglish(parseQuestFile(questToFile(emptyQuest())))).toEqual({ ok: true, quest: emptyQuest() })
+  })
+
+  it('the language of the texts is kept; one the app does not know is left out', () => {
+    expect(inEnglish(parseQuestFile(questToFile({ ...emptyQuest(), language: 'it' })))).toEqual({ ok: true, quest: { ...emptyQuest(), language: 'it' } })
+    const unknown = questToFile(emptyQuest()).replace('"title"', '"language": "tlh",\n    "title"')
+    expect(inEnglish(parseQuestFile(unknown))).toEqual({ ok: true, quest: emptyQuest() })
   })
 
   it('the file name comes from the title', () => {
@@ -37,14 +43,14 @@ describe('quest files', () => {
   })
 
   it('a file that is not a quest file is refused', () => {
-    expect(parseQuestFile('not json')).toEqual({ ok: false, reason: 'The file is not a quest file' })
-    expect(parseQuestFile('{"title":"x"}')).toEqual({ ok: false, reason: 'The file is not a quest file' })
-    expect(parseQuestFile(JSON.stringify({ format: 'dungeon-master-quest', version: 99, quest: fullQuest })).ok).toBe(false)
+    expect(inEnglish(parseQuestFile('not json'))).toEqual({ ok: false, reason: 'The file is not a quest file' })
+    expect(inEnglish(parseQuestFile('{"title":"x"}'))).toEqual({ ok: false, reason: 'The file is not a quest file' })
+    expect(inEnglish(parseQuestFile(JSON.stringify({ format: 'dungeon-master-quest', version: 99, quest: fullQuest }))).ok).toBe(false)
   })
 
   it('a damaged quest is refused with the reason', () => {
     const broken = { ...fullQuest, monsters: [{ id: 'm1', type: 'orc', at: { x: -1, y: 0 } }] }
-    expect(parseQuestFile(JSON.stringify({ format: 'dungeon-master-quest', version: 1, quest: broken }))).toEqual({
+    expect(inEnglish(parseQuestFile(JSON.stringify({ format: 'dungeon-master-quest', version: 1, quest: broken })))).toEqual({
       ok: false,
       reason: 'The quest file is damaged: A monster is not a valid number',
     })

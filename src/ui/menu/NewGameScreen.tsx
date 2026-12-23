@@ -17,9 +17,11 @@ import { ChooseQuest } from './ChooseQuest'
 import styles from './Menu.module.css'
 import { EMPTY_PARTY } from './partyChoice'
 import { questGames } from './questGames'
+import { useT } from '../../i18n/i18n'
 
 /** A new game in two steps: the quest, then the heroes. */
 export function NewGameScreen({ onBack }: { onBack: () => void }) {
+  const t = useT()
   const startGame = useGameStore((s) => s.startGame)
   const openGame = useGameStore((s) => s.openGame)
   const [step, setStep] = useState<'quest' | 'heroes'>('quest')
@@ -33,8 +35,8 @@ export function NewGameScreen({ onBack }: { onBack: () => void }) {
   const reloadHeroes = useCallback(() => {
     listHeroes(db)
       .then(setRoster)
-      .catch(() => setError('Could not read the heroes'))
-  }, [])
+      .catch(() => setError(t.newGame.readHeroesFailed))
+  }, [t])
   useEffect(reloadHeroes, [reloadHeroes])
   useEffect(() => {
     Promise.all([listQuests(db), listGames(db)])
@@ -44,9 +46,9 @@ export function NewGameScreen({ onBack }: { onBack: () => void }) {
       )
       .catch(() => {
         setSaved({ quests: [], games: [] })
-        setError('Could not read the quests and games saved on this device')
+        setError(t.newGame.readSavedFailed)
       })
-  }, [])
+  }, [t])
   useEffect(() => {
     // Recent browsers return a promise here, which React would take for a clean-up function.
     void window.scrollTo(0, 0)
@@ -59,7 +61,7 @@ export function NewGameScreen({ onBack }: { onBack: () => void }) {
   }
   const resume = async (id: string) => {
     const problem = await openGame(id)
-    if (problem) setError(problem)
+    if (problem) setError(problem === 'missing' ? t.home.gameMissing : t.home.gameTooOld)
     else onBack()
   }
 
@@ -69,12 +71,12 @@ export function NewGameScreen({ onBack }: { onBack: () => void }) {
       <div className={`${styles.content} ${onHeroes ? styles.wide : ''}`}>
         <header className={styles.row}>
           <button type="button" onClick={onHeroes ? () => setStep('quest') : onBack}>
-            {onHeroes ? '← Quest' : '← Back'}
+            {onHeroes ? t.newGame.toQuest : t.common.back}
           </button>
-          <h1 className={`${styles.title} ${styles.grow}`}>New game</h1>
+          <h1 className={`${styles.title} ${styles.grow}`}>{t.newGame.title}</h1>
           <ol className={styles.steps}>
-            <li aria-current={onHeroes ? undefined : 'step'}>1. Quest</li>
-            <li aria-current={onHeroes ? 'step' : undefined}>2. Heroes</li>
+            <li aria-current={onHeroes ? undefined : 'step'}>{t.newGame.stepQuest}</li>
+            <li aria-current={onHeroes ? 'step' : undefined}>{t.newGame.stepHeroes}</li>
           </ol>
         </header>
 

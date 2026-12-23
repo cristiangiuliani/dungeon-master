@@ -59,7 +59,7 @@ All done: quest texts, victory, the dragon, healing hearth, sly storage, unthrea
 - **TypeScript + React**, built with **Vite**.
 - App state with **Zustand**; the game engine is a pure reducer (state + action → new state).
 - Styles with **CSS Modules**; engine tests with **Vitest**; IndexedDB through **Dexie**.
-- **Language**: code, comments, commits and app texts in English.
+- **Language**: code, comments, commits and docs in English. **The interface is multilingual** (decided with the user, 2026-12-23): English and Italian for now, then the other languages of quest generation (Español, Français, Deutsch, Nederlands, Português). On the first visit the app takes the first browser language it has, else English; a language chosen by hand (home and game menu) is kept on the device. Quests are not translated: each keeps the language it was written in, shown as a flag. The names of the default rules pack are shown translated, a name changed by the user as written. The engine returns its messages as codes with values (`engine/messages.ts`), written in the players' language by the UI; the errors sent back to an AI model stay in English. How the translations are kept up to date: `.claude/skills/translate/SKILL.md`.
 - **SVG map** (26×19 squares, each one tappable, scalable on tablets).
 - **Game engine separate from the UI**: rules, line of sight, movement and monster AI as pure, testable functions (automated scenario tests: "the hero steps on the trap in C5 and stops there").
 - **Data stored on the device only** in IndexedDB; JSON format for quests, heroes and games (exported and imported as files).

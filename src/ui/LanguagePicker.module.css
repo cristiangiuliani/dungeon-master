@@ -1,0 +1,27 @@
+.picker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.label {
+  font-size: 0.95rem;
+  color: var(--soft);
+}
+
+.flag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.flag svg {
+  flex: none;
+  border-radius: 2px;
+}
+
+.on {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}

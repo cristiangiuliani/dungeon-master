@@ -1,3 +1,4 @@
+import type { LanguageCode } from './languages'
 import type { Coord } from '../board/coords'
 import type { QuestDraft } from './questDraft'
 
@@ -88,6 +89,8 @@ export interface QuestObjective {
 export interface Quest {
   readonly id: string
   readonly title: string
+  /** The language of the quest's texts; quests made before it have none. */
+  readonly language?: LanguageCode
   /** Top-left square of the 2×2 stairs where heroes start; unused when there is an entrance door. */
   readonly stairs: Coord
   readonly doors: readonly QuestDoor[]
