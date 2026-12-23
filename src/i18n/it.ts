@@ -215,6 +215,7 @@ export const it: Texts = {
 
     generate: "Genera con l'AI",
     generateHint: "Scegli la quest: l'app chiede a un servizio AI di scriverla e dispone tutto sul tabellone. Ci vuole un minuto o due.",
+    noProxy: "Non disponibile in questa versione dell'app, che non ha un servizio AI: usa una chat AI qui sotto.",
     theme: 'Tema',
     themePlaceholder: "es. orchi in una miniera (vuoto: decide l'AI)",
     objective: 'Obiettivo',

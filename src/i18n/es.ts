@@ -214,6 +214,7 @@ export const es: Texts = {
 
     generate: 'Generar con IA',
     generateHint: 'Elige la quest: la app pide a un servicio de IA que la escriba y coloca todo en el tablero. Tarda uno o dos minutos.',
+    noProxy: 'No disponible en esta versión de la app, que no tiene un servicio de IA: usa un chat de IA aquí abajo.',
     theme: 'Tema',
     themePlaceholder: 'p. ej. orcos en una mina (vacío: decide la IA)',
     objective: 'Objetivo',

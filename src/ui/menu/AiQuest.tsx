@@ -45,13 +45,13 @@ export function AiQuest({ onDraft }: { onDraft: (draft: QuestDraft) => Promise<D
     setMessage(t.ai.created(result.title))
   }
 
-  // One main button per screen: with the proxy, Generate is the main one.
+  // One main button per screen: with the proxy, Generate is the main one; without, these are.
   const main = AI_PROXY_URL ? undefined : styles.primary
 
   return (
     <>
-      {AI_PROXY_URL && <GenerateQuest url={AI_PROXY_URL} onDraft={onDraft} />}
-      {AI_PROXY_URL && <h2 className={styles.subheading}>{t.ai.orAnyChat}</h2>}
+      <GenerateQuest url={AI_PROXY_URL} onDraft={onDraft} />
+      <h2 className={styles.subheading}>{t.ai.orAnyChat}</h2>
       <p className={styles.hint}>{t.ai.anyChatHint}</p>
       <section className={styles.section}>
         <h2 className={styles.stepTitle}>{t.ai.step1}</h2>

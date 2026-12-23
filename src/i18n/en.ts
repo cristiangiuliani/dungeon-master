@@ -183,6 +183,7 @@ export const en = {
 
     generate: 'Generate with AI',
     generateHint: 'Choose the quest, the app asks an AI service to write it and places everything on the board. It takes a minute or two.',
+    noProxy: 'Not available in this version of the app, which has no AI service: use any AI chat below.',
     theme: 'Theme',
     themePlaceholder: 'e.g. orcs in a mine (empty: the AI decides)',
     objective: 'Objective',

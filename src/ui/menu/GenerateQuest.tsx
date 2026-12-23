@@ -39,8 +39,11 @@ function Choice<T extends string | number>({ label, options, names, chosen, disa
   )
 }
 
-/** The players choose what the quest is about and the app asks the AI services, through the proxy, to write it. */
-export function GenerateQuest({ url, onDraft }: { url: string; onDraft: (draft: QuestDraft) => Promise<DraftSaveResult> }) {
+/**
+ * The players choose what the quest is about and the app asks the AI services, through the proxy
+ * (`url`), to write it. Without a proxy (a local build) the page shows but cannot generate, to check its look.
+ */
+export function GenerateQuest({ url, onDraft }: { url: string | undefined; onDraft: (draft: QuestDraft) => Promise<DraftSaveResult> }) {
   const t = useT()
   // The quest is written in the players' language unless they choose another.
   const appLanguage = useLanguage((s) => s.language)
@@ -55,6 +58,7 @@ export function GenerateQuest({ url, onDraft }: { url: string; onDraft: (draft: 
   const set = <K extends keyof QuestBrief>(key: K) => (value: QuestBrief[K]) => setBrief((b) => ({ ...b, [key]: value }))
 
   const generate = async () => {
+    if (!url) return
     const controller = new AbortController()
     running.current = controller
     setBusy(true)
@@ -124,8 +128,9 @@ export function GenerateQuest({ url, onDraft }: { url: string; onDraft: (draft: 
           </button>
         ))}
       </div>
+      {!url && <p className={styles.hint}>{t.ai.noProxy}</p>}
       <div className={styles.row}>
-        <button type="button" className={styles.primary} disabled={busy} onClick={generate}>
+        <button type="button" className={url ? styles.primary : undefined} disabled={busy || !url} onClick={generate}>
           {t.ai.generateQuest}
         </button>
         {busy && (

@@ -217,6 +217,7 @@ export const fr: Texts = {
 
     generate: "Générer avec l'IA",
     generateHint: "Choisis la quest : l'application demande à un service d'IA de l'écrire et place tout sur le plateau. Cela prend une minute ou deux.",
+    noProxy: "Indisponible dans cette version de l'application, qui n'a pas de service d'IA : utilise un chat d'IA ci-dessous.",
     theme: 'Thème',
     themePlaceholder: "p. ex. des orques dans une mine (vide : l'IA décide)",
     objective: 'Objectif',
